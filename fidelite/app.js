@@ -233,6 +233,12 @@ const X = {
     wifiHow: "Ouvrez les réglages Wi-Fi de votre téléphone, choisissez « {s} » et collez le mot de passe.", ideasT: "Votre avis, en toute franchise", ideasS: "C'est anonyme : le commerce ne sait pas qui écrit.",
     ideasPh: "Ce que vous avez aimé, ou ce qu'on pourrait faire mieux.", photo: "Joindre une photo", send: "Envoyer", thanks: "Merci ! Votre message est bien arrivé.", tooMany: "Vous avez déjà envoyé plusieurs messages aujourd'hui.",
     sudokuT: "Sudoku", sudokuS: "Remplissez la grille : chaque ligne, colonne et carré contient 1 à 9.", newGame: "Nouvelle grille", win: "Bravo, grille terminée !", erase: "Effacer",
+    bkRdv: "Prendre rendez-vous", bkTable: "Réserver une table", bkMine: "Mes rendez-vous", bkMineS: "{n} à venir", bkService: "Choisissez une prestation", bkStaff: "Avec qui ?", bkAny: "Peu importe",
+    bkParty: "Combien de personnes ?", bkWhen: "Choisissez le jour et l'heure", bkNoSlot: "Plus de place ce jour-là. Essayez un autre jour.", bkClosed: "Fermé", bkConfirm: "Confirmer le rendez-vous", bkConfirmT: "Confirmer la réservation",
+    bkNote: "Un mot pour le commerce (facultatif)", bkDone: "C'est réservé !", bkDoneS: "On vous attend. Un rappel arrive sur votre carte le jour même.", bkIcs: "Ajouter à mon agenda", bkCancel: "Annuler",
+    bkCancelQ: "Annuler ce rendez-vous ?", bkNone: "Aucun rendez-vous à venir.", bkTaken: "Ce créneau vient d'être pris. Choisissez-en un autre.", bkTooMany: "Vous avez déjà 3 rendez-vous à venir.",
+    bkPeople: "{n} pers.", bkMin: "{n} min", bkBack: "Retour", bkNeedCard: "Votre prénom et votre téléphone, pour confirmer :",
+    days: ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."], daysL: ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"],
     gift: "Votre cadeau vous attend !", giftS: "Montrez votre QR code au comptoir.", follow: "Suivez-nous", keep: "Gardez cette page : votre carte est toujours ici.",
     months: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"] },
   he: { start: "להתחיל לצבור חותמות", startS: "{n} חותמות = {r}", towards: "{a} / {b} חותמות עד: {r}", showQr: "להציג את קוד ה-QR שלי", review: "להשאיר ביקורת בגוגל",
@@ -243,6 +249,12 @@ const X = {
     wifiHow: "פתחו את הגדרות ה-Wi-Fi בטלפון, בחרו «{s}» והדביקו את הסיסמה.", ideasT: "הדעה שלכם, בכנות", ideasS: "זה אנונימי: העסק לא יודע מי כתב.",
     ideasPh: "מה אהבתם, או מה אפשר לעשות טוב יותר.", photo: "לצרף תמונה", send: "שליחה", thanks: "תודה! ההודעה התקבלה.", tooMany: "כבר שלחתם כמה הודעות היום.",
     sudokuT: "סודוקו", sudokuS: "מלאו את הלוח: בכל שורה, עמודה וריבוע יש 1 עד 9.", newGame: "לוח חדש", win: "כל הכבוד, סיימתם!", erase: "מחיקה",
+    bkRdv: "לקבוע תור", bkTable: "להזמין שולחן", bkMine: "התורים שלי", bkMineS: "{n} קרובים", bkService: "בחרו שירות", bkStaff: "אצל מי?", bkAny: "לא משנה",
+    bkParty: "כמה אנשים?", bkWhen: "בחרו יום ושעה", bkNoSlot: "אין מקום ביום הזה. נסו יום אחר.", bkClosed: "סגור", bkConfirm: "לאשר את התור", bkConfirmT: "לאשר את ההזמנה",
+    bkNote: "מילה לעסק (לא חובה)", bkDone: "ההזמנה נקבעה!", bkDoneS: "מחכים לכם. תזכורת תגיע לכרטיס ביום עצמו.", bkIcs: "להוסיף ליומן", bkCancel: "ביטול",
+    bkCancelQ: "לבטל את התור?", bkNone: "אין תורים קרובים.", bkTaken: "המקום הזה נתפס עכשיו. בחרו שעה אחרת.", bkTooMany: "כבר יש לכם 3 תורים קרובים.",
+    bkPeople: "{n} אנשים", bkMin: "{n} דק׳", bkBack: "חזרה", bkNeedCard: "השם והטלפון שלכם, כדי לאשר:",
+    days: ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"], daysL: ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"],
     gift: "המתנה מחכה לכם!", giftS: "הציגו את קוד ה-QR בקופה.", follow: "עקבו אחרינו", keep: "שמרו את הדף: הכרטיס שלכם תמיד כאן.",
     months: ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"] }
 };
@@ -254,7 +266,12 @@ const SOC = {
   yt: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111418" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="4"/><path d="M10.5 9.5v5l4-2.5z" fill="#111418"/></svg>',
   g: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z" fill="#4285F4"/><path d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z" fill="#34A853"/><path d="M6.4 14a6 6 0 0 1 0-3.9V7.5H3.1a10 10 0 0 0 0 9z" fill="#FBBC04"/><path d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.5L6.4 10C7.2 7.8 9.4 6 12 6z" fill="#EA4335"/></svg>'
 };
-const PX = { menu: "M6 3h12v18H6z M9 7h6 M9 11h6 M9 15h4", wifi: "M2.5 9a14 14 0 0 1 19 0 M5.5 12.5a9.5 9.5 0 0 1 13 0 M8.7 16a5 5 0 0 1 6.6 0 M12 19.5h.01",
+// Dates de l'agenda : chaînes « AAAA-MM-JJ » (heure d'Israël côté serveur)
+const dAdd = (d, n) => { const t = new Date(d + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+const dDow = d => new Date(d + "T12:00:00Z").getUTCDay();
+const dNum = d => +d.slice(8, 10);
+const dLong = (d, L) => new Date(d + "T12:00:00Z").toLocaleDateString(L === "he" ? "he-IL" : "fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const PX = { cal: "M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4", table: "M4 9h16 M6 9v10 M18 9v10 M9 5h6", menu: "M6 3h12v18H6z M9 7h6 M9 11h6 M9 15h4", wifi: "M2.5 9a14 14 0 0 1 19 0 M5.5 12.5a9.5 9.5 0 0 1 13 0 M8.7 16a5 5 0 0 1 6.6 0 M12 19.5h.01",
   box: "M4 7h16v13H4z M3 4h18v3H3z M9.5 11h5", grid: "M4 4h4v4H4z M10 4h4v4h-4z M16 4h4v4h-4z M4 10h4v4H4z M10 10h4v4h-4z M16 10h4v4h-4z M4 16h4v4H4z M10 16h4v4h-4z M16 16h4v4h-4z",
   chev: "M9 6l6 6-6 6", heartF: "M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z" };
 
@@ -277,6 +294,7 @@ async function pageCard() {
   try { if (window.self !== window.top) document.documentElement.classList.add("framed"); } catch (e) { document.documentElement.classList.add("framed"); }
   let token = q.get("c") || (q.get("demo") && C.demo), data = null, shop = null, cover = null, menu = null, sheet = null, popIdx, sdk = null, fbPhoto = null, building = false;
   // Petite carte d'ouverture (comme une « mini-appli » sur iPhone) : à chaque scan du QR code du comptoir, une fois par visite
+  let bk = null, myb = null;   // réservation en cours, mes rendez-vous
   let intro = !!code0 && !q.get("c"); try { if (sessionStorage.getItem("fc.intro." + code0)) intro = false; } catch (e) { /* bloqué */ }
   const KEY = c => "fc.card." + c;
   if (!token && code0) { try { token = localStorage.getItem(KEY(code0)); } catch (e) { /* bloqué */ } }
@@ -300,6 +318,10 @@ async function pageCard() {
       : rowHtml('data-sh="join"', sv(PX.heartF, 20, "#D6336C"), "var(--p-pink)", x("start"), x("startS", { n, r: rewardOf(s) }));
     const rows = [reward];
     if (s.review_url) rows.push(`<a class="lrow" target="_blank" rel="noopener" href="${esc(s.review_url)}"><span class="lic" style="background:var(--soft)">${SOC.g}</span><span class="grow"><b>${esc(x("review"))}</b></span>${sv(PX.chev, 18, "#9AA1AB", 2)}</a>`);
+    if (s.booking_kind === "rdv" || s.booking_kind === "table") {
+      rows.push(rowHtml('data-sh="book"', sv(s.booking_kind === "table" ? PX.table : PX.cal, 20, "#0F1F3D"), "var(--p-yellow)", x(s.booking_kind === "table" ? "bkTable" : "bkRdv")));
+      if (myb && myb.length) rows.push(rowHtml('data-sh="mybk"', sv(PX.cal, 20, "#2F5BB7"), "var(--p-blue)", x("bkMine"), x("bkMineS", { n: myb.length })));
+    }
     if (s.has_menu) rows.push(rowHtml('data-sh="menu"', sv(PX.menu, 20, "#B4580F"), "var(--p-peach)", x("menu")));
     if (s.wifi_ssid) rows.push(rowHtml('data-sh="wifi"', sv(PX.wifi, 20, "#1E7A46"), "var(--p-green)", x("wifi")));
     if (s.feedback_on) rows.push(rowHtml('data-sh="ideas"', sv(PX.box, 20, "#2F5BB7"), "var(--p-blue)", x("ideas")));
@@ -371,6 +393,11 @@ async function pageCard() {
           <div class="grow"><b>${esc(it.n || "")}</b>${it.d ? `<small>${esc(it.d)}</small>` : ""}</div>${it.p ? `<span class="mp">${ltr(String(it.p).replace(/\s*₪?\s*$/, "") + " ₪")}</span>` : ""}</div>`).join("")}</section>`).join("")}</div>`
         : `<p class="muted">${esc(menu ? x("noMenu") : t("wait"))}</p>`}</div>`;
     }
+    if (sheet === "book") return bookHtml(head);
+    if (sheet === "mybk") return head(x("bkMine")) + `<div class="sh-body">${(myb || []).length ? myb.map(m => `<div class="lcard" style="margin-bottom:10px"><div class="line-act">
+        <span class="lic" style="background:var(--p-yellow)">${sv(PX.cal, 20, "#0F1F3D")}</span><span class="grow"><b>${esc(dLong(m.start.slice(0, 10), L))} · ${ltr(m.start.slice(11, 16))}</b>
+        <small>${esc([L === "he" ? m.service_he || m.service : m.service, m.staff, m.party > 1 ? x("bkPeople", { n: m.party }) : ""].filter(Boolean).join(" · "))}</small></span>
+        <button class="btn sm" data-bkcancel="${esc(m.id)}">${esc(x("bkCancel"))}</button></div></div>`).join("") : `<p class="muted">${esc(x("bkNone"))}</p>`}</div>`;
     if (sheet === "wifi") return head(x("wifiT")) + `<div class="sh-body" style="text-align:center"><span class="big-ic" style="background:var(--p-green)">${sv(PX.wifi, 30, "#1E7A46")}</span>
       <div class="box" style="text-align:start;margin-top:16px"><small class="muted">${esc(x("net"))}</small><div style="font-weight:700;font-size:18px"><bdi>${esc(s.wifi_ssid)}</bdi></div>
       ${s.wifi_pass ? `<hr class="sep"><small class="muted">${esc(x("pass"))}</small><div style="font-weight:700;font-size:18px;overflow-wrap:anywhere" dir="ltr">${esc(s.wifi_pass)}</div>` : ""}</div>
@@ -393,6 +420,50 @@ async function pageCard() {
     }
     return "";
   }
+  function bookHtml(head) {
+    const s = S(), c = card(), I = bk && bk.info;
+    if (!I) return head(x(s.booking_kind === "table" ? "bkTable" : "bkRdv")) + `<div class="sh-body"><p class="muted">${esc(t("wait"))}</p></div>`;
+    const svc = I.services.find(v => v.id === bk.service), sname = v => (L === "he" && v.name_he) || v.name;
+    const back = bk.hist.length ? `<button class="chip" data-bkback style="margin-bottom:10px">${sv(PX.chev, 14, "#111418", 2).replace('d="M9 6l6 6-6 6"', L === "he" ? 'd="M9 6l6 6-6 6"' : 'd="M15 6l-6 6 6 6"')}${esc(x("bkBack"))}</button>` : "";
+    const sum = () => `<div class="box soft" style="margin:0 0 14px"><b style="display:block;font-size:17px">${esc(dLong(bk.day, L))} · ${ltr(bk.time)}</b>
+      <span class="muted small">${esc([svc ? sname(svc) + (svc.minutes ? " · " + x("bkMin", { n: svc.minutes }) : "") : "", bk.staff, I.kind === "table" ? x("bkPeople", { n: bk.party }) : ""].filter(Boolean).join(" · "))}</span></div>`;
+    let body = "";
+    if (bk.step === "service") body = `<h2 class="h2" style="margin-bottom:12px">${esc(x("bkService"))}</h2>${I.services.map(v => `<button class="lrow" style="margin-bottom:8px" data-bksvc="${esc(v.id)}">
+      <span class="grow"><b>${esc(sname(v))}</b><small>${esc(x("bkMin", { n: v.minutes }))}${v.price ? " · " : ""}${v.price ? ltr(String(v.price).replace(/\s*₪?\s*$/, "") + " ₪") : ""}</small></span>${sv(PX.chev, 18, "#9AA1AB", 2)}</button>`).join("") || `<p class="muted">${esc(t("errGen"))}</p>`}`;
+    if (bk.step === "staff") body = `<h2 class="h2" style="margin-bottom:12px">${esc(x("bkStaff"))}</h2>${[""].concat(I.staff).map(n => `<button class="lrow" style="margin-bottom:8px" data-bkstaff="${esc(n)}">
+      <span class="lic" style="background:var(--p-blue)">${n ? `<b style="font-size:17px;color:#0F1F3D">${esc(n.charAt(0))}</b>` : sv(P.users, 20, "#0F1F3D")}</span><span class="grow"><b>${esc(n || x("bkAny"))}</b></span>${sv(PX.chev, 18, "#9AA1AB", 2)}</button>`).join("")}`;
+    if (bk.step === "party") body = `<h2 class="h2" style="margin-bottom:12px">${esc(x("bkParty"))}</h2><div class="bk-party">${Array.from({ length: I.table_max }, (_, i) => `<button data-bkparty="${i + 1}">${i + 1}</button>`).join("")}</div>`;
+    if (bk.step === "when") {
+      const days = Array.from({ length: I.days + 1 }, (_, i) => dAdd(I.today, i));
+      body = `<h2 class="h2" style="margin-bottom:12px">${esc(x("bkWhen"))}</h2><div class="bk-days" dir="${L === "he" ? "rtl" : "ltr"}">${days.map(d => { const open = (I.hours[String(dDow(d))] || []).length > 0;
+        return `<button data-bkday="${d}" class="${d === bk.day ? "on" : ""}"${open ? "" : " disabled"}><small>${esc(x("days")[dDow(d)])}</small><b>${dNum(d)}</b></button>`; }).join("")}</div>
+        ${bk.day ? (bk.slots == null ? `<p class="muted">${esc(t("wait"))}</p>` : bk.slots.length ? `<div class="bk-slots">${bk.slots.map(h => `<button data-bktime="${h}">${ltr(h)}</button>`).join("")}</div>` : `<p class="muted">${esc(x("bkNoSlot"))}</p>`) : ""}`;
+    }
+    if (bk.step === "confirm") body = `${sum()}<form id="bkform" novalidate>${c ? "" : `<p class="muted small" style="margin:0 0 8px">${esc(x("bkNeedCard"))}</p>
+      <input class="in soft" name="name" maxlength="30" placeholder="${esc(t("name"))}"><input class="in soft" name="phone" type="tel" dir="ltr" placeholder="05X XXX XXXX" style="margin-top:10px">`}
+      <textarea class="in soft" name="note" rows="2" maxlength="200" placeholder="${esc(x("bkNote"))}" style="margin-top:10px"></textarea>
+      <div class="err hidden" id="err"></div><button class="btn dark big" type="submit" style="margin-top:12px">${esc(x(I.kind === "table" ? "bkConfirmT" : "bkConfirm"))}</button></form>`;
+    if (bk.step === "done") body = `<div style="text-align:center"><span class="big-ic" style="background:var(--p-green)">${sv(P.check, 34, "#1E7A46", 2.6)}</span>
+      <h2 class="h2" style="font-size:26px;margin:12px 0 4px">${esc(x("bkDone"))}</h2><p class="muted" style="margin:0 0 14px">${esc(x("bkDoneS"))}</p></div>${sum()}
+      <button class="btn big" data-bkics>${sv(PX.cal, 18)}${esc(x("bkIcs"))}</button><button class="btn dark big" style="margin-top:10px" data-close>${esc(x("done"))}</button>`;
+    const note = (L === "he" ? I.note_he || I.note : I.note || I.note_he);
+    return head(x(I.kind === "table" ? "bkTable" : "bkRdv")) + `<div class="sh-body">${bk.step !== "done" ? back : ""}${body}${note && bk.step !== "done" ? `<p class="muted small" style="margin-top:14px">${esc(note)}</p>` : ""}</div>`;
+  }
+  function bkGo(step) { bk.hist.push(bk.step); bk.step = step; redrawSheet(); const el = document.getElementById("sheet"); if (el) el.scrollTop = 0; }
+  function bkSlots() {
+    bk.slots = null; redrawSheet();
+    rpc("fid_slots", { p_code: S().code, p_day: bk.day, p_service: bk.service || null, p_staff: bk.staff || null, p_party: bk.party || 2 })
+      .then(r => { bk.slots = r || []; if (sheet === "book") redrawSheet(); }).catch(() => { bk.slots = []; redrawSheet(); });
+  }
+  function loadMine() { if (!card() || !S() || S().booking_kind === "none") return; rpc("fid_my_bookings", { p_card: card().token }).then(r => { myb = r || []; if (!sheet) draw(); else if (sheet === "mybk") redrawSheet(); }).catch(() => {}); }
+  function ics() {
+    const s = S(), I = bk.info, svc = I.services.find(v => v.id === bk.service), mins = I.kind === "table" ? I.table_minutes : (svc ? svc.minutes : 30);
+    const st = bk.day.replace(/-/g, "") + "T" + bk.time.replace(":", "") + "00", e = new Date(bk.day + "T" + bk.time + ":00Z"); e.setUTCMinutes(e.getUTCMinutes() + mins);
+    const en = e.toISOString().slice(0, 16).replace(/[-:]/g, "") + "00";
+    const txt = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Carte fidelite//FR", "BEGIN:VEVENT", "UID:" + (bk.res && bk.res.id || Date.now()) + "@carte-fidelite", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
+      "DTSTART;TZID=Asia/Jerusalem:" + st, "DTEND;TZID=Asia/Jerusalem:" + en, "SUMMARY:" + shopName(s) + (svc ? " · " + svc.name : ""), s.address ? "LOCATION:" + s.address : "", "END:VEVENT", "END:VCALENDAR"].filter(Boolean).join("\r\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/calendar" })); a.download = "rendez-vous.ics"; a.click();
+  }
   function afterSheet() {
     if ((sheet === "qr" || sheet === "build") && card()) qr(document.getElementById("fcQr"), card().token, 150);
   }
@@ -402,6 +473,10 @@ async function pageCard() {
     const el = document.getElementById("sheet"), bg = root.querySelector(".sheet-bg");
     el.classList.remove("on"); bg.classList.remove("on"); el.scrollTop = 0;
     requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.add("on"); bg.classList.add("on"); }));
+    if (k === "book") {
+      bk = { step: "service", hist: [], info: null, party: 2 };
+      rpc("fid_booking_info", { p_code: S().code }).then(I => { if (!I) return close(); bk.info = I; bk.step = I.kind === "table" ? "party" : (I.services.length === 1 ? (bk.service = I.services[0].id, I.staff.length ? "staff" : "when") : "service"); redrawSheet(); }).catch(e => { console.error("book", e); close(); });
+    }
     if (k === "menu" && !menu) rpc("fid_menu", { p_code: S().code }).then(m => { menu = m || []; if (sheet === "menu") redrawSheet(); }).catch(() => { menu = []; if (sheet === "menu") redrawSheet(); });
   }
   function close() {
@@ -427,6 +502,14 @@ async function pageCard() {
       const cl = root.querySelector(".clip"), bg = root.querySelector(".clip-bg"); if (cl) { cl.classList.add("out"); bg.classList.add("out"); }
       setTimeout(() => { draw(); }, 330); return; }
     if (b.dataset.close != null) return close();
+    if (b.dataset.bksvc) { bk.service = b.dataset.bksvc; return bkGo(bk.info.staff.length ? "staff" : "when"); }
+    if (b.dataset.bkstaff != null) { bk.staff = b.dataset.bkstaff; return bkGo("when"); }
+    if (b.dataset.bkparty) { bk.party = +b.dataset.bkparty; return bkGo("when"); }
+    if (b.dataset.bkday) { bk.day = b.dataset.bkday; return bkSlots(); }
+    if (b.dataset.bktime) { bk.time = b.dataset.bktime; return bkGo("confirm"); }
+    if (b.dataset.bkback != null) { bk.step = bk.hist.pop(); if (bk.step === "when" && bk.day) return bkSlots(); return redrawSheet(); }
+    if (b.dataset.bkics != null) return ics();
+    if (b.dataset.bkcancel) { if (!confirm(x("bkCancelQ"))) return; b.disabled = true; try { await rpc("fid_cancel_booking", { p_card: card().token, p_id: b.dataset.bkcancel }); } catch (y) { /* déjà annulé */ } return loadMine(); }
     if (b.dataset.lang != null) { setLang(L === "he" ? "fr" : "he"); return draw(); }
     if (b.dataset.sh) return open(b.dataset.sh);
     if (b.dataset.google != null) { b.disabled = true; try { location.href = (await wallet({ action: "google", token: card().token })).url; } catch (y) { alert(t("errGen")); } b.disabled = false; return; }
@@ -456,6 +539,19 @@ async function pageCard() {
   root.addEventListener("submit", async e => {
     e.preventDefault();
     const f = e.target, err = document.getElementById("err"), btn = f.querySelector("button[type=submit]"), bad = m => { err.textContent = m; err.classList.remove("hidden"); };
+    if (f.id === "bkform") {
+      const nm = f.name ? f.name.value.trim() : "", ph = f.phone ? f.phone.value.replace(/\D/g, "").replace(/^972/, "0") : "";
+      if (f.name && !nm) return bad(t("errName"));
+      if (f.phone && !/^0(5\d{8}|7\d{8}|[2-489]\d{7})$/.test(ph)) return bad(t("errPhone"));
+      btn.disabled = true;
+      try {
+        bk.res = await rpc("fid_book", { p_code: S().code, p_card: card() ? card().token : null, p_day: bk.day, p_time: bk.time, p_service: bk.service || null, p_staff: bk.staff || null,
+          p_party: bk.party || 2, p_note: f.note.value, p_name: nm || null, p_phone: ph || null, p_lang: L });
+        if (bk.res && bk.res.staff) bk.staff = bk.res.staff;
+        bk.hist = []; bk.step = "done"; redrawSheet(); confetti(); loadMine();
+      } catch (y) { const m = String(y.message); bad(/slot_taken/.test(m) ? x("bkTaken") : /too_many/.test(m) ? x("bkTooMany") : /bad_phone/.test(m) ? t("errPhone") : t("errGen")); btn.disabled = false; }
+      return;
+    }
     if (f.id === "ideas") {
       const body = f.body.value.trim(); if (body.length < 3) return bad(t("short"));
       btn.disabled = true;
@@ -490,6 +586,7 @@ async function pageCard() {
   } catch (y) { /* page d'erreur */ }
   draw();
   const s = S();
+  loadMine();
   if (s && s.cover) rpc("fid_cover", { p_code: s.code }).then(cv => { if (cv) { cover = cv; draw(); } }).catch(() => {});
   if (card() && card().rewards_ready > 0) confetti();
 }
@@ -536,7 +633,7 @@ async function pagePro() {
   function draw() {
     if (root.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
     const s = S.d.shop, st = S.d.stats || {};
-    const tabs = [["stamp", t("tabStamp"), P.stamp], ["clients", t("tabClients"), P.users], ["card", t("tabCard"), P.card], ["share", t("tabShare"), P.qr], ["ideas", (L === "he" ? "הצעות" : "Idées") + (S.x && S.x.unseen ? ` (${S.x.unseen})` : ""), P.send]];
+    const tabs = [["stamp", t("tabStamp"), P.stamp], ["agenda", (L === "he" ? "יומן" : "Agenda") + (S.bkd && S.bkd.upcoming ? ` (${S.bkd.upcoming})` : ""), PX.cal], ["clients", t("tabClients"), P.users], ["card", t("tabCard"), P.card], ["share", t("tabShare"), P.qr], ["ideas", (L === "he" ? "הצעות" : "Idées") + (S.x && S.x.unseen ? ` (${S.x.unseen})` : ""), P.send]];
     let body = "";
     if (S.tab === "stamp") body = `
       <div class="box"><div class="h2">${esc(t("tabStamp"))}</div>
@@ -565,6 +662,7 @@ async function pagePro() {
         ${(S.d.members || []).length ? `<button class="btn sm" data-csv>${sv(P.dl, 16)}${esc(t("csv"))}</button>` : ""}</div>${(S.d.members || []).map(c => memRow(c, false)).join("")}</div>`;
     }
     if (S.tab === "card") body = cardForm();
+    if (S.tab === "agenda") body = agendaHtml();
     if (S.tab === "ideas") body = `<div class="box"><div class="h2">${L === "he" ? "תיבת ההצעות" : "Boîte à idées"}</div>
       <p class="muted small">${L === "he" ? "הודעות אנונימיות מהלקוחות (מהדף של הכרטיס). אתם לא יודעים מי כתב: ככה הם כותבים בכנות." : "Les messages anonymes de vos clients (depuis la page de la carte). Vous ne savez pas qui écrit : c'est ce qui les rend francs."}</p>
       ${S.fb == null ? `<p class="muted">${esc(t("wait"))}</p>` : S.fb.length ? S.fb.map(f => `<div class="mem" style="display:block"><small class="muted">${esc(fmtD(f.at))}</small>
@@ -585,7 +683,66 @@ async function pagePro() {
     root.innerHTML = top() + `<div class="tabs">${tabs.map(([id, n, ic]) => `<button data-tab="${id}" class="${S.tab === id ? "on" : ""}">${sv(ic, 17, S.tab === id ? "#fff" : "#111418")}${esc(n)}</button>`).join("")}</div>` + body;
     if (S.tab === "share") qr(document.getElementById("pq"), SITE + "carte.html?s=" + s.code, 190);
     if (S.tab === "card") preview();
+    if (S.tab === "agenda" && !S.bkd) loadAgenda();
     if (S.tab === "ideas" && S.fb == null) rpc("fid_pro_feedback", { p_token: k }).then(r => { S.fb = r || []; if (S.x) S.x.unseen = 0; draw(); }).catch(() => { S.fb = []; draw(); });
+  }
+  // ===== Agenda (formule Agenda) =====
+  async function loadAgenda() {
+    try { S.bkd = await rpc("fid_pro_booking_get", { p_token: k, p_day: S.bkDay || null, p_days: 1 }); if (!S.bkDay) S.bkDay = S.bkd.today;
+      if (!S.bset) S.bset = JSON.parse(JSON.stringify({ kind: S.bkd.kind, hours: S.bkd.hours, step: S.bkd.step, days: S.bkd.days, staff: S.bkd.staff, note: S.bkd.note || "", note_he: S.bkd.note_he || "",
+        table_capacity: S.bkd.table_capacity, table_minutes: S.bkd.table_minutes, table_max: S.bkd.table_max, services: S.bkd.services }));
+    } catch (e) { S.bkd = { kind: "none", bookings: [], services: [], staff: [], hours: {}, today: new Date().toISOString().slice(0, 10) }; }
+    if (S.tab === "agenda") draw();
+  }
+  function agendaHtml() {
+    const he = L === "he", D = S.bkd, B = S.bset;
+    if (!D || !B) return `<div class="box"><p class="muted">${esc(t("wait"))}</p></div>`;
+    const day = S.bkDay || D.today, list = D.bookings || [];
+    const stLab = { ok: he ? "מאושר" : "Confirmé", done: he ? "הגיע" : "Venu", noshow: he ? "לא הגיע" : "Absent", cancelled: he ? "בוטל" : "Annulé" };
+    const stCol = { ok: "var(--p-blue)", done: "var(--p-green)", noshow: "var(--p-pink)", cancelled: "var(--soft)" };
+    const dayBox = D.kind === "none" ? `<div class="box"><div class="h2">${he ? "תורים והזמנות אונליין" : "Rendez-vous et réservations en ligne"}</div>
+        <p class="muted small">${he ? "הלקוחות קובעים תור (מספרה, מניקור…) או מזמינים שולחן (מסעדה) ישירות מהכרטיס. בחרו את סוג היומן למטה ושמרו." : "Vos clients prennent rendez-vous (barbier, manucure…) ou réservent une table (restaurant) directement depuis leur carte. Choisissez le type d'agenda plus bas et enregistrez."}</p></div>`
+      : `<div class="box"><div class="row" style="justify-content:space-between"><button class="btn sm" data-bkd="-1" aria-label="-1">‹</button>
+          <div style="text-align:center"><b style="display:block;font-size:18px">${esc(dLong(day, L))}</b>${day === D.today ? `<span class="muted small">${he ? "היום" : "Aujourd'hui"}</span>` : ""}</div>
+          <button class="btn sm" data-bkd="1" aria-label="+1">›</button></div>
+        ${list.length ? list.map(b => `<div class="mem" style="align-items:flex-start"><div style="min-width:58px;font-weight:800;font-size:18px">${ltr(b.start.slice(11, 16))}</div>
+          <div class="grow"><b>${esc(b.name || "—")}</b>${b.party > 1 ? ` <span class="muted small">· ${esc(x("bkPeople", { n: b.party }))}</span>` : ""}
+            <small>${esc([b.service, b.staff, b.note].filter(Boolean).join(" · "))}</small>
+            <span style="display:inline-block;margin-top:6px;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;background:${stCol[b.status]}">${esc(stLab[b.status] || b.status)}</span></div>
+          ${b.phone ? `<a class="btn sm" target="_blank" rel="noopener" href="${esc(wa(b.phone, ""))}">WhatsApp</a>` : ""}
+          ${b.status === "ok" ? `<div class="acts2"><button class="btn sm" data-bks="done" data-bkid="${b.id}">${esc(stLab.done)}</button><button class="btn sm" data-bks="noshow" data-bkid="${b.id}">${esc(stLab.noshow)}</button>
+            <button class="btn sm" data-bks="cancelled" data-bkid="${b.id}">${he ? "ביטול" : "Annuler"}</button></div>` : ""}</div>`).join("")
+          : `<p class="muted" style="text-align:center;margin:18px 0 6px">${he ? "אין תורים ביום הזה." : "Aucun rendez-vous ce jour-là."}</p>`}
+        <details style="margin-top:12px"><summary class="btn sm" style="list-style:none">+ ${he ? "תור ידני (טלפון)" : "Ajouter un rendez-vous (téléphone)"}</summary>
+          <form id="probk" class="row" style="flex-wrap:wrap;gap:8px;margin-top:10px"><input class="in" name="time" type="time" required style="width:120px" dir="ltr">
+            <input class="in grow" name="name" placeholder="${esc(t("name"))}" required><input class="in" name="phone" type="tel" placeholder="05X XXX XXXX" dir="ltr" style="width:170px">
+            ${D.kind === "rdv" && D.services.length ? `<select class="in grow" name="service">${D.services.map(v => `<option value="${v.id}">${esc(v.name)} · ${v.minutes} min</option>`).join("")}</select>` : ""}
+            ${D.kind === "rdv" && D.staff.length ? `<select class="in" name="staff"><option value="">${esc(x("bkAny"))}</option>${D.staff.map(n => `<option>${esc(n)}</option>`).join("")}</select>` : ""}
+            ${D.kind === "table" ? `<input class="in" name="party" type="number" min="1" max="50" value="2" style="width:90px">` : ""}
+            <button class="btn orange" type="submit">${he ? "להוסיף" : "Ajouter"}</button></form></details></div>`;
+    const dn = he ? ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"] : ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+    const hrs = dn.map((n, i) => { const r = (B.hours[String(i)] || [])[0];
+      return `<div class="row" style="gap:8px;margin:8px 0"><label class="row" style="gap:6px;width:104px;flex:none;cursor:pointer;font-size:14px"><input type="checkbox" data-bh="${i}"${r ? " checked" : ""} style="width:20px;height:20px;accent-color:#0F1F3D">${esc(n)}</label>
+        <input class="in" type="time" data-bho="${i}" value="${r ? r[0] : "09:00"}" dir="ltr" style="flex:1;min-width:0;padding:10px 8px;font-size:15px"${r ? "" : " disabled"}><span>–</span><input class="in" type="time" data-bhc="${i}" value="${r ? r[1] : "19:00"}" dir="ltr" style="flex:1;min-width:0;padding:10px 8px;font-size:15px"${r ? "" : " disabled"}></div>`; }).join("");
+    const kinds = [["none", he ? "בלי" : "Aucun"], ["rdv", he ? "תורים (מספרה, יופי…)" : "Rendez-vous (barbier, beauté…)"], ["table", he ? "שולחנות (מסעדה)" : "Tables (restaurant)"]];
+    const settings = `<div class="box"><div class="h2">${he ? "הגדרות היומן" : "Réglages de l'agenda"}</div>
+      <div class="chips">${kinds.map(([v, n]) => `<button type="button" data-bkind="${v}" style="${B.kind === v ? "background:#0F1F3D;color:#fff;border-color:#0F1F3D" : ""}">${esc(n)}</button>`).join("")}</div>
+      ${B.kind === "none" ? "" : `<label class="f"><span>${he ? "שעות פתיחה" : "Horaires d'ouverture"}</span>${hrs}</label>
+      <div class="row" style="gap:10px;flex-wrap:wrap"><label class="f" style="margin:6px 0"><span>${he ? "קפיצות (דק׳)" : "Créneaux toutes les (min)"}</span><select class="in" data-bnum="step">${[10, 15, 20, 30, 45, 60].map(v => `<option${+B.step === v ? " selected" : ""}>${v}</option>`).join("")}</select></label>
+        <label class="f" style="margin:6px 0"><span>${he ? "כמה ימים מראש" : "Jours à l'avance"}</span><input class="in" type="number" min="1" max="90" data-bnum="days" value="${B.days}" style="width:110px"></label></div>
+      ${B.kind === "rdv" ? `<label class="f"><span>${he ? "שירותים" : "Prestations"}</span>${(B.services || []).map((v, i) => `<div class="row" style="gap:6px;margin:6px 0">
+          <input class="in grow" data-bsv="${i}.name" value="${esc(v.name || "")}" placeholder="${he ? "שם (למשל: תספורת)" : "Nom (ex. : Coupe homme)"}"><input class="in" style="width:64px;padding:10px 8px" data-bsv="${i}.minutes" type="number" min="5" max="480" value="${v.minutes || 30}" title="min">
+          <input class="in" style="width:64px;padding:10px 8px" data-bsv="${i}.price" value="${esc(v.price || "")}" placeholder="₪" dir="ltr"><button type="button" class="btn sm" data-bsvdel="${i}">×</button></div>`).join("")}
+          <button type="button" class="btn sm" data-bsvadd>+ ${he ? "שירות" : "Une prestation"}</button></label>
+        <label class="f"><span>${he ? "צוות (שמות מופרדים בפסיק, לא חובה)" : "Équipe (prénoms séparés par une virgule, facultatif)"}</span><input class="in" data-bstaff value="${esc((B.staff || []).join(", "))}" placeholder="Avi, Dana"></label>`
+      : `<div class="row" style="gap:10px;flex-wrap:wrap"><label class="f" style="margin:6px 0"><span>${he ? "שולחנות לכל משבצת" : "Tables par créneau"}</span><input class="in" type="number" min="1" max="200" data-bnum="table_capacity" value="${B.table_capacity}" style="width:110px"></label>
+        <label class="f" style="margin:6px 0"><span>${he ? "משך שולחן (דק׳)" : "Durée d'une table (min)"}</span><input class="in" type="number" min="15" max="300" data-bnum="table_minutes" value="${B.table_minutes}" style="width:110px"></label>
+        <label class="f" style="margin:6px 0"><span>${he ? "מקסימום אנשים" : "Personnes max"}</span><input class="in" type="number" min="1" max="50" data-bnum="table_max" value="${B.table_max}" style="width:110px"></label></div>`}
+      <label class="f"><span>${he ? "הודעה ללקוחות (צרפתית)" : "Petit mot aux clients (français)"}</span><input class="in" data-btxt="note" value="${esc(B.note || "")}" placeholder="${he ? "לדוגמה: ביטול עד 3 שעות לפני" : "Ex. : annulation jusqu'à 3 h avant"}"></label>
+      <label class="f"><span>${he ? "הודעה ללקוחות (עברית)" : "Petit mot aux clients (hébreu)"}</span><input class="in" data-btxt="note_he" dir="rtl" value="${esc(B.note_he || "")}"></label>`}
+      <div class="err hidden" id="err"></div><button class="btn orange big" data-bksave>${esc(t("save"))}</button>
+      <p class="muted small" style="margin:10px 0 0">${he ? "מסלול «יומן»: 149 ₪ לחודש." : "Formule « Agenda » : 149 ₪ / mois."}</p></div>`;
+    return dayBox + settings;
   }
   function cardForm() {
     const s = S.draft || (S.draft = Object.assign({}, S.d.shop, { menu: JSON.parse(JSON.stringify((S.x && S.x.menu) || [])) }));
@@ -673,12 +830,22 @@ async function pagePro() {
   }
   root.addEventListener("input", e => {
     const el = e.target;
+    if (S.bset) {
+      if (el.dataset.bsv) { const [i, f2] = el.dataset.bsv.split("."); S.bset.services[+i][f2] = el.value; return; }
+      if (el.dataset.bnum) { S.bset[el.dataset.bnum] = +el.value; return; }
+      if (el.dataset.btxt) { S.bset[el.dataset.btxt] = el.value; return; }
+      if (el.dataset.bstaff != null) { S.bset.staff = el.value.split(",").map(v => v.trim()).filter(Boolean).slice(0, 12); return; }
+      if (el.dataset.bho != null || el.dataset.bhc != null) { const i = el.dataset.bho != null ? el.dataset.bho : el.dataset.bhc, r = (S.bset.hours[i] = S.bset.hours[i] || [["09:00", "19:00"]]);
+        if (!r[0]) r[0] = ["09:00", "19:00"]; r[0][el.dataset.bho != null ? 0 : 1] = el.value; return; }
+    }
     if (el.dataset.mc != null && S.draft) { S.draft.menu[+el.dataset.mc].cat = el.value; return; }
     if (el.dataset.mi && S.draft) { const [ci, ii, fk] = el.dataset.mi.split("."); S.draft.menu[+ci].items[+ii][fk] = el.value; return; }
     if (el.dataset.kb && S.draft) { S.draft[el.dataset.kb] = el.checked; return; }
     if (el.dataset.k && S.draft) { S.draft[el.dataset.k] = el.type === "range" ? Number(el.value) : el.value; if (el.type === "range") document.getElementById("needV").textContent = el.value; preview(); }
   });
   root.addEventListener("change", async e => {
+    if (e.target.dataset.bh != null && S.bset) { const i = e.target.dataset.bh; if (e.target.checked) S.bset.hours[i] = [[root.querySelector(`[data-bho="${i}"]`).value || "09:00", root.querySelector(`[data-bhc="${i}"]`).value || "19:00"]]; else delete S.bset.hours[i]; document.activeElement.blur(); return draw(); }
+    if (e.target.dataset.bnum && S.bset) { S.bset[e.target.dataset.bnum] = +e.target.value; return; }
     if (e.target.dataset.kb && S.draft) { S.draft[e.target.dataset.kb] = e.target.checked; return; }
     if (e.target.id === "coverIn" && e.target.files[0]) {
       try { let c = await shrinkCover(e.target.files[0], 1200, 0.74); if (c.length > 310000) c = await shrinkCover(e.target.files[0], 900, 0.62); if (c.length > 310000) { alert(t("coverBig")); c = null; } S.draft._cover = c; } catch (x) { alert(t("errGen")); }
@@ -692,6 +859,11 @@ async function pagePro() {
     e.preventDefault();
     const f = e.target;
     if (f.id === "find") return find(f.q.value.trim());
+    if (f.id === "probk") {
+      try { await rpc("fid_pro_book", { p_token: k, p_day: S.bkDay, p_time: f.time.value, p_name: f.name.value, p_phone: f.phone.value || null, p_service: f.service ? f.service.value : null,
+        p_staff: f.staff ? f.staff.value : null, p_party: f.party ? +f.party.value : 1, p_note: null }); } catch (x2) { alert(t("errGen")); }
+      return loadAgenda();
+    }
     if (f.id === "sign") {
       const err = document.getElementById("err"), bad = m => { err.textContent = m; err.classList.remove("hidden"); };
       if (!f.name.value.trim()) return bad(t("errName"));
@@ -712,6 +884,15 @@ async function pagePro() {
     if (b.dataset.tab) { stop(); S.tab = b.dataset.tab; S.note = ""; return draw(); }
     if (b.dataset.th2 && S.draft) { S.draft.theme = b.dataset.th2; root.querySelectorAll("[data-th2]").forEach(x => x.classList.toggle("on", x === b)); return preview(); }
     if (b.dataset.col && S.draft) { S.draft.color = b.dataset.col; root.querySelectorAll("[data-col]").forEach(x => x.classList.toggle("on", x === b)); return preview(); }
+    if (b.dataset.bkd) { S.bkDay = dAdd(S.bkDay || S.bkd.today, +b.dataset.bkd); S.bkd = Object.assign({}, S.bkd, { bookings: null }); return loadAgenda(); }
+    if (b.dataset.bks) { b.disabled = true; try { await rpc("fid_pro_booking_status", { p_token: k, p_id: b.dataset.bkid, p_status: b.dataset.bks }); } catch (x2) { /* réessayer */ } return loadAgenda(); }
+    if (b.dataset.bkind && S.bset) { S.bset.kind = b.dataset.bkind; if (S.bset.kind !== "none" && !Object.keys(S.bset.hours || {}).length) { S.bset.hours = {}; [0, 1, 2, 3, 4].forEach(i => { S.bset.hours[i] = [["09:00", "19:00"]]; }); S.bset.hours[5] = [["09:00", "14:00"]]; }
+      if (S.bset.kind === "rdv" && !(S.bset.services || []).length) S.bset.services = [{ name: "", minutes: 30, price: "" }]; document.activeElement.blur(); return draw(); }
+    if (b.dataset.bsvadd != null && S.bset) { S.bset.services.push({ name: "", minutes: 30, price: "" }); document.activeElement.blur(); return draw(); }
+    if (b.dataset.bsvdel != null && S.bset) { S.bset.services.splice(+b.dataset.bsvdel, 1); document.activeElement.blur(); return draw(); }
+    if (b.dataset.bksave != null && S.bset) { b.disabled = true; const err = document.getElementById("err");
+      try { await rpc("fid_pro_booking_save", { p_token: k, p: S.bset }); S.bset = null; S.bkd = null; b.textContent = t("saved"); await loadAgenda(); const d = await rpc("fid_pro_get", { p_token: k }).catch(() => null); if (d) S.d = d; }
+      catch (x2) { err.textContent = t("errGen"); err.classList.remove("hidden"); b.disabled = false; } return; }
     if (b.dataset.maddc != null && S.draft) { (S.draft.menu = S.draft.menu || []).push({ cat: "", items: [{ n: "", p: "", d: "" }] }); document.activeElement.blur(); return draw(); }
     if (b.dataset.madd != null && S.draft) { S.draft.menu[+b.dataset.madd].items.push({ n: "", p: "", d: "" }); document.activeElement.blur(); return draw(); }
     if (b.dataset.mdel && S.draft) { const [ci, ii] = b.dataset.mdel.split(".").map(Number); S.draft.menu[ci].items.splice(ii, 1); document.activeElement.blur(); return draw(); }
@@ -784,9 +965,9 @@ function pageHome() {
   initLang();
   const root = document.getElementById("app"), he = L === "he";
   const demoShop = { code: "X", name: he ? "פיצה נאפולי" : "Pizza Napoli", theme: "pizza", color: "#C8432F", stamps_needed: 10, reward: "Une pizza offerte", reward_he: "פיצה מתנה" };
-  const NEW = he ? [["card", "דף העסק שלכם", "תמונה גדולה, הלוגו, משפט קצר, וכל הכפתורים במקום אחד."], ["menu", "תפריט ו-Wi-Fi", "התפריט עם המחירים, והסיסמה ל-Wi-Fi בלחיצה."],
+  const NEW = he ? [["cal", "תורים ושולחנות", "הלקוח קובע תור או מזמין שולחן מהכרטיס. יומן מלא בשבילכם, תזכורת ביום עצמו."], ["card", "דף העסק שלכם", "תמונה גדולה, הלוגו, משפט קצר, וכל הכפתורים במקום אחד."], ["menu", "תפריט ו-Wi-Fi", "התפריט עם המחירים, והסיסמה ל-Wi-Fi בלחיצה."],
       ["box", "תיבת הצעות אנונימית", "הלקוחות כותבים בכנות, אפילו עם תמונה."], ["grid", "סודוקו", "משחק קטן כדי להעביר את הזמן בהמתנה."], ["insta", "הרשתות שלכם", "אינסטגרם, טיקטוק, פייסבוק, יוטיוב, וואטסאפ."]]
-    : [["card", "Votre page à vous", "Grande photo, votre logo, une petite phrase, et tous les boutons au même endroit."], ["menu", "Menu et Wi-Fi", "Votre menu avec les prix, et le mot de passe du Wi-Fi en un clic."],
+    : [["cal", "Rendez-vous et tables", "Le client prend rendez-vous ou réserve une table depuis sa carte. Un vrai agenda pour vous, rappel le jour même."], ["card", "Votre page à vous", "Grande photo, votre logo, une petite phrase, et tous les boutons au même endroit."], ["menu", "Menu et Wi-Fi", "Votre menu avec les prix, et le mot de passe du Wi-Fi en un clic."],
       ["box", "Boîte à idées anonyme", "Vos clients disent tout franchement, même avec une photo."], ["grid", "Sudoku", "Un petit jeu pour patienter pendant l'attente."], ["insta", "Vos réseaux", "Instagram, TikTok, Facebook, YouTube, WhatsApp."]];
   const F = he ? [
     ["bell", "התראות במסך הנעילה", "חותמת, מתנה מוכנה, מבצע: הלקוח רואה הכול, גם בלי לפתוח כלום."],

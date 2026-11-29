@@ -368,3 +368,18 @@ html.framed .cover-bar { top: 46px; }
 .hx { margin-inline: calc(50% - 50vw); padding-inline: max(16px, calc(50vw - 540px)); }
 .hx-sub { margin-top: 18px; }
 html, body { overflow-x: clip; }
+
+/* Réservation (rendez-vous / table) */
+.bk-days { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 12px; scrollbar-width: none; }
+.bk-days::-webkit-scrollbar { display: none; }
+.bk-days button { flex: none; width: 58px; border: 1px solid var(--line); background: #fff; border-radius: 16px; padding: 9px 0; cursor: pointer; color: var(--ink); text-align: center; }
+.bk-days button small { display: block; font-size: 12px; color: var(--muted); }
+.bk-days button b { display: block; font-size: 20px; font-weight: 800; }
+.bk-days button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.bk-days button.on small { color: #C3CDDE; }
+.bk-days button:disabled { opacity: .35; cursor: default; }
+.bk-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 4px; }
+.bk-slots button { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 12px 0; font-weight: 700; font-size: 16px; cursor: pointer; color: var(--ink); }
+.bk-slots button:active { background: var(--navy); color: #fff; }
+.bk-party { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.bk-party button { border: 1px solid var(--line); background: #fff; border-radius: 16px; padding: 18px 0; font-size: 22px; font-weight: 800; cursor: pointer; color: var(--ink); }

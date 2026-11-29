@@ -44,6 +44,12 @@ Il faut un **compte Apple Developer** : 99 $ / an.
 - Commerçant (`pro.html`, onglet « Ma carte ») : photo de couverture, petite phrase FR/HE, menu (catégories + plats + prix), Wi-Fi, TikTok / Facebook / YouTube, boîte à idées et Sudoku activables. Onglet **« Idées »** : les messages anonymes (avec photo).
 - Base : `supabase/fidelite-v2.sql` (colonnes ajoutées à `fid_shops`, table `fid_feedback`, fonctions `fid_cover`, `fid_menu`, `fid_pro_save_v2`, `fid_feedback_send`, `fid_pro_feedback`, `fid_pro_feedback_photo`, `fid_pro_extra`).
 
+## Agenda : rendez-vous et réservations (29/11/2026, formule Agenda 149 ₪)
+- Client : bouton « Prendre rendez-vous » (ou « Réserver une table ») sur la page du commerce -> prestation -> qui (équipe, ou « peu importe ») -> jour (bande de jours) -> créneau -> confirmer (prénom / téléphone pris de la carte) -> « C'est réservé ! » + « Ajouter à mon agenda » (.ics). « Mes rendez-vous » : la liste, annulation. Rappel Wallet le matin du rendez-vous (tâche fid-daily).
+- Commerçant : onglet « Agenda » : jour par jour (Venu / Absent / Annuler, WhatsApp du client), rendez-vous pris par téléphone, réglages (type : rendez-vous ou tables, horaires par jour, pas des créneaux, jours à l'avance, prestations durée + prix, équipe, nombre de tables, durée d'une table, personnes max, petit mot).
+- Base : `supabase/fidelite-v3-agenda.sql` (tables `fid_services`, `fid_bookings` ; fonctions `fid_booking_info`, `fid_slots`, `fid_book`, `fid_my_bookings`, `fid_cancel_booking`, `fid_pro_booking_get`, `fid_pro_booking_status`, `fid_pro_booking_save`, `fid_pro_book`).
+- Exemples : barbier `carte.html?s=E869BB` (espace `pro.html?k=ccf51b52-7071-4915-b1e4-c7350d96f437`), restaurant `carte.html?s=CEB699` (espace `pro.html?k=28b63914-9a5a-4180-80d0-4ec5e9e24552`).
+
 ## Ce que le client a dans sa carte
 1. **Sa carte dans le téléphone** (Google Wallet sur Android, Apple Wallet sur iPhone) : nom et logo du commerce, ses couleurs, les tampons dessinés (petites icônes : café, pizza, fleur…), le cadeau doré au bout.
 2. **Le QR code** à montrer au comptoir : le commerçant le scanne (ou tape les 4 derniers chiffres du téléphone) et ajoute le tampon.
@@ -58,7 +64,7 @@ Il faut un **compte Apple Developer** : 99 $ / an.
 Sans le Wallet (avant les clés), la même carte existe en page web (lien gardé sur le téléphone).
 
 ## Les prix (validés par le patron le 26/11/2026), hors TVA, sans engagement
-- **Essentiel 79 ₪ / mois** · **Pro 129 ₪ / mois** (recommandé) · **Plusieurs boutiques 199 ₪ / mois** (2 à 3 adresses).
+- **Essentiel 79 ₪ / mois** · **Pro 129 ₪ / mois** (recommandé) · **Agenda 149 ₪ / mois** (Pro + prise de rendez-vous ou réservation de tables, ajoutée le 29/11/2026) · **Plusieurs boutiques 199 ₪ / mois** (2 à 3 adresses).
 - 1er mois offert, mise en place offerte, chevalet de comptoir en option 49 ₪.
 - Pas de prix « à vie », pas d'offre « 10 premiers », pas de mois offerts à l'année.
 - Sur le site : `prix.js` (sous l'accueil). Pour l'instant toutes les fonctions marchent pour tous : la limite Essentiel / Pro n'est pas encore appliquée dans l'appli.
