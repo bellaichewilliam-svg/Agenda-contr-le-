@@ -397,3 +397,8 @@ html, body { overflow-x: clip; }
 .ex b { display: block; font-size: 16px; margin-top: 6px; }
 .ex small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
 .ex:hover { border-color: var(--ink); }
+.ex-h { margin: 18px 0 10px; } .ex-h:first-of-type { margin-top: 4px; }
+.ex-h b { display: block; font-size: 18px; } .ex-h small { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
+.ex-ag { display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; }
+.ex-ag.on { color: #fff; background: var(--navy); border-color: var(--navy); }
+.ex-ag svg { flex: none; }

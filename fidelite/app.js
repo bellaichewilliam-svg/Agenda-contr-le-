@@ -1033,6 +1033,7 @@ function pageHome() {
   const EX = [["CEB699", "resto", "Restaurant", "מסעדה", "Trattoria", "טרטוריה", "Réservation de table", "הזמנת שולחן"],
     ["79179D", "nails", "Manucure", "מניקור", "Studio Lila", "סטודיו לילה", "Prise de rendez-vous", "קביעת תורים"],
     ["E869BB", "barber", "Barbier", "ברבר", "Barber Shop", "ברבר שופ", "Prise de rendez-vous", "קביעת תורים"],
+    ["9C41F0", "gym", "Salle de sport", "חדר כושר", "Studio Move", "סטודיו מוב", "Réserver un cours", "הזמנת שיעור"],
     ["1EA62D", "flowers", "Fleuriste", "חנות פרחים", "Pétale", "פטאל", "Un bouquet offert", "זר מתנה"],
     ["6D562B", "cafe", "Café", "בית קפה", "Café Lumière", "קפה לומייר", "Menu et Wi-Fi", "תפריט ו-Wi-Fi"],
     ["7077DA", "bakery", "Boulangerie", "מאפייה", "Le Fournil", "לה פורניל", "Une viennoiserie offerte", "מאפה מתנה"],
@@ -1059,7 +1060,10 @@ function pageHome() {
         ${BUB.map(([ic, bg, t1, t2], i) => `<div class="bub b${i}"><span class="bub-ic" style="background:${bg}">${sv(ic, 18)}</span><div><b>${esc(t1)}</b><small>${esc(t2)}</small></div></div>`).join("")}
       </div></div></section>
     <section class="sec" id="exemples"><div class="sec-h"><h2 class="h3s">${he ? "דוגמאות לפי סוג עסק" : "Des exemples pour chaque métier"}</h2><p>${he ? "פתחו את הכרטיס האמיתי של עסק, בדיוק כמו הלקוחות שלכם." : "Ouvrez la vraie carte d'un commerce, comme vos clients."}</p></div>
-      <div class="exs">${EX.map(([c, img, tf, th, nf, nh, xf, xh]) => `<a class="ex" href="carte.html?s=${c}&lang=${L}&ex=1"><img src="img/ex-${img}.webp" alt="" loading="lazy" width="560" height="348"><span class="ex-b"><span class="ex-t">${esc(he ? th : tf)}</span><b><bdi>${esc(he ? nh : nf)}</bdi></b><small>${esc(he ? xh : xf)}</small></span></a>`).join("")}</div></section>
+      ${[[0, 4, he ? "עם היומן" : "Avec l'agenda", he ? "מסלול יומן · 149 ₪ לחודש: הלקוחות קובעים תור או מזמינים שולחן ישר מהכרטיס" : "Formule Agenda · 149 ₪ / mois : vos clients prennent rendez-vous ou réservent une table depuis la carte", true],
+        [4, 8, he ? "בלי היומן" : "Sans l'agenda", he ? "מסלול פרו · 129 ₪ לחודש: הכרטיס, החותמות, התפריט וההודעות, בלי קביעת תורים" : "Formule Pro · 129 ₪ / mois : la carte, les tampons, le menu et les messages, sans prise de rendez-vous", false]].map(([a0, a1, ti, sub, ag]) => `
+      <div class="ex-h"><b>${esc(ti)}</b><small>${esc(sub)}</small></div>
+      <div class="exs">${EX.slice(a0, a1).map(([c, img, tf, th, nf, nh, xf, xh]) => `<a class="ex" href="carte.html?s=${c}&lang=${L}&ex=1"><img src="img/ex-${img}.webp" alt="" loading="lazy" width="560" height="348"><span class="ex-b"><span class="ex-t">${esc(he ? th : tf)}</span><b><bdi>${esc(he ? nh : nf)}</bdi></b><small>${esc(he ? xh : xf)}</small><span class="ex-ag${ag ? " on" : ""}">${sv(ag ? PX.cal : P.card, 14, "currentColor", 2.2)}${esc(ag ? (he ? "עם יומן" : "Avec agenda") : (he ? "בלי יומן" : "Sans agenda"))}</span></span></a>`).join("")}</div>`).join("")}</section>
     <section class="sec" id="fonctions"><div class="sec-h"><h2 class="h3s">${he ? "כל מה שכרטיס קרטון לא יודע לעשות" : "Tout ce qu'une carte en carton ne sait pas faire"}</h2><p>${he ? "הכרטיס עובד בשבילכם, גם כשאתם עסוקים." : "La carte travaille pour vous, même quand vous êtes occupé."}</p></div>
       <div class="feat">${NEW.concat(F).map(([i, ti, tx], k) => `<div class="box"><span class="ico${cls[k % cls.length]}">${i === "insta" ? SOC.insta : sv(P[i] || PX[i], 22, "#111418", i === "grid" ? 1.6 : 1.9)}</span><b>${esc(ti)}</b><small>${esc(tx)}</small></div>`).join("")}</div></section>
     <section class="sec"><div class="sec-h"><h2 class="h3s">${he ? "ככה זה עובד" : "Comment ça marche"}</h2></div>
