@@ -366,5 +366,37 @@
   "text": "שולחן להערב? מוזמן תוך שניות.",
   "cfg": 0.8,
   "exaggeration": 0.45
+ },
+ {
+  "id": "fr24",
+  "lang": "fr",
+  "at": 0,
+  "text": "Après le soin : un avis Google.",
+  "cfg": 0.8,
+  "exaggeration": 0.45
+ },
+ {
+  "id": "he24",
+  "lang": "he",
+  "at": 0,
+  "text": "אחרי הטיפול: ביקורת בגוגל.",
+  "cfg": 0.8,
+  "exaggeration": 0.45
+ },
+ {
+  "id": "fr25",
+  "lang": "fr",
+  "at": 0,
+  "text": "Après la coupe : un avis Google.",
+  "cfg": 0.8,
+  "exaggeration": 0.45
+ },
+ {
+  "id": "he25",
+  "lang": "he",
+  "at": 0,
+  "text": "אחרי התספורת: ביקורת בגוגל.",
+  "cfg": 0.8,
+  "exaggeration": 0.45
  }
 ]

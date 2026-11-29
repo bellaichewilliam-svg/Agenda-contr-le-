@@ -27,7 +27,7 @@ def scenes_for(brand):
     book = ("book", ["22", "23"], 280, "book") if brand == "resto" else ("book", ["22"], 270, "book")
     return [("hook", ["01", "02"], 200, None), ("scan", ["03"], 96, "open"), ("join", ["15", "20"], 200, "join"), ("wallet", ["04"], 110, None),
       ("stamp", ["06"], 120, "stamp"), ("menuwifi", ["16"], 150, None), ("ideas", ["17"], 100, "ideas"), ("sudoku", ["18"], 90, "sudoku"), book,
-      ("auto", ["07", "08", "09", "10"], 200, None), ("promo", ["11"], 130, None), ("socials", ["19"], 96, "socials"), ("trades", ["21"], 150, None),
+      ("auto", [{"lila": "24", "barber": "25"}.get(brand, "07"), "08", "09", "10"], 200, None), ("promo", ["11"], 130, None), ("socials", ["19"], 96, "socials"), ("trades", ["21"], 150, None),
       ("colors", ["05"], 128, None), ("regulars", ["12"], 90, None), ("more", ["13"], 130, None), ("end", ["14"], 200, None)]
 
 def gem(lang, n):

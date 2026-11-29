@@ -22,16 +22,18 @@ export const fid3Frames = (b: Brand) => TIMES[b].frames;
 export const FID3_FRAMES = TIMES.lila.frames;
 const F = '"Heebo", "Rubik", sans-serif';
 type BrandCfg = { col: string; fr: string; he: string; ic: 'beauty' | 'pizza' | 'barber'; cover: string; gift: { fr: string; he: string }; n: number; insta: string;
-  kind: 'rdv' | 'table'; trade: number; pick: { fr: string[]; he: string[] }; tag: { fr: string; he: string } };
+  kind: 'rdv' | 'table'; trade: number; notif?: Record<Lang, [string, string][]>; pick: { fr: string[]; he: string[] }; tag: { fr: string; he: string } };
 const BRANDS: Record<Brand, BrandCfg> = {
   lila: { col: '#B4467A', fr: 'Studio Lila', he: 'סטודיו לילה', ic: 'beauty', cover: 'fid3/cover-lila.jpg', gift: { fr: 'Une pose semi-permanent offerte', he: 'לק ג׳ל מתנה' }, n: 8,
-    insta: 'studio.lila', kind: 'rdv', trade: 1, tag: { fr: 'Ongles, pieds et nail art', he: 'ציפורניים, פדיקור ועיצוב' },
+    insta: 'studio.lila', kind: 'rdv', trade: 1,
+    notif: { fr: [['Joyeux anniversaire\u00a0!', 'Un nail art offert aujourd\'hui'], ['Déjà 3 semaines…', 'Remplissage\u00a0? Réservez en 1\u00a0clic']], he: [['יום הולדת שמח!', 'נייל ארט מתנה היום'], ['כבר 3 שבועות…', 'הגיע הזמן למילוי? תור בלחיצה']] }, tag: { fr: 'Ongles, pieds et nail art', he: 'ציפורניים, פדיקור ועיצוב' },
     pick: { fr: ['Pédicure + semi', 'Remplissage', 'Extensions gel', 'Pose gel', 'Vernis semi-permanent'], he: ['פדיקור + לק ג׳ל', 'מילוי', 'הארכות ג׳ל', 'ג׳ל על ציפורן טבעית', 'לק ג׳ל'] } },
   resto: { col: '#C8432F', fr: 'Trattoria', he: 'טרטוריה', ic: 'pizza', cover: 'fid3/cover-resto.jpg', gift: { fr: 'Une pizza offerte', he: 'פיצה מתנה' }, n: 10,
     insta: 'trattoria.netanya', kind: 'table', trade: 2, tag: { fr: 'Pizzas au feu de bois', he: 'פיצות בתנור עצים' },
     pick: { fr: ['1 personne', '2 personnes', '3 personnes', '4 personnes'], he: ['אדם 1', '2 אנשים', '3 אנשים', '4 אנשים'] } },
   barber: { col: '#1F2937', fr: 'Barber Shop', he: 'ברבר שופ', ic: 'barber', cover: 'fid3/cover-barber.jpg', gift: { fr: 'Une coupe offerte', he: 'תספורת מתנה' }, n: 8,
-    insta: 'barber.shop', kind: 'rdv', trade: 0, tag: { fr: 'Coupe, barbe, et un café offert', he: 'תספורת, זקן, וקפה עלינו' },
+    insta: 'barber.shop', kind: 'rdv', trade: 0,
+    notif: { fr: [['Joyeux anniversaire\u00a0!', 'La barbe offerte aujourd\'hui'], ['Déjà 4 semaines…', 'Une coupe\u00a0? Réservez en 1\u00a0clic']], he: [['יום הולדת שמח!', 'עיצוב זקן מתנה היום'], ['כבר 4 שבועות…', 'הגיע הזמן לתספורת? תור בלחיצה']] }, tag: { fr: 'Coupe, barbe, et un café offert', he: 'תספורת, זקן, וקפה עלינו' },
     pick: { fr: ['Coupe enfant', 'Barbe', 'Coupe + barbe', 'Coupe homme'], he: ['תספורת ילד', 'זקן', 'תספורת + זקן', 'תספורת גבר'] } },
 };
 // marque et minutage de la composition en cours (fixés au début du rendu de <Fidelite3>, avant les scènes)
@@ -323,7 +325,7 @@ const Auto: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
   return (<AbsoluteFill>
     <Title lines={s.auto} lang={lang} hl={1} size={88} top={150} />
     <LockPhone y={130} />
-    {s.n.map(([a, b], i) => { const k = pop(f, cu[i], fps, { damping: 15, stiffness: 160, mass: 0.7 });
+    {s.n.map((x, i) => (LILA.notif && (i === 1 || i === 2) ? LILA.notif[lang][i - 1] : x)).map(([a, b], i) => { const k = pop(f, cu[i], fps, { damping: 15, stiffness: 160, mass: 0.7 });
       // la plus récente arrive en haut (sous l'heure), les autres glissent vers le bas en douceur
       const slot = cu.reduce((acc, c, j) => acc + (j > i ? pop(f, c, fps, { damping: 16, stiffness: 140, mass: 0.8 }) : 0), 0);
       return <div key={i} style={{ position: 'absolute', left: 110, top: 1010 + slot * 172, opacity: k * Math.max(0, 1 - Math.max(0, slot - 2.2) * 2), transform: `translateY(${(1 - k) * -90}px) scale(${(0.92 + 0.08 * k) * (1 - slot * 0.02)})` }}>
