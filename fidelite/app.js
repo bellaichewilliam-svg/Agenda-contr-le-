@@ -227,7 +227,7 @@ const wa = (ph, txt) => "https://wa.me/" + (ph ? String(ph).replace(/\D/g, "").r
 const X = {
   fr: { start: "Commencer à cumuler des tampons", startS: "{n} tampons = {r}", towards: "{a} / {b} tampons avant : {r}", showQr: "Montrer mon QR code", review: "Laisser un avis Google",
     menu: "Voir le menu", wifi: "Se connecter au Wi-Fi", ideas: "Boîte à idées", sudoku: "Jouer au Sudoku", invite: "Inviter un ami", inviteS: "Vous gagnez {n} tampon(s)",
-    done: "Terminé", earnT: "Cumulez des récompenses", earnS: "Collectez {n} tampons pour : {r}", bdayL: "Votre anniversaire, pour recevoir un cadeau ce jour-là", month: "Mois", day: "Jour",
+    open: "Ouvrir", clipS: "Votre carte de fidélité", done: "Terminé", earnT: "Cumulez des récompenses", earnS: "Collectez {n} tampons pour : {r}", bdayL: "Votre anniversaire, pour recevoir un cadeau ce jour-là", month: "Mois", day: "Jour",
     privacy: "{shop} utilise votre prénom et votre téléphone pour gérer votre carte. Rien d'autre.", get: "Obtenir ma carte", building: "Création de votre carte…", ready: "Votre carte est prête",
     menuT: "Notre menu", search: "Rechercher dans le menu", noMenu: "Le menu arrive bientôt.", wifiT: "Wi-Fi", net: "Réseau", pass: "Mot de passe", copyPass: "Copier le mot de passe", copied: "Copié !",
     wifiHow: "Ouvrez les réglages Wi-Fi de votre téléphone, choisissez « {s} » et collez le mot de passe.", ideasT: "Votre avis, en toute franchise", ideasS: "C'est anonyme : le commerce ne sait pas qui écrit.",
@@ -237,7 +237,7 @@ const X = {
     months: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"] },
   he: { start: "להתחיל לצבור חותמות", startS: "{n} חותמות = {r}", towards: "{a} / {b} חותמות עד: {r}", showQr: "להציג את קוד ה-QR שלי", review: "להשאיר ביקורת בגוגל",
     menu: "לראות את התפריט", wifi: "להתחבר ל-Wi-Fi", ideas: "תיבת הצעות", sudoku: "לשחק סודוקו", invite: "להזמין חבר", inviteS: "מרוויחים {n} חותמות",
-    done: "סיום", earnT: "צוברים מתנות", earnS: "אוספים {n} חותמות ומקבלים: {r}", bdayL: "יום ההולדת שלכם, כדי לקבל מתנה ביום הזה", month: "חודש", day: "יום",
+    open: "לפתוח", clipS: "כרטיס המועדון שלכם", done: "סיום", earnT: "צוברים מתנות", earnS: "אוספים {n} חותמות ומקבלים: {r}", bdayL: "יום ההולדת שלכם, כדי לקבל מתנה ביום הזה", month: "חודש", day: "יום",
     privacy: "{shop} משתמש בשם ובטלפון שלכם רק כדי לנהל את הכרטיס.", get: "לקבל את הכרטיס", building: "יוצרים את הכרטיס שלכם…", ready: "הכרטיס שלכם מוכן",
     menuT: "התפריט שלנו", search: "חיפוש בתפריט", noMenu: "התפריט יגיע בקרוב.", wifiT: "Wi-Fi", net: "רשת", pass: "סיסמה", copyPass: "להעתיק את הסיסמה", copied: "הועתק!",
     wifiHow: "פתחו את הגדרות ה-Wi-Fi בטלפון, בחרו «{s}» והדביקו את הסיסמה.", ideasT: "הדעה שלכם, בכנות", ideasS: "זה אנונימי: העסק לא יודע מי כתב.",
@@ -274,7 +274,10 @@ async function pageCard() {
   initLang();
   const root = document.getElementById("app"), q = new URLSearchParams(location.search);
   const code0 = (q.get("s") || "").toUpperCase(), ref = q.get("ref");
+  try { if (window.self !== window.top) document.documentElement.classList.add("framed"); } catch (e) { document.documentElement.classList.add("framed"); }
   let token = q.get("c") || (q.get("demo") && C.demo), data = null, shop = null, cover = null, menu = null, sheet = null, popIdx, sdk = null, fbPhoto = null, building = false;
+  // Petite carte d'ouverture (comme une « mini-appli » sur iPhone) : à chaque scan du QR code du comptoir, une fois par visite
+  let intro = !!code0 && !q.get("c"); try { if (sessionStorage.getItem("fc.intro." + code0)) intro = false; } catch (e) { /* bloqué */ }
   const KEY = c => "fc.card." + c;
   if (!token && code0) { try { token = localStorage.getItem(KEY(code0)); } catch (e) { /* bloqué */ } }
   const st = await walletStatus();
@@ -320,7 +323,11 @@ async function pageCard() {
       ${soc.length ? `<div class="socs">${soc.join("")}</div>` : ""}
       ${c ? `<p class="muted small" style="text-align:center;margin:18px 0 0">${esc(x("keep"))}</p>` : ""}
       <p class="foot" style="border:0;margin-top:22px"><span class="brandmini" style="justify-content:center;font-size:13px;color:#5A6270">${MARK.replace("<i>", '<i style="width:22px;height:22px;border-radius:6px">').replace('width="20" height="20"', 'width="14" height="14"')}${esc(t("powered"))}</span></p>
-      <div class="sheet-bg${sheet ? " on" : ""}" data-close></div><div class="sheet${sheet ? " on" : ""}" id="sheet">${sheet ? sheetHtml() : ""}</div>`;
+      <div class="sheet-bg${sheet ? " on" : ""}" data-close></div><div class="sheet${sheet ? " on" : ""}" id="sheet">${sheet ? sheetHtml() : ""}</div>
+      ${intro ? `<div class="clip-bg"></div><div class="clip" role="dialog"><div class="clip-top" style="background:${esc(s.color)}">
+          <button class="clip-x" data-introclose aria-label="${esc(x("done"))}">${sv("M6 6l12 12M18 6L6 18", 18, inkOn(s.color), 2.2)}</button>
+          <span class="clip-logo">${lg ? `<img src="${esc(lg)}" alt="">` : ICO.svg(s.theme, 64, s.color, 1.8)}</span></div>
+        <div class="clip-bot"><div class="grow"><b><bdi>${esc(shopName(s))}</bdi></b><small>${esc(tag || x("clipS"))}</small></div><button class="clip-go" data-introclose>${esc(x("open"))}</button></div></div>` : ""}`;
     afterSheet();
   }
   function sheetHtml() {
@@ -409,6 +416,9 @@ async function pageCard() {
   root.addEventListener("click", async e => {
     const b = e.target.closest("button, a, [data-close]");
     if (!b) return;
+    if (b.dataset.introclose != null) { intro = false; try { sessionStorage.setItem("fc.intro." + S().code, "1"); } catch (y) { /* bloqué */ }
+      const cl = root.querySelector(".clip"), bg = root.querySelector(".clip-bg"); if (cl) { cl.classList.add("out"); bg.classList.add("out"); }
+      setTimeout(() => { draw(); }, 330); return; }
     if (b.dataset.close != null) return close();
     if (b.dataset.lang != null) { setLang(L === "he" ? "fr" : "he"); return draw(); }
     if (b.dataset.sh) return open(b.dataset.sh);
@@ -767,6 +777,10 @@ function pageHome() {
   initLang();
   const root = document.getElementById("app"), he = L === "he";
   const demoShop = { code: "X", name: he ? "פיצה נאפולי" : "Pizza Napoli", theme: "pizza", color: "#C8432F", stamps_needed: 10, reward: "Une pizza offerte", reward_he: "פיצה מתנה" };
+  const NEW = he ? [["card", "דף העסק שלכם", "תמונה גדולה, הלוגו, משפט קצר, וכל הכפתורים במקום אחד."], ["menu", "תפריט ו-Wi-Fi", "התפריט עם המחירים, והסיסמה ל-Wi-Fi בלחיצה."],
+      ["box", "תיבת הצעות אנונימית", "הלקוחות כותבים בכנות, אפילו עם תמונה."], ["grid", "סודוקו", "משחק קטן כדי להעביר את הזמן בהמתנה."], ["insta", "הרשתות שלכם", "אינסטגרם, טיקטוק, פייסבוק, יוטיוב, וואטסאפ."]]
+    : [["card", "Votre page à vous", "Grande photo, votre logo, une petite phrase, et tous les boutons au même endroit."], ["menu", "Menu et Wi-Fi", "Votre menu avec les prix, et le mot de passe du Wi-Fi en un clic."],
+      ["box", "Boîte à idées anonyme", "Vos clients disent tout franchement, même avec une photo."], ["grid", "Sudoku", "Un petit jeu pour patienter pendant l'attente."], ["insta", "Vos réseaux", "Instagram, TikTok, Facebook, YouTube, WhatsApp."]];
   const F = he ? [
     ["bell", "התראות במסך הנעילה", "חותמת, מתנה מוכנה, מבצע: הלקוח רואה הכול, גם בלי לפתוח כלום."],
     ["pin", "כשהוא עובר ליד", "תזכורת אוטומטית כשהלקוח עובר ליד העסק."],
@@ -819,13 +833,10 @@ function pageHome() {
         <p class="sub">${he ? "בלי קרטון, בלי אפליקציה. הלקוח סורק את קוד ה-QR, והכרטיס נשמר בטלפון שלו תוך 20 שניות. הוא חוזר, ואתם יודעים מי הלקוחות הקבועים." : "Plus de carton, pas d'appli. Le client scanne le QR code, et sa carte est dans son téléphone en 20 secondes. Il revient, et vous connaissez enfin vos habitués."}</p>
         <div class="btns"><a class="btn orange" href="pro.html">${he ? "ליצור את הכרטיס שלי" : "Créer ma carte"}</a><a class="btn" href="carte.html?demo=1">${he ? "לראות כרטיס לדוגמה" : "Voir une carte exemple"}</a></div>
         <div class="trust">${TR.map(x => `<span>${sv(P.check, 16, "#0F1F3D", 2.4)}${esc(x)}</span>`).join("")}</div></div>
-      <div style="padding-top:30px"><div class="demo-stage rise" style="animation-delay:.1s">
-        <div class="notif" id="dNotif">${notif(n)}</div>
-        <div id="dCard">${demoCard()}</div>
-        <div class="demo-ctl"><button class="btn dark" data-dstamp>${sv(P.stamp, 18, "#fff")}${he ? "להוסיף חותמת" : "Ajouter un tampon"}</button><button class="btn" data-dreset>${he ? "מההתחלה" : "Recommencer"}</button></div>
-        <p class="muted small" style="text-align:center;margin:10px 0 0">${he ? "נסו: ככה זה נראה אצל הלקוח" : "Essayez : voilà ce que voit votre client"}</p></div></div></div>
+      <div style="padding-top:26px"><div class="phone rise" style="animation-delay:.1s"><div class="phone-in"><iframe src="carte.html?s=HOPDEMO&lang=${L}" title="${he ? "כרטיס לדוגמה" : "Carte exemple"}" loading="lazy"></iframe></div></div>
+        <p class="muted small" style="text-align:center;margin:12px 0 0">${he ? "נסו: זה מה שהלקוח רואה כשהוא סורק" : "Essayez : voilà ce que voit votre client en scannant"}</p></div></div>
     <section class="sec" id="fonctions"><div class="sec-h"><h2 class="h3s">${he ? "כל מה שכרטיס קרטון לא יודע לעשות" : "Tout ce qu'une carte en carton ne sait pas faire"}</h2><p>${he ? "הכרטיס עובד בשבילכם, גם כשאתם עסוקים." : "La carte travaille pour vous, même quand vous êtes occupé."}</p></div>
-      <div class="feat">${F.map(([i, ti, tx], k) => `<div class="box"><span class="ico${cls[k]}">${sv(P[i])}</span><b>${esc(ti)}</b><small>${esc(tx)}</small></div>`).join("")}</div></section>
+      <div class="feat">${NEW.concat(F).map(([i, ti, tx], k) => `<div class="box"><span class="ico${cls[k % cls.length]}">${i === "insta" ? SOC.insta : sv(P[i] || PX[i], 22, "#111418", i === "grid" ? 1.6 : 1.9)}</span><b>${esc(ti)}</b><small>${esc(tx)}</small></div>`).join("")}</div></section>
     <section class="sec"><div class="sec-h"><h2 class="h3s">${he ? "ככה זה עובד" : "Comment ça marche"}</h2></div>
       <div class="steps">${STEPS.map(([a, b]) => `<div><span><b>${esc(a)}</b><small>${esc(b)}</small></span></div>`).join("")}</div></section>
     <div id="prix"></div>
@@ -841,8 +852,7 @@ function pageHome() {
   };
   root.onclick = e => {
     if (e.target.closest("[data-lang]")) { setLang(L === "he" ? "fr" : "he"); return pageHome(); }
-    if (e.target.closest("[data-dstamp]")) { if (n >= 10) n = 0; n++; paint(n - 1); if (n >= 10) confetti(); }
-    if (e.target.closest("[data-dreset]")) { n = 0; paint(); }
+
   };
 }
 
