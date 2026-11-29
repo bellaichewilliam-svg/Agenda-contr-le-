@@ -455,11 +455,11 @@ const Regulars: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
   return (<AbsoluteFill>
     <Title lines={s.regulars} lang={lang} hl={1} size={84} top={170} />
     <div style={{ position: 'absolute', top: 640, left: 110, right: 110, direction: lang === 'he' ? 'rtl' : 'ltr' }}>
-      {s.reg.map(([n, st, sub], i) => { const k = pop(f, 10 + i * 7, fps);
+      {s.reg.map(([n, st0, sub], i) => { const st = st0.replace(/^(\d+)\/10$/, (_, x) => `${Math.round(+x * LILA.n / 10)}/${LILA.n}`); const k = pop(f, 10 + i * 7, fps);
         void k; return <div key={i} style={{ marginBottom: 24 }}><Drop f={f} at={8 + i * 6} radius={36}><div style={{ display: 'flex', alignItems: 'center', gap: 28, background: '#fff', border: `1px solid ${K.line}`, borderRadius: 36, padding: '28px 34px' }}>
           <div style={{ width: 92, height: 92, borderRadius: 46, background: cols[i], display: 'grid', placeItems: 'center', font: `800 42px/1 ${F}`, color: K.navy }}>{n.charAt(0)}</div>
           <div style={{ flex: 1 }}><div style={{ font: `700 44px/1.1 ${F}`, color: K.ink }}>{n}</div><div style={{ font: `500 32px/1.2 ${F}`, color: K.muted, marginTop: 4 }}>{sub}</div></div>
-          <div style={{ font: `800 50px/1 ${F}`, color: st === '10/10' ? K.act : K.ink, direction: 'ltr' }}>{st}</div></div></Drop></div>; })}
+          <div style={{ font: `800 50px/1 ${F}`, color: st0 === '10/10' ? K.act : K.ink, direction: 'ltr' }}>{st}</div></div></Drop></div>; })}
     </div>
   </AbsoluteFill>);
 };
