@@ -237,7 +237,7 @@ const X = {
     bkParty: "Combien de personnes ?", bkWhen: "Choisissez le jour et l'heure", bkNoSlot: "Plus de place ce jour-là. Essayez un autre jour.", bkClosed: "Fermé", bkConfirm: "Confirmer le rendez-vous", bkConfirmT: "Confirmer la réservation",
     bkNote: "Un mot pour le commerce (facultatif)", bkDone: "C'est réservé !", bkDoneS: "On vous attend. Un rappel arrive sur votre carte le jour même.", bkIcs: "Ajouter à mon agenda", bkCancel: "Annuler",
     bkCancelQ: "Annuler ce rendez-vous ?", bkNone: "Aucun rendez-vous à venir.", bkTaken: "Ce créneau vient d'être pris. Choisissez-en un autre.", bkTooMany: "Vous avez déjà 3 rendez-vous à venir.",
-    bkPeople: "{n} pers.", bkMin: "{n} min", bkBack: "Retour", bkNeedCard: "Votre prénom et votre téléphone, pour confirmer :",
+    bkTakenS: "Déjà réservé", bkPeople: "{n} pers.", bkMin: "{n} min", bkBack: "Retour", bkNeedCard: "Votre prénom et votre téléphone, pour confirmer :",
     days: ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."], daysL: ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"],
     gift: "Votre cadeau vous attend !", giftS: "Montrez votre QR code au comptoir.", follow: "Suivez-nous", keep: "Gardez cette page : votre carte est toujours ici.",
     months: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"] },
@@ -253,7 +253,7 @@ const X = {
     bkParty: "כמה אנשים?", bkWhen: "בחרו יום ושעה", bkNoSlot: "אין מקום ביום הזה. נסו יום אחר.", bkClosed: "סגור", bkConfirm: "לאשר את התור", bkConfirmT: "לאשר את ההזמנה",
     bkNote: "מילה לעסק (לא חובה)", bkDone: "ההזמנה נקבעה!", bkDoneS: "מחכים לכם. תזכורת תגיע לכרטיס ביום עצמו.", bkIcs: "להוסיף ליומן", bkCancel: "ביטול",
     bkCancelQ: "לבטל את התור?", bkNone: "אין תורים קרובים.", bkTaken: "המקום הזה נתפס עכשיו. בחרו שעה אחרת.", bkTooMany: "כבר יש לכם 3 תורים קרובים.",
-    bkPeople: "{n} אנשים", bkMin: "{n} דק׳", bkBack: "חזרה", bkNeedCard: "השם והטלפון שלכם, כדי לאשר:",
+    bkTakenS: "כבר תפוס", bkPeople: "{n} אנשים", bkMin: "{n} דק׳", bkBack: "חזרה", bkNeedCard: "השם והטלפון שלכם, כדי לאשר:",
     days: ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"], daysL: ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"],
     gift: "המתנה מחכה לכם!", giftS: "הציגו את קוד ה-QR בקופה.", follow: "עקבו אחרינו", keep: "שמרו את הדף: הכרטיס שלכם תמיד כאן.",
     months: ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"] }
@@ -437,7 +437,8 @@ async function pageCard() {
       const days = Array.from({ length: I.days + 1 }, (_, i) => dAdd(I.today, i));
       body = `<h2 class="h2" style="margin-bottom:12px">${esc(x("bkWhen"))}</h2><div class="bk-days" dir="${L === "he" ? "rtl" : "ltr"}">${days.map(d => { const open = (I.hours[String(dDow(d))] || []).length > 0;
         return `<button data-bkday="${d}" class="${d === bk.day ? "on" : ""}"${open ? "" : " disabled"}><small>${esc(x("days")[dDow(d)])}</small><b>${dNum(d)}</b></button>`; }).join("")}</div>
-        ${bk.day ? (bk.slots == null ? `<p class="muted">${esc(t("wait"))}</p>` : bk.slots.length ? `<div class="bk-slots">${bk.slots.map(h => `<button data-bktime="${h}">${ltr(h)}</button>`).join("")}</div>` : `<p class="muted">${esc(x("bkNoSlot"))}</p>`) : ""}`;
+        ${bk.day ? (bk.slots == null ? `<p class="muted">${esc(t("wait"))}</p>` : bk.slots.some(h => h.free) ? `<div class="bk-slots">${bk.slots.map(h => h.free ? `<button data-bktime="${h.t}">${ltr(h.t)}</button>`
+          : `<button class="taken" disabled aria-label="${esc(x("bkTakenS"))}">${ltr(h.t)}</button>`).join("")}</div><p class="muted small" style="margin:10px 0 0"><span class="bk-key"></span>${esc(x("bkTakenS"))}</p>` : `<p class="muted">${esc(x("bkNoSlot"))}</p>`) : ""}`;
     }
     if (bk.step === "confirm") body = `${sum()}<form id="bkform" novalidate>${c ? "" : `<p class="muted small" style="margin:0 0 8px">${esc(x("bkNeedCard"))}</p>
       <input class="in soft" name="name" maxlength="30" placeholder="${esc(t("name"))}"><input class="in soft" name="phone" type="tel" dir="ltr" placeholder="05X XXX XXXX" style="margin-top:10px">`}
@@ -452,7 +453,7 @@ async function pageCard() {
   function bkGo(step) { bk.hist.push(bk.step); bk.step = step; redrawSheet(); const el = document.getElementById("sheet"); if (el) el.scrollTop = 0; }
   function bkSlots() {
     bk.slots = null; redrawSheet();
-    rpc("fid_slots", { p_code: S().code, p_day: bk.day, p_service: bk.service || null, p_staff: bk.staff || null, p_party: bk.party || 2 })
+    rpc("fid_slots_all", { p_code: S().code, p_day: bk.day, p_service: bk.service || null, p_staff: bk.staff || null, p_party: bk.party || 2 })
       .then(r => { bk.slots = r || []; if (sheet === "book") redrawSheet(); }).catch(() => { bk.slots = []; redrawSheet(); });
   }
   function loadMine() { if (!card() || !S() || S().booking_kind === "none") return; rpc("fid_my_bookings", { p_card: card().token }).then(r => { myb = r || []; if (!sheet) draw(); else if (sheet === "mybk") redrawSheet(); }).catch(() => {}); }

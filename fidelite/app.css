@@ -383,3 +383,5 @@ html, body { overflow-x: clip; }
 .bk-slots button:active { background: var(--navy); color: #fff; }
 .bk-party { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .bk-party button { border: 1px solid var(--line); background: #fff; border-radius: 16px; padding: 18px 0; font-size: 22px; font-weight: 800; cursor: pointer; color: var(--ink); }
+.bk-slots button.taken { background: var(--soft); color: #A3A9B2; border-color: transparent; text-decoration: line-through; cursor: default; font-weight: 500; }
+.bk-key { display: inline-block; width: 14px; height: 14px; border-radius: 4px; background: var(--soft); vertical-align: -2px; margin-inline-end: 6px; }
