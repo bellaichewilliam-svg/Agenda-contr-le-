@@ -690,6 +690,7 @@ async function pagePro() {
   // ===== Agenda (formule Agenda) =====
   async function loadAgenda() {
     try { S.bkd = await rpc("fid_pro_booking_get", { p_token: k, p_day: S.bkDay || null, p_days: 1 }); if (!S.bkDay) S.bkDay = S.bkd.today;
+      S.gcal = await rpc("fid_pro_gcal", { p_token: k }).catch(() => null);
       if (!S.bset) S.bset = JSON.parse(JSON.stringify({ kind: S.bkd.kind, hours: S.bkd.hours, step: S.bkd.step, days: S.bkd.days, staff: S.bkd.staff, note: S.bkd.note || "", note_he: S.bkd.note_he || "",
         table_capacity: S.bkd.table_capacity, table_minutes: S.bkd.table_minutes, table_max: S.bkd.table_max, services: S.bkd.services }));
     } catch (e) { S.bkd = { kind: "none", bookings: [], services: [], staff: [], hours: {}, today: new Date().toISOString().slice(0, 10) }; }
@@ -743,7 +744,18 @@ async function pagePro() {
       <label class="f"><span>${he ? "הודעה ללקוחות (עברית)" : "Petit mot aux clients (hébreu)"}</span><input class="in" data-btxt="note_he" dir="rtl" value="${esc(B.note_he || "")}"></label>`}
       <div class="err hidden" id="err"></div><button class="btn orange big" data-bksave>${esc(t("save"))}</button>
       <p class="muted small" style="margin:10px 0 0">${he ? "מסלול «יומן»: 149 ₪ לחודש." : "Formule « Agenda » : 149 ₪ / mois."}</p></div>`;
-    return dayBox + settings;
+    const G = S.gcal || {}, feed = C.sb + "/functions/v1/fid-cal/feed/" + (G.cal_token || "") + ".ics";
+    const gbox = D.kind === "none" ? "" : `<div class="box"><div class="h2">Google Agenda</div>
+      <p class="muted small">${he ? "שני הכיוונים: הפגישות ביומן Google שלכם חוסמות את המשבצות בכרטיס, וההזמנות מהכרטיס מופיעות ביומן Google שלכם." : "Dans les deux sens : les rendez-vous de votre agenda Google bloquent les créneaux de la carte, et les réservations faites sur la carte apparaissent dans votre agenda Google."}</p>
+      <label class="f"><span>1. ${he ? "הכתובת הסודית בפורמט iCal של היומן שלכם" : "L'adresse secrète au format iCal de votre agenda"}</span>
+        <input class="in" id="gcalIn" dir="ltr" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" value="${esc(G.ics || "")}">
+        <small>${he ? "ב-Google Calendar במחשב: ⚙ הגדרות ← היומן שלכם ← «שילוב היומן» ← «כתובת סודית בפורמט iCal»." : "Dans Google Agenda sur ordinateur : ⚙ Paramètres → votre agenda → « Intégrer l'agenda » → « Adresse secrète au format iCal »."}</small></label>
+      <div class="btns"><button class="btn dark sm" data-gcalsave>${esc(t("save"))}</button>${G.ics ? `<button class="btn sm" data-gcalsync>${he ? "לסנכרן עכשיו" : "Synchroniser maintenant"}</button>` : ""}</div>
+      ${G.synced_at ? `<p class="muted small">${he ? "סונכרן לאחרונה: " : "Dernière lecture : "}${esc(new Date(G.synced_at).toLocaleString(he ? "he-IL" : "fr-FR"))} · ${he ? "כל 15 דקות" : "toutes les 15 min"}</p>` : ""}
+      <label class="f" style="margin-top:16px"><span>2. ${he ? "ההזמנות מהכרטיס ביומן Google: הוסיפו את הכתובת הזו" : "Les réservations de la carte dans Google Agenda : ajoutez cette adresse"}</span>
+        <div class="row"><input class="in grow" readonly dir="ltr" value="${esc(feed)}"><button class="btn sm" data-copyfeed>${esc(t("copy"))}</button></div>
+        <small>${he ? "ב-Google Calendar: «יומנים אחרים» + ← «מכתובת URL»." : "Dans Google Agenda : « Autres agendas » + → « À partir de l'URL »."}</small></label></div>`;
+    return dayBox + settings + gbox;
   }
   function cardForm() {
     const s = S.draft || (S.draft = Object.assign({}, S.d.shop, { menu: JSON.parse(JSON.stringify((S.x && S.x.menu) || [])) }));
@@ -885,6 +897,13 @@ async function pagePro() {
     if (b.dataset.tab) { stop(); S.tab = b.dataset.tab; S.note = ""; return draw(); }
     if (b.dataset.th2 && S.draft) { S.draft.theme = b.dataset.th2; root.querySelectorAll("[data-th2]").forEach(x => x.classList.toggle("on", x === b)); return preview(); }
     if (b.dataset.col && S.draft) { S.draft.color = b.dataset.col; root.querySelectorAll("[data-col]").forEach(x => x.classList.toggle("on", x === b)); return preview(); }
+    if (b.dataset.gcalsave != null) { const v = document.getElementById("gcalIn").value.trim(); b.disabled = true;
+      try { S.gcal = await rpc("fid_pro_gcal", { p_token: k, p_ics: v }); if (v) await fetch(C.sb + "/functions/v1/fid-cal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "sync", token: k }) }).catch(() => {});
+        S.gcal = await rpc("fid_pro_gcal", { p_token: k }); } catch (x2) { alert(/bad_ics/.test(x2.message) ? (L === "he" ? "הכתובת צריכה להתחיל ב-https://calendar.google.com/calendar/ical/ ולהסתיים ב-.ics" : "L'adresse doit commencer par https://calendar.google.com/calendar/ical/ et finir par .ics") : t("errGen")); }
+      return draw(); }
+    if (b.dataset.gcalsync != null) { b.disabled = true; await fetch(C.sb + "/functions/v1/fid-cal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "sync", token: k }) }).catch(() => {});
+      S.gcal = await rpc("fid_pro_gcal", { p_token: k }).catch(() => S.gcal); return loadAgenda(); }
+    if (b.dataset.copyfeed != null) { const v = C.sb + "/functions/v1/fid-cal/feed/" + (S.gcal && S.gcal.cal_token) + ".ics"; try { await navigator.clipboard.writeText(v); b.textContent = t("copied"); } catch (x2) { prompt("", v); } return; }
     if (b.dataset.bkd) { S.bkDay = dAdd(S.bkDay || S.bkd.today, +b.dataset.bkd); S.bkd = Object.assign({}, S.bkd, { bookings: null }); return loadAgenda(); }
     if (b.dataset.bks) { b.disabled = true; try { await rpc("fid_pro_booking_status", { p_token: k, p_id: b.dataset.bkid, p_status: b.dataset.bks }); } catch (x2) { /* réessayer */ } return loadAgenda(); }
     if (b.dataset.bkind && S.bset) { S.bset.kind = b.dataset.bkind; if (S.bset.kind !== "none" && !Object.keys(S.bset.hours || {}).length) { S.bset.hours = {}; [0, 1, 2, 3, 4].forEach(i => { S.bset.hours[i] = [["09:00", "19:00"]]; }); S.bset.hours[5] = [["09:00", "14:00"]]; }
