@@ -304,9 +304,9 @@ const Colors: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
   const f = useCurrentFrame(), { fps } = useVideoConfig();
   const shops: [string, string, keyof typeof IC, string, string | undefined][] = [
     ['#0F1F3D', 'HOP!', 'shop', lang === 'he' ? 'משלוח אחד מתנה' : 'Une livraison offerte', 'fid3/cover.jpg'],
-    ['#2D6A4F', lang === 'he' ? 'קפה הים' : 'Café de la Mer', 'cafe', lang === 'he' ? 'קפה מתנה' : 'Un café offert', undefined],
-    ['#C8432F', 'Pizza Napoli', 'pizza', lang === 'he' ? 'פיצה מתנה' : 'Une pizza offerte', undefined],
-    ['#B05FA8', lang === 'he' ? 'סטודיו לילך' : 'Studio Lila', 'beauty', lang === 'he' ? 'מניקור מתנה' : 'Une manucure offerte', undefined]];
+    ['#2D6A4F', lang === 'he' ? 'קפה הים' : 'Café de la Mer', 'cafe', lang === 'he' ? 'קפה מתנה' : 'Un café offert', 'fid3/t-cafe.jpg'],
+    ['#C8432F', 'Pizza Napoli', 'pizza', lang === 'he' ? 'פיצה מתנה' : 'Une pizza offerte', 'fid3/t-pizza.jpg'],
+    ['#B05FA8', lang === 'he' ? 'סטודיו לילך' : 'Studio Lila', 'beauty', lang === 'he' ? 'מניקור מתנה' : 'Une manucure offerte', 'fid3/t-nails.jpg']];
   const cyc = Math.floor(sc('colors').dur / 4), i = Math.min(3, Math.floor(f / cyc)), t = f - i * cyc, k = pop(t, 0, fps, { damping: 13, stiffness: 170, mass: 0.6 });
   const [c, nm, th, rw, cv] = shops[i];
   return (<AbsoluteFill>
