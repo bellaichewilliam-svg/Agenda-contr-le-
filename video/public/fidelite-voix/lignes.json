@@ -350,5 +350,21 @@
   "text": "ואפילו תורים ושולחנות: מזמינים ישר מהכרטיס.",
   "cfg": 0.8,
   "exaggeration": 0.45
+ },
+ {
+  "id": "fr23",
+  "lang": "fr",
+  "at": 0,
+  "text": "Une table pour ce soir ? Réservée en quelques secondes.",
+  "cfg": 0.8,
+  "exaggeration": 0.45
+ },
+ {
+  "id": "he23",
+  "lang": "he",
+  "at": 0,
+  "text": "שולחן להערב? מוזמן תוך שניות.",
+  "cfg": 0.8,
+  "exaggeration": 0.45
  }
 ]
