@@ -13,7 +13,8 @@ type Lang = 'fr' | 'he';
 const F = '"Heebo", "Rubik", sans-serif';
 const K = { ink: '#111418', muted: '#5A6270', line: '#E6E8EB', soft: '#F2F3F5', navy: '#0F1F3D', act: '#E8590C',
   green: '#E8F5EC', blue: '#E8F1FB', violet: '#F3ECFA', beige: '#FCF3E3', pink: '#FCEDF2', peach: '#FDEFE7', yellow: '#FFF4DE', sky: '#E9F4F8' };
-const sc = (id: string) => T.scenes.find(s => s.id === id)!;
+type Sc = { id: string; from: number; dur: number; cues: number[]; rate?: number; clipFrom?: number };
+const sc = (id: string) => (T.scenes as Sc[]).find(s => s.id === id)!;
 const clamp = { extrapolateLeft: 'clamp' as const, extrapolateRight: 'clamp' as const };
 const ease = Easing.bezier(0.2, 0.8, 0.2, 1);
 
@@ -163,7 +164,7 @@ const Scan: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
   const phoneY = interpolate(f, [0, 40, 60], [1000, 380, 120], { ...clamp, easing: ease }), phoneRot = interpolate(f, [0, 40, 60], [-14, -8, 0], clamp);
   const flash = interpolate(f, [38, 44, 56], [0, 1, 0], clamp);
   return (<AbsoluteFill>
-    <Title lines={[f < 140 ? s.scan : s.opens]} lang={lang} size={100} top={190} at={f < 140 ? 0 : 140} />
+    <Title lines={[f < sc('scan').cues[1] ? s.scan : s.opens]} lang={lang} size={100} top={190} at={f < sc('scan').cues[1] ? 0 : sc('scan').cues[1]} />
     <div style={{ position: 'absolute', left: 300, top: 640, width: 480, transform: `translateY(${(1 - standIn) * 600 + standOut * 400}px) scale(${1 - standOut * 0.3})`, opacity: 1 - standOut,
       background: '#fff', border: `2px solid ${K.line}`, borderRadius: 40, padding: '40px 40px 34px', textAlign: 'center', boxShadow: '0 30px 60px -30px rgba(15,31,61,.3)' }}>
       <div style={{ font: `800 46px/1 ${F}`, color: K.ink }}>{s.counter}</div>
@@ -171,7 +172,7 @@ const Scan: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
         <div key={i} style={{ background: ((i * 37 + (i % 7) * 11) % 5 < 2 || [0, 1, 2, 9, 11, 18, 19, 20, 6, 7, 8, 15, 17, 24, 25, 26, 54, 55, 56, 63, 65, 72, 73, 74].includes(i)) ? K.ink : 'transparent', borderRadius: 4 }} />))}</div>
       <div style={{ display: 'flex', justifyContent: 'center', gap: 12 }}><Ico d={IC.check} s={36} c={K.navy} w={2.6} /><span style={{ font: `600 32px/36px ${F}`, color: K.muted }}>20 s</span></div>
     </div>
-    <Phone src={`fid3/open-${lang}.mp4`} from={0.4} y={phoneY} rot={phoneRot} />
+    <Phone src={`fid3/open-${lang}.mp4`} from={0.4} rate={sc('scan').rate} y={phoneY} rot={phoneRot} />
     <AbsoluteFill style={{ background: '#fff', opacity: flash * 0.6, pointerEvents: 'none' }} />
   </AbsoluteFill>);
 };
@@ -187,14 +188,14 @@ const ClipScene: React.FC<{ lines: string[]; lang: Lang; src: string; from: numb
   </AbsoluteFill>);
 };
 const Stamp: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
-  const f = useCurrentFrame(), { fps } = useVideoConfig(), nk = pop(f, 140, fps);
-  return (<ClipScene lines={s.stamp} lang={lang} src={`fid3/stamp-${lang}.mp4`} from={0.5}>
+  const f = useCurrentFrame(), { fps } = useVideoConfig(), nk = pop(f, Math.round(sc('stamp').dur * 0.6), fps);
+  return (<ClipScene lines={s.stamp} lang={lang} src={`fid3/stamp-${lang}.mp4`} from={0.5} rate={sc('stamp').rate}>
     <div style={{ position: 'absolute', top: 640, left: 110, transform: `translateY(${(1 - nk) * -260}px)`, opacity: nk }}>
       <Notif ic={IC.stamp} bg={K.green} t1={'HOP! · ' + s.newStamp} t2={s.newStampS} lang={lang} now={s.now} /></div>
   </ClipScene>);
 };
 const MenuWifi: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
-  const f = useCurrentFrame(), { fps } = useVideoConfig(), k = pop(f, 4, fps), sw = 108;
+  const f = useCurrentFrame(), { fps } = useVideoConfig(), k = pop(f, 4, fps), sw = Math.round(sc('menuwifi').dur / 2);
   return (<AbsoluteFill>
     <Title lines={[f < sw ? s.menuwifi[0] : s.menuwifi[1]]} lang={lang} size={110} top={200} at={f < sw ? 0 : sw} />
     <Sequence durationInFrames={sw}><Phone src={`fid3/menu-${lang}.mp4`} from={1.4} y={(1 - k) * 700 + 130} /></Sequence>
@@ -207,7 +208,7 @@ const Auto: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
   return (<AbsoluteFill>
     <Title lines={s.auto} lang={lang} hl={1} size={88} top={150} />
     <LockPhone y={130} />
-    {s.n.map(([a, b], i) => { const at = 6 + i * 75, k = pop(f, at, fps), slot = Math.min(3, Math.floor(Math.max(0, f - 6) / 75)) - i;
+    {s.n.map(([a, b], i) => { const cu = sc('auto').cues, at = cu[i], k = pop(f, at, fps), slot = cu.filter(c => f >= c).length - 1 - i;
       return <div key={i} style={{ position: 'absolute', left: 110, top: 1080 - slot * 160, opacity: k * (slot > 2 ? 0 : 1 - slot * 0.18), transform: `translateY(${(1 - k) * 120}px) scale(${1 - slot * 0.04})`,
         transition: 'none' }}><Notif ic={ics[i][0]} bg={ics[i][1]} t1={a} t2={b} lang={lang} now={s.now} /></div>; })}
   </AbsoluteFill>);
@@ -225,8 +226,8 @@ const Promo: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
   </AbsoluteFill>);
 };
 const Socials: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
-  const f = useCurrentFrame(), { fps } = useVideoConfig(), k = pop(f, 70, fps);
-  return (<ClipScene lines={s.insta} lang={lang} src={`fid3/socials-${lang}.mp4`} from={1.2}>
+  const f = useCurrentFrame(), { fps } = useVideoConfig(), k = pop(f, Math.round(sc('socials').dur * 0.45), fps);
+  return (<ClipScene lines={s.insta} lang={lang} src={`fid3/socials-${lang}.mp4`} from={1.2} rate={sc('socials').rate}>
     <div style={{ position: 'absolute', top: 1440, left: 0, right: 0, display: 'flex', justifyContent: 'center', opacity: k, transform: `scale(${0.6 + 0.4 * k})` }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 18, background: '#fff', borderRadius: 999, padding: '18px 34px 18px 20px', boxShadow: '0 20px 50px -20px rgba(15,31,61,.4)', border: `1px solid ${K.line}` }}>
         <svg width="64" height="64" viewBox="0 0 24 24"><defs><linearGradient id="ig" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor="#FEDA75" /><stop offset=".35" stopColor="#FA7E1E" /><stop offset=".6" stopColor="#D62976" /><stop offset="1" stopColor="#4F5BD5" /></linearGradient></defs>
@@ -241,7 +242,7 @@ const Colors: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
     ['#2D6A4F', lang === 'he' ? 'קפה הים' : 'Café de la Mer', 'cafe', lang === 'he' ? 'קפה מתנה' : 'Un café offert', undefined],
     ['#C8432F', 'Pizza Napoli', 'pizza', lang === 'he' ? 'פיצה מתנה' : 'Une pizza offerte', undefined],
     ['#B05FA8', lang === 'he' ? 'סטודיו לילך' : 'Studio Lila', 'beauty', lang === 'he' ? 'מניקור מתנה' : 'Une manucure offerte', undefined]];
-  const i = Math.min(3, Math.floor(f / 34)), t = f - i * 34, k = pop(t, 0, fps, { damping: 13, stiffness: 170, mass: 0.6 });
+  const cyc = Math.floor(sc('colors').dur / 4), i = Math.min(3, Math.floor(f / cyc)), t = f - i * cyc, k = pop(t, 0, fps, { damping: 13, stiffness: 170, mass: 0.6 });
   const [c, nm, th, rw, cv] = shops[i];
   return (<AbsoluteFill>
     <Title lines={s.colors} lang={lang} size={84} top={130} />
@@ -275,16 +276,67 @@ const More: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
         <span style={{ font: `800 60px/1 ${F}`, color: K.ink, letterSpacing: '-0.02em' }}>{m}</span></div>; })}</div>
   </AbsoluteFill>);
 };
+// Fin (refaite, patron 29/11 : « la carte à la fin peut être beaucoup plus belle ») : grande carte HOP! en 3D douce avec reflet,
+// les tampons se remplissent un par un, le cadeau s'allume (étincelles), puis « 1er mois offert », Google / Apple Wallet et l'adresse.
+const EndCard: React.FC<{ f: number; lang: Lang; s: typeof STR.fr }> = ({ f, lang, s }) => {
+  const { fps } = useVideoConfig();
+  const n = 10, filled = Math.max(0, Math.min(n - 1, Math.floor((f - 34) / 5) + 1)), gift = pop(f, 34 + 9 * 5 + 6, fps, { damping: 9, stiffness: 180, mass: 0.6 });
+  const shine = interpolate(f, [20, 70], [-60, 160], clamp), shine2 = interpolate(f, [110, 150], [-60, 160], clamp);
+  const navy = K.navy, he = lang === 'he';
+  return (
+    <div style={{ width: 860, borderRadius: 60, overflow: 'hidden', background: navy, color: '#fff', position: 'relative', direction: he ? 'rtl' : 'ltr',
+      boxShadow: '0 70px 120px -40px rgba(15,31,61,.55), 0 0 0 1px rgba(255,255,255,.06) inset' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 28, padding: '38px 44px 30px' }}>
+        <Img src={staticFile('fid3/hop-logo.png')} style={{ width: 104, height: 104, borderRadius: 30, boxShadow: '0 0 0 2px rgba(255,255,255,.18)' }} />
+        <div style={{ flex: 1 }}><div style={{ font: `800 54px/1 ${F}` }}>HOP!</div><div style={{ font: `500 28px/1.2 ${F}`, color: '#B9C4D8', marginTop: 8 }}>{he ? 'כרטיס מועדון' : 'Carte de fidélité'}</div></div>
+        <div style={{ textAlign: he ? 'left' : 'right' }}><div style={{ font: `600 24px/1 ${F}`, letterSpacing: '.1em', color: '#B9C4D8' }}>{s.stamps}</div>
+          <div style={{ font: `600 60px/1.1 ui-monospace, Menlo, monospace`, marginTop: 6, direction: 'ltr' }}>{Math.min(n, filled + (gift > 0.5 ? 1 : 0))}/{n}</div></div>
+      </div>
+      <div style={{ height: 330, overflow: 'hidden', position: 'relative' }}><Img src={staticFile('fid3/cover.jpg')} style={{ width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${1.08 - f * 0.0005})` }} /></div>
+      <div style={{ padding: '32px 44px 44px' }}>
+        <div style={{ font: `700 28px/1.2 ${F}`, letterSpacing: he ? 0 : '.08em', color: '#DCE3EF', textTransform: 'uppercase', marginBottom: 22 }}>{he ? 'משלוח אחד מתנה · 10 חותמות' : 'Une livraison offerte · 10 tampons'}</div>
+        <div style={{ display: 'flex', gap: 16 }}>
+          {Array.from({ length: n }, (_, i) => {
+            const last = i === n - 1, on = last ? gift : (i < filled ? pop(f, 34 + i * 5, fps, { damping: 10, stiffness: 220, mass: 0.5 }) : 0);
+            return <div key={i} style={{ width: 62, height: 62, borderRadius: 31, position: 'relative', display: 'grid', placeItems: 'center',
+              border: on > 0.05 ? 'none' : `3.5px ${last ? 'dashed' : 'solid'} rgba(255,255,255,.55)` }}>
+              <div style={{ position: 'absolute', inset: 0, borderRadius: 31, background: last ? K.act : '#fff', transform: `scale(${on})` }} />
+              <div style={{ position: 'relative', transform: `scale(${last ? 0.7 + 0.3 * Math.max(on, 0.001) : on})` }}><Ico d={last ? IC.gift : IC.shop} s={34} c={last ? '#fff' : navy} w={2.4} /></div>
+              {last && gift > 0.05 ? Array.from({ length: 10 }, (_, j) => { const a = (j / 10) * Math.PI * 2, d = 30 + gift * 70, o = Math.max(0, 1 - (f - 85) / 30);
+                return <div key={j} style={{ position: 'absolute', left: 31 + Math.cos(a) * d - 5, top: 31 + Math.sin(a) * d - 5, width: 10, height: 10, borderRadius: 5,
+                  background: ['#FFC542', '#fff', K.act][j % 3], opacity: o }} />; }) : null}
+            </div>;
+          })}
+        </div>
+      </div>
+      {[shine, shine2].map((x, j) => <div key={j} style={{ position: 'absolute', top: -200, bottom: -200, left: `${x}%`, width: 140, transform: 'rotate(18deg)',
+        background: 'linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.22), rgba(255,255,255,0))', pointerEvents: 'none' }} />)}
+    </div>
+  );
+};
+const WalletBadge: React.FC<{ apple?: boolean }> = ({ apple }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: 16, background: '#000', color: '#fff', borderRadius: 22, padding: '18px 28px', font: `600 32px/1 ${F}` }}>
+    <svg width="44" height="44" viewBox="0 0 24 24">{apple
+      ? <><rect x="3" y="4" width="18" height="16" rx="3.5" fill="#fff" /><rect x="5" y="6.5" width="14" height="3" rx="1" fill="#34C759" /><rect x="5" y="9.5" width="14" height="3" rx="1" fill="#FF9500" /><rect x="5" y="12.5" width="14" height="3" rx="1" fill="#FF2D55" /></>
+      : <><rect x="3" y="4" width="18" height="5" rx="2" fill="#4285F4" /><rect x="3" y="8" width="18" height="5" rx="2" fill="#EA4335" /><rect x="3" y="12" width="18" height="5" rx="2" fill="#FBBC04" /><rect x="3" y="15" width="18" height="5" rx="2" fill="#34A853" /></>}</svg>
+    {apple ? 'Apple Wallet' : 'Google Wallet'}</div>
+);
 const End: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
-  const f = useCurrentFrame(), { fps } = useVideoConfig(), k = pop(f, 30, fps), u = pop(f, 60, fps);
-  const out = interpolate(f, [130, 150], [1, 0], clamp);
-  return (<AbsoluteFill style={{ background: K.navy, opacity: out }}>
-    <Title lines={s.end} lang={lang} size={92} top={190} color="#fff" />
-    <div style={{ position: 'absolute', top: 760, left: 130, transform: `translateY(${(1 - k) * 500}px) rotate(${(1 - k) * 8 - 3}deg)` }}>
-      <Card color="#FFFFFF" name="HOP!" theme="shop" stamps={9} reward={(lang === 'he' ? 'משלוח אחד מתנה' : 'Une livraison offerte') + ' · 10 ' + s.stamps.toLowerCase()} label={s.stamps} cover="fid3/cover.jpg" lang={lang} /></div>
-    <div style={{ position: 'absolute', top: 1560, left: 0, right: 0, textAlign: 'center', opacity: u, transform: `translateY(${(1 - u) * 40}px)` }}>
-      <div style={{ display: 'inline-block', background: K.act, color: '#fff', font: `800 46px/1 ${F}`, padding: '26px 46px', borderRadius: 999 }}>{s.offer}</div>
-      <div style={{ font: `600 38px/1 ${F}`, color: '#C3CDDE', marginTop: 34 }}>carte-fidelite-wallet.vercel.app</div></div>
+  const f = useCurrentFrame(), { fps } = useVideoConfig(), dur = sc('end').dur;
+  const k = pop(f, 4, fps, { damping: 15, stiffness: 90, mass: 1 }), u = pop(f, 105, fps), w = pop(f, 120, fps);
+  const ry = Math.sin(f / 26) * 7 * k, rx = Math.cos(f / 32) * 3;
+  const out = interpolate(f, [dur - 14, dur], [1, 0], clamp);
+  return (<AbsoluteFill style={{ background: '#F6F7FA', opacity: out }}>
+    {[[K.blue, -140, 380, 620], [K.pink, 640, 1250, 560], [K.yellow, 700, 120, 380], [K.green, -120, 1500, 420]].map(([c, x, y, d], i) =>
+      <div key={i} style={{ position: 'absolute', left: x as number, top: (y as number) + Math.sin((f + i * 30) / 40) * 18, width: d as number, height: d as number, borderRadius: '50%', background: c as string }} />)}
+    <Title lines={s.end} lang={lang} size={86} top={150} hl={1} />
+    <div style={{ position: 'absolute', top: 650, left: 110, perspective: 1600 }}>
+      <div style={{ transform: `translateY(${(1 - k) * 700}px) rotateY(${ry}deg) rotateX(${rx}deg) rotateZ(${(1 - k) * -10}deg)`, transformStyle: 'preserve-3d' }}><EndCard f={f} lang={lang} s={s} /></div></div>
+    <div style={{ position: 'absolute', top: 1500, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 22, opacity: w, transform: `translateY(${(1 - w) * 30}px)` }}>
+      <WalletBadge /><WalletBadge apple /></div>
+    <div style={{ position: 'absolute', top: 1640, left: 0, right: 0, textAlign: 'center', opacity: u, transform: `scale(${0.85 + 0.15 * u})` }}>
+      <div style={{ display: 'inline-block', background: K.act, color: '#fff', font: `800 50px/1 ${F}`, padding: '28px 54px', borderRadius: 999 }}>{s.offer}</div>
+      <div style={{ font: `600 36px/1 ${F}`, color: K.muted, marginTop: 26 }}>carte-fidelite-wallet.vercel.app</div></div>
   </AbsoluteFill>);
 };
 
@@ -297,11 +349,11 @@ export const Fidelite3: React.FC<{ lang?: Lang; audio?: boolean }> = ({ lang = '
       {E('hook', <Hook s={s} lang={lang} />)}
       {E('phone', <PhoneIn s={s} lang={lang} />)}
       {E('scan', <Scan s={s} lang={lang} />)}
-      {E('join', <ClipScene lines={s.card20} lang={lang} src={`fid3/join-${lang}.mp4`} from={0.5} rate={1.3} chip={s.noapp} />)}
+      {E('join', <ClipScene lines={s.card20} lang={lang} src={`fid3/join-${lang}.mp4`} from={0.5} rate={sc('join').rate} chip={s.noapp} />)}
       {E('stamp', <Stamp s={s} lang={lang} />)}
       {E('menuwifi', <MenuWifi s={s} lang={lang} />)}
-      {E('ideas', <ClipScene lines={s.ideas} lang={lang} src={`fid3/ideas-${lang}.mp4`} from={1.4} rate={1.25} />)}
-      {E('sudoku', <ClipScene lines={s.sudoku} lang={lang} src={`fid3/sudoku-${lang}.mp4`} from={1.4} rate={2.2} />)}
+      {E('ideas', <ClipScene lines={s.ideas} lang={lang} src={`fid3/ideas-${lang}.mp4`} from={1.4} rate={sc('ideas').rate} />)}
+      {E('sudoku', <ClipScene lines={s.sudoku} lang={lang} src={`fid3/sudoku-${lang}.mp4`} from={1.4} rate={sc('sudoku').rate} />)}
       {E('auto', <Auto s={s} lang={lang} />)}
       {E('promo', <Promo s={s} lang={lang} />)}
       {E('socials', <Socials s={s} lang={lang} />)}

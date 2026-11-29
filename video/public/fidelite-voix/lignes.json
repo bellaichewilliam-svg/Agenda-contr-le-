@@ -302,5 +302,21 @@
   "text": "האינסטגרם שלך, במרחק לחיצה.",
   "cfg": 0.8,
   "exaggeration": 0.45
+ },
+ {
+  "id": "fr20",
+  "lang": "fr",
+  "at": 0,
+  "text": "Son prénom, son numéro… et sa carte se crée sous ses yeux.",
+  "cfg": 0.8,
+  "exaggeration": 0.45
+ },
+ {
+  "id": "he20",
+  "lang": "he",
+  "at": 0,
+  "text": "השם, הטלפון… והכרטיס נוצר מול העיניים.",
+  "cfg": 0.8,
+  "exaggeration": 0.45
  }
 ]
