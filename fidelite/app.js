@@ -227,7 +227,7 @@ const wa = (ph, txt) => "https://wa.me/" + (ph ? String(ph).replace(/\D/g, "").r
 const X = {
   fr: { start: "Commencer à cumuler des tampons", startS: "{n} tampons = {r}", towards: "{a} / {b} tampons avant : {r}", showQr: "Montrer mon QR code", review: "Laisser un avis Google",
     menu: "Voir le menu", wifi: "Se connecter au Wi-Fi", ideas: "Boîte à idées", sudoku: "Jouer au Sudoku", invite: "Inviter un ami", inviteS: "Vous gagnez {n} tampon(s)",
-    open: "Ouvrir", clipS: "Votre carte de fidélité", done: "Terminé", earnT: "Cumulez des récompenses", earnS: "Collectez {n} tampons pour : {r}", bdayL: "Votre anniversaire, pour recevoir un cadeau ce jour-là", month: "Mois", day: "Jour",
+    demoReset: "Recommencer la démo", already: "Déjà une carte ? Tapez le même prénom et le même téléphone : on la retrouve.", open: "Ouvrir", clipS: "Votre carte de fidélité", done: "Terminé", earnT: "Cumulez des récompenses", earnS: "Collectez {n} tampons pour : {r}", bdayL: "Votre anniversaire, pour recevoir un cadeau ce jour-là", month: "Mois", day: "Jour",
     privacy: "{shop} utilise votre prénom et votre téléphone pour gérer votre carte. Rien d'autre.", get: "Obtenir ma carte", building: "Création de votre carte…", ready: "Votre carte est prête",
     menuT: "Notre menu", search: "Rechercher dans le menu", noMenu: "Le menu arrive bientôt.", wifiT: "Wi-Fi", net: "Réseau", pass: "Mot de passe", copyPass: "Copier le mot de passe", copied: "Copié !",
     wifiHow: "Ouvrez les réglages Wi-Fi de votre téléphone, choisissez « {s} » et collez le mot de passe.", ideasT: "Votre avis, en toute franchise", ideasS: "C'est anonyme : le commerce ne sait pas qui écrit.",
@@ -237,7 +237,7 @@ const X = {
     months: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"] },
   he: { start: "להתחיל לצבור חותמות", startS: "{n} חותמות = {r}", towards: "{a} / {b} חותמות עד: {r}", showQr: "להציג את קוד ה-QR שלי", review: "להשאיר ביקורת בגוגל",
     menu: "לראות את התפריט", wifi: "להתחבר ל-Wi-Fi", ideas: "תיבת הצעות", sudoku: "לשחק סודוקו", invite: "להזמין חבר", inviteS: "מרוויחים {n} חותמות",
-    open: "לפתוח", clipS: "כרטיס המועדון שלכם", done: "סיום", earnT: "צוברים מתנות", earnS: "אוספים {n} חותמות ומקבלים: {r}", bdayL: "יום ההולדת שלכם, כדי לקבל מתנה ביום הזה", month: "חודש", day: "יום",
+    demoReset: "להתחיל את ההדגמה מחדש", already: "כבר יש לכם כרטיס? כתבו את אותו שם ואותו טלפון: נמצא אותו.", open: "לפתוח", clipS: "כרטיס המועדון שלכם", done: "סיום", earnT: "צוברים מתנות", earnS: "אוספים {n} חותמות ומקבלים: {r}", bdayL: "יום ההולדת שלכם, כדי לקבל מתנה ביום הזה", month: "חודש", day: "יום",
     privacy: "{shop} משתמש בשם ובטלפון שלכם רק כדי לנהל את הכרטיס.", get: "לקבל את הכרטיס", building: "יוצרים את הכרטיס שלכם…", ready: "הכרטיס שלכם מוכן",
     menuT: "התפריט שלנו", search: "חיפוש בתפריט", noMenu: "התפריט יגיע בקרוב.", wifiT: "Wi-Fi", net: "רשת", pass: "סיסמה", copyPass: "להעתיק את הסיסמה", copied: "הועתק!",
     wifiHow: "פתחו את הגדרות ה-Wi-Fi בטלפון, בחרו «{s}» והדביקו את הסיסמה.", ideasT: "הדעה שלכם, בכנות", ideasS: "זה אנונימי: העסק לא יודע מי כתב.",
@@ -322,6 +322,7 @@ async function pageCard() {
       <div class="lrows rise">${rows.join("")}</div>
       ${soc.length ? `<div class="socs">${soc.join("")}</div>` : ""}
       ${c ? `<p class="muted small" style="text-align:center;margin:18px 0 0">${esc(x("keep"))}</p>` : ""}
+      ${demo ? `<div style="text-align:center;margin-top:16px"><button class="btn sm" data-demoreset>${sv(P.back, 16)}${esc(x("demoReset"))}</button></div>` : ""}
       <p class="foot" style="border:0;margin-top:22px"><span class="brandmini" style="justify-content:center;font-size:13px;color:#5A6270">${MARK.replace("<i>", '<i style="width:22px;height:22px;border-radius:6px">').replace('width="20" height="20"', 'width="14" height="14"')}${esc(t("powered"))}</span></p>
       <div class="sheet-bg${sheet ? " on" : ""}" data-close></div><div class="sheet${sheet ? " on" : ""}" id="sheet">${sheet ? sheetHtml() : ""}</div>
       ${intro ? `<div class="clip-bg"></div><div class="clip" role="dialog"><div class="clip-top" style="background:${esc(s.color)}">
@@ -344,7 +345,8 @@ async function pageCard() {
           <select class="in soft" name="bd" style="width:110px"><option value="">${esc(x("day"))}</option>${Array.from({ length: 31 }, (_, i) => `<option>${i + 1}</option>`).join("")}</select></div>
         <p class="muted small" style="text-align:start;margin:14px 2px">${esc(x("privacy", { shop: "\u2068" + shopName(s) + "\u2069" }))}</p>
         <div class="err hidden" id="err"></div>
-        <button class="btn dark big" type="submit">${esc(x("get"))}</button></form>`;
+        <button class="btn dark big" type="submit">${esc(x("get"))}</button>
+        <p class="muted small" style="margin:12px 0 0">${esc(x("already"))}</p></form>`;
     }
     if (sheet === "build") {
       const showA = isApple() || !st.google, showG = !isApple();
@@ -416,6 +418,11 @@ async function pageCard() {
   root.addEventListener("click", async e => {
     const b = e.target.closest("button, a, [data-close]");
     if (!b) return;
+    if (b.dataset.demoreset != null) {
+      const cd = S().code;
+      try { localStorage.removeItem(KEY(cd)); sessionStorage.removeItem("fc.intro." + cd); } catch (y) { /* bloqué */ }
+      location.href = "carte.html?s=" + cd + "&lang=" + L; return;
+    }
     if (b.dataset.introclose != null) { intro = false; try { sessionStorage.setItem("fc.intro." + S().code, "1"); } catch (y) { /* bloqué */ }
       const cl = root.querySelector(".clip"), bg = root.querySelector(".clip-bg"); if (cl) { cl.classList.add("out"); bg.classList.add("out"); }
       setTimeout(() => { draw(); }, 330); return; }
