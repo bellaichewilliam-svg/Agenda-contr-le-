@@ -332,13 +332,35 @@ const Regulars: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
     </div>
   </AbsoluteFill>);
 };
+// Tout est inclus : grille de toutes les fonctions (patron 29/11 : « mets avis Google… toutes les fonctions »)
+const FEATS: Record<Lang, [string, string, string][]> = {
+  fr: [['g', 'Avis Google', K.yellow], ['users', 'Parrainage', K.violet], ['chart', 'Statistiques', K.blue], ['cake', 'Anniversaires', K.pink], ['back', 'Relance auto', K.sky], ['pin', 'Rappel à 100 m', K.green],
+    ['send', 'Message à tous', K.peach], ['menu', 'Menu', K.beige], ['wifi', 'Wi-Fi', K.green], ['box', 'Boîte à idées', K.blue], ['grid', 'Sudoku', K.violet], ['insta', 'Réseaux sociaux', K.pink],
+    ['dl', 'Clients en Excel', K.sky], ['lang', 'Français · עברית', K.yellow], ['gw', 'Google Wallet', K.soft], ['aw', 'Apple Wallet', K.soft]],
+  he: [['g', 'ביקורות בגוגל', K.yellow], ['users', 'חבר מביא חבר', K.violet], ['chart', 'סטטיסטיקות', K.blue], ['cake', 'ימי הולדת', K.pink], ['back', 'תזכורת אוטומטית', K.sky], ['pin', 'תזכורת ב-100 מ׳', K.green],
+    ['send', 'הודעה לכולם', K.peach], ['menu', 'תפריט', K.beige], ['wifi', 'Wi-Fi', K.green], ['box', 'תיבת הצעות', K.blue], ['grid', 'סודוקו', K.violet], ['insta', 'רשתות חברתיות', K.pink],
+    ['dl', 'לקוחות ב-Excel', K.sky], ['lang', 'עברית · Français', K.yellow], ['gw', 'Google Wallet', K.soft], ['aw', 'Apple Wallet', K.soft]] };
+const FIC: Record<string, string> = { menu: 'M6 3h12v18H6z M9 7h6 M9 11h6 M9 15h4', wifi: 'M2.5 9a14 14 0 0 1 19 0 M5.5 12.5a9.5 9.5 0 0 1 13 0 M8.7 16a5 5 0 0 1 6.6 0 M12 19.5h.01',
+  box: 'M4 7h16v13H4z M3 4h18v3H3z M9.5 11h5', grid: 'M4 4h4v4H4z M10 4h4v4h-4z M16 4h4v4h-4z M4 10h4v4H4z M10 10h4v4h-4z M16 10h4v4h-4z M4 16h4v4H4z M10 16h4v4h-4z M16 16h4v4h-4z',
+  dl: 'M12 4v11 M7.5 10.5 12 15l4.5-4.5 M5 20h14', lang: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18' };
+const FeatIcon: React.FC<{ k: string }> = ({ k }) => {
+  if (k === 'g') return <svg width="46" height="46" viewBox="0 0 24 24"><path d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z" fill="#4285F4" /><path d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z" fill="#34A853" /><path d="M6.4 14a6 6 0 0 1 0-3.9V7.5H3.1a10 10 0 0 0 0 9z" fill="#FBBC04" /><path d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.5L6.4 10C7.2 7.8 9.4 6 12 6z" fill="#EA4335" /></svg>;
+  if (k === 'gw') return <svg width="46" height="46" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="2" fill="#4285F4" /><rect x="3" y="8" width="18" height="5" rx="2" fill="#EA4335" /><rect x="3" y="12" width="18" height="5" rx="2" fill="#FBBC04" /><rect x="3" y="15" width="18" height="5" rx="2" fill="#34A853" /></svg>;
+  if (k === 'aw') return <svg width="46" height="46" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3.5" fill="#111" /><rect x="5" y="6.5" width="14" height="3" rx="1" fill="#34C759" /><rect x="5" y="9.5" width="14" height="3" rx="1" fill="#FF9500" /><rect x="5" y="12.5" width="14" height="3" rx="1" fill="#FF2D55" /></svg>;
+  if (k === 'insta') return <svg width="46" height="46" viewBox="0 0 24 24"><defs><linearGradient id="ig2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor="#FEDA75" /><stop offset=".35" stopColor="#FA7E1E" /><stop offset=".6" stopColor="#D62976" /><stop offset="1" stopColor="#4F5BD5" /></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="6" fill="url(#ig2)" /><rect x="6.5" y="6.5" width="11" height="11" rx="5.5" fill="none" stroke="#fff" strokeWidth="1.8" /><circle cx="17" cy="7" r="1.1" fill="#fff" /></svg>;
+  return <Ico d={(IC as Record<string, string>)[k] || FIC[k]} s={44} w={k === 'grid' ? 1.6 : 1.9} />;
+};
 const More: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
-  const f = useCurrentFrame(), { fps } = useVideoConfig(), ics = [IC.users, IC.chart, IC.qr, IC.qr], bgs = [K.violet, K.blue, K.soft, K.green];
-  return (<AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center' }}>
-    <div style={{ display: 'grid', gap: 30, direction: lang === 'he' ? 'rtl' : 'ltr' }}>{s.more.map((m, i) => { const k = pop(f, 4 + i * 9, fps);
-      return <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 28, background: '#fff', border: `1px solid ${K.line}`, borderRadius: 40, padding: '30px 50px 30px 30px', minWidth: 720,
-        opacity: k, transform: `scale(${0.7 + 0.3 * k})` }}><div style={{ width: 100, height: 100, borderRadius: 30, background: bgs[i], display: 'grid', placeItems: 'center' }}><Ico d={ics[i]} s={52} /></div>
-        <span style={{ font: `800 60px/1 ${F}`, color: K.ink, letterSpacing: '-0.02em' }}>{m}</span></div>; })}</div>
+  const f = useCurrentFrame(), { fps } = useVideoConfig(), he = lang === 'he';
+  return (<AbsoluteFill>
+    <Title lines={[he ? 'הכול כלול.' : 'Tout est inclus.']} lang={lang} size={96} top={130} />
+    <div style={{ position: 'absolute', top: 330, left: 60, right: 60, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '30px 26px', direction: he ? 'rtl' : 'ltr' }}>
+      {FEATS[lang].map(([k, label, bg], i) => { const kk = pop(f, 4 + i * 4, fps, { damping: 12, stiffness: 190, mass: 0.55 });
+        return <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 20, background: '#fff', border: `1px solid ${K.line}`, borderRadius: 32, padding: '28px 24px',
+          opacity: Math.min(1, kk * 1.5), transform: `translateY(${(1 - kk) * 60}px) scale(${0.85 + 0.15 * kk})` }}>
+          <div style={{ width: 78, height: 78, borderRadius: 22, background: bg, display: 'grid', placeItems: 'center', flex: 'none' }}><FeatIcon k={k} /></div>
+          <span style={{ font: `700 38px/1.15 ${F}`, color: K.ink }}>{label}</span></div>; })}
+    </div>
   </AbsoluteFill>);
 };
 // Fin (refaite, patron 29/11 : « la carte à la fin peut être beaucoup plus belle ») : grande carte HOP! en 3D douce avec reflet,
