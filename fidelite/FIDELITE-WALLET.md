@@ -90,3 +90,8 @@ Sans le Wallet (avant les clés), la même carte existe en page web (lien gardé
 - 1er mois offert, mise en place offerte, chevalet de comptoir en option 49 ₪.
 - Pas de prix « à vie », pas d'offre « 10 premiers », pas de mois offerts à l'année.
 - Sur le site : `prix.js` (sous l'accueil). Pour l'instant toutes les fonctions marchent pour tous : la limite Essentiel / Pro n'est pas encore appliquée dans l'appli.
+
+## Vidéos de présentation (v3, 29/11/2026, validées par le patron)
+- 3 versions × 2 langues dans `fidelite/video/` : `carte-fidelite-<lila|resto|barber>-<fr|he>.mp4` (≈ 1 min 38, voix Gemini Sulafat, musique synthétisée).
+- Montage : `video/src/Fidelite3.tsx` (compositions `Fidelite3Lila`, `Fidelite3Resto`, `Fidelite3Barber` + `He`), son et minutage : `python3 video/scripts/fid3_mix.py`.
+- Clips de l'appli filmés puis convertis en 60 i/s (fluide), téléphone centré, notifications propres à chaque métier.
