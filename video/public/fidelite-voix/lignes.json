@@ -334,5 +334,21 @@
   "text": "מספרה, מניקור, מסעדה, בית קפה… זה מתאים לכל עסק.",
   "cfg": 0.8,
   "exaggeration": 0.45
+ },
+ {
+  "id": "fr22",
+  "lang": "fr",
+  "at": 0,
+  "text": "Et même les rendez-vous et les tables : ils réservent depuis la carte.",
+  "cfg": 0.8,
+  "exaggeration": 0.45
+ },
+ {
+  "id": "he22",
+  "lang": "he",
+  "at": 0,
+  "text": "ואפילו תורים ושולחנות: מזמינים ישר מהכרטיס.",
+  "cfg": 0.8,
+  "exaggeration": 0.45
  }
 ]
