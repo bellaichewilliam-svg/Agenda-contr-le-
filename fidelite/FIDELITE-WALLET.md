@@ -50,6 +50,22 @@ Il faut un **compte Apple Developer** : 99 $ / an.
 - Base : `supabase/fidelite-v3-agenda.sql` (tables `fid_services`, `fid_bookings` ; fonctions `fid_booking_info`, `fid_slots`, `fid_book`, `fid_my_bookings`, `fid_cancel_booking`, `fid_pro_booking_get`, `fid_pro_booking_status`, `fid_pro_booking_save`, `fid_pro_book`).
 - Exemples : barbier `carte.html?s=E869BB` (espace `pro.html?k=ccf51b52-7071-4915-b1e4-c7350d96f437`), restaurant `carte.html?s=CEB699` (espace `pro.html?k=28b63914-9a5a-4180-80d0-4ec5e9e24552`).
 
+## Back-office du patron (29/11/2026)
+- `admin.html` (lien secret avec la clé : jamais partager ; la clé est dans le coffre Vault `fid_admin_key`).
+- Tous les commerçants : formule (Essai, Essentiel 79, Pro 129, Agenda 149, Plusieurs boutiques 199), options (Agenda en option, Assistant WhatsApp), statut (Essai / Actif / En retard / Arrêté), essai jusqu'au, payé jusqu'au, infos de facture (nom, ע.מ / ח.פ, e-mail), note, nombre de clients, tampons et réservations sur 30 jours, liens vers son espace et sa page.
+- En haut : revenu mensuel (HT, actifs), actifs, essais, « à relancer » (essai fini, payé jusqu'au dépassé, en retard).
+- Paiements : « + Enregistrer un paiement » (montant TTC pré-rempli, Bit / PayBox / virement / espèces / carte, période) -> le commerce passe « Actif » et « payé jusqu'au » avance.
+- Facture : bouton « Facture » sur chaque paiement. Aujourd'hui il copie les infos (HT, TVA 18 %, TTC, période) et on note le numéro ; dès que le patron choisit son logiciel de facturation (Morning / Green Invoice, iCount…), le bouton crée et envoie la vraie facture par e-mail en un clic (API du logiciel).
+- L'agenda (prise de rendez-vous, tables) n'est ouvert qu'en formule Agenda, Plusieurs boutiques, pendant l'essai, ou avec l'option « Agenda » cochée.
+
+## Option « Assistant WhatsApp » (proposition, prix à valider par le patron)
+Le WhatsApp du commerce répond tout seul à ses clients, jour et nuit, en français et en hébreu, et peut prendre le rendez-vous ou réserver la table directement dans l'agenda.
+- Ce qu'il sait faire : horaires, adresse, menu et prix, Wi-Fi, état de la carte de fidélité (« il vous reste 2 tampons »), proposer les créneaux libres et réserver, déplacer ou annuler un rendez-vous, confirmer et rappeler la veille, passer la main au commerçant (« je transmets à Noa ») dès que la question sort du cadre.
+- Comment : API WhatsApp officielle de Meta (WhatsApp Cloud API) sur un numéro du commerce + un « cerveau » (IA) qui lit les infos du commerce et l'agenda, et utilise nos fonctions de réservation. Le commerçant voit toutes les conversations et peut reprendre la main.
+- Ce qu'il faut du commerçant : un numéro dédié (ou son numéro professionnel, qui passe alors sur l'API), un compte Meta Business vérifié (on le fait avec lui), son accord pour le message d'accueil.
+- Coûts pour nous : messages de service (le client écrit le premier) gratuits côté Meta ; messages envoyés par le commerce (rappels) environ 0,01 à 0,03 $ ; IA quelques agorot par conversation.
+- Prix proposé : **+99 ₪ / mois** (option, sur Pro ou Agenda) + **mise en service 290 ₪** (une fois) ; ou pack **« Agenda + Assistant » 229 ₪ / mois**. Inclut jusqu'à 1 000 conversations / mois.
+
 ## Ce que le client a dans sa carte
 1. **Sa carte dans le téléphone** (Google Wallet sur Android, Apple Wallet sur iPhone) : nom et logo du commerce, ses couleurs, les tampons dessinés (petites icônes : café, pizza, fleur…), le cadeau doré au bout.
 2. **Le QR code** à montrer au comptoir : le commerçant le scanne (ou tape les 4 derniers chiffres du téléphone) et ajoute le tampon.
