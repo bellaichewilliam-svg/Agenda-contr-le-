@@ -824,6 +824,10 @@ function pageHome() {
     ["Je peux arrêter quand je veux ?", "Oui, sans engagement. Le premier mois est offert."],
     ["À qui sont les données des clients ?", "À vous. Vous pouvez télécharger la liste à tout moment (Excel)."],
     ["Comment j'ajoute un tampon ?", "Vous scannez la carte du client avec votre téléphone, ou vous tapez les 4 derniers chiffres de son numéro."]];
+  const ROT = he ? ["שוב ושוב.", "לבד.", "עם החברים.", "בשביל המתנה."] : ["plus souvent.", "tout seuls.", "avec leurs amis.", "pour leur cadeau."];
+  const NUMS = he ? [["20 שנ׳", "לקבל את הכרטיס"], ["0", "אפליקציות להוריד"], ["2 דק׳", "ליצור את שלכם"]] : [["20 s", "pour avoir sa carte"], ["0", "appli à télécharger"], ["2 min", "pour créer la vôtre"]];
+  const BUB = he ? [[P.stamp, "var(--p-green)", "חותמת חדשה!", "עוד 3 ביקורים עד המתנה"], [P.gift, "var(--p-yellow)", "המתנה מחכה לך", "הציגו את הכרטיס בקופה"], [P.cake, "var(--p-pink)", "יום הולדת שמח, נועה", "קינוח מתנה היום"]]
+    : [[P.stamp, "var(--p-green)", "Nouveau tampon !", "Plus que 3 passages avant ton cadeau"], [P.gift, "var(--p-yellow)", "Ton cadeau t'attend", "Montre ta carte au comptoir"], [P.cake, "var(--p-pink)", "Joyeux anniversaire, Léa", "Un dessert offert aujourd'hui"]];
   const TR = he ? ["בלי אפליקציה", "בלי התחייבות", "חודש ראשון חינם", "עברית וצרפתית"] : ["Sans appli", "Sans engagement", "1er mois offert", "Français et hébreu"];
   const cls = ["", " c2", " c3", " c4", " c5", " c6", "", " c2", " c3", " c4"];
   let n = 6;
@@ -831,17 +835,20 @@ function pageHome() {
     : [he ? "חותמת חדשה!" : "Nouveau tampon !", he ? `עוד ${10 - k} ביקורים עד פיצה מתנה` : `Plus que ${10 - k} passage(s) avant ta pizza offerte`];
   const notif = k => { const [a, b] = notifTxt(k); return `<div class="nlogo" style="background:${demoShop.color}">${ICO.svg("pizza", 18, "#fff", 2)}</div><div class="grow"><b><bdi>${esc(demoShop.name)}</bdi> · ${esc(a)}</b><span>${esc(b)}</span></div><time>${he ? "עכשיו" : "maintenant"}</time>`; };
   const demoCard = (pop) => cardHtml(demoShop, { name: he ? "נועה כ." : "Julie M.", stamps: n, rewards_ready: n >= 10 ? 1 : 0 }, { popIndex: pop });
-  root.innerHTML = `<div class="top"><span class="brandmini">${MARK}<span>${he ? "כרטיס מועדון" : "Carte fidélité"}</span></span>
+  root.innerHTML = `<div class="top dark"><span class="brandmini">${MARK}<span>${he ? "כרטיס מועדון" : "Carte fidélité"}</span></span>
       <span class="nav-l"><a class="lnk" href="#fonctions">${he ? "מה יש" : "Fonctions"}</a><a class="lnk" href="#prix">${he ? "מחירים" : "Prix"}</a><a class="lnk" href="#faq">${he ? "שאלות" : "Questions"}</a>
       <button class="chip" data-lang>${esc(t("lang"))}</button></span></div>
-    <div class="grid2"><div class="hero-l rise">
-        <span class="eyebrow">Google Wallet · Apple Wallet</span>
-        <h1 class="h1">${he ? `כרטיס המועדון שלכם, <span class="soft">בטלפון של הלקוחות.</span>` : `Votre carte de fidélité, <span class="soft">dans le téléphone de vos clients.</span>`}</h1>
-        <p class="sub">${he ? "בלי קרטון, בלי אפליקציה. הלקוח סורק את קוד ה-QR, והכרטיס נשמר בטלפון שלו תוך 20 שניות. הוא חוזר, ואתם יודעים מי הלקוחות הקבועים." : "Plus de carton, pas d'appli. Le client scanne le QR code, et sa carte est dans son téléphone en 20 secondes. Il revient, et vous connaissez enfin vos habitués."}</p>
-        <div class="btns"><a class="btn orange" href="pro.html">${he ? "ליצור את הכרטיס שלי" : "Créer ma carte"}</a><a class="btn" href="carte.html?demo=1">${he ? "לראות כרטיס לדוגמה" : "Voir une carte exemple"}</a></div>
-        <div class="trust">${TR.map(x => `<span>${sv(P.check, 16, "#0F1F3D", 2.4)}${esc(x)}</span>`).join("")}</div></div>
-      <div style="padding-top:26px"><div class="phone rise" style="animation-delay:.1s"><div class="phone-in"><iframe src="carte.html?s=HOPDEMO&lang=${L}" title="${he ? "כרטיס לדוגמה" : "Carte exemple"}" loading="lazy"></iframe></div></div>
-        <p class="muted small" style="text-align:center;margin:12px 0 0">${he ? "נסו: זה מה שהלקוח רואה כשהוא סורק" : "Essayez : voilà ce que voit votre client en scannant"}</p></div></div>
+    <section class="hx"><div class="hx-in">
+      <div class="hx-txt rise"><span class="hx-eyebrow">Google Wallet · Apple Wallet</span>
+        <h1 class="hx-h1">${he ? "הלקוחות שלכם חוזרים" : "Vos clients reviennent"}<br><span class="hx-rot" id="hxRot">${esc(ROT[0])}</span></h1>
+        <p class="hx-sub">${he ? "כרטיס המועדון בטלפון שלהם. בלי קרטון, בלי אפליקציה: סורקים, ותוך 20 שניות הכרטיס מוכן." : "La carte de fidélité dans leur téléphone. Sans carton, sans appli : ils scannent, et en 20 secondes c'est prêt."}</p>
+        <div class="btns"><a class="btn orange big hx-cta" href="pro.html">${he ? "ליצור את הכרטיס שלי · חודש ראשון חינם" : "Créer ma carte · 1er mois offert"}</a>
+          <a class="btn hx-ghost" href="carte.html?s=HOPDEMO&lang=${L}">${he ? "לראות דוגמה" : "Voir l'exemple"}</a></div>
+        <div class="hx-nums">${NUMS.map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("")}</div></div>
+      <div class="hx-stage rise" style="animation-delay:.12s">
+        <div class="phone"><div class="phone-in"><iframe src="carte.html?s=HOPDEMO&lang=${L}" title="${he ? "כרטיס לדוגמה" : "Carte exemple"}" loading="lazy"></iframe></div></div>
+        ${BUB.map(([ic, bg, t1, t2], i) => `<div class="bub b${i}"><span class="bub-ic" style="background:${bg}">${sv(ic, 18)}</span><div><b>${esc(t1)}</b><small>${esc(t2)}</small></div></div>`).join("")}
+      </div></div></section>
     <section class="sec" id="fonctions"><div class="sec-h"><h2 class="h3s">${he ? "כל מה שכרטיס קרטון לא יודע לעשות" : "Tout ce qu'une carte en carton ne sait pas faire"}</h2><p>${he ? "הכרטיס עובד בשבילכם, גם כשאתם עסוקים." : "La carte travaille pour vous, même quand vous êtes occupé."}</p></div>
       <div class="feat">${NEW.concat(F).map(([i, ti, tx], k) => `<div class="box"><span class="ico${cls[k % cls.length]}">${i === "insta" ? SOC.insta : sv(P[i] || PX[i], 22, "#111418", i === "grid" ? 1.6 : 1.9)}</span><b>${esc(ti)}</b><small>${esc(tx)}</small></div>`).join("")}</div></section>
     <section class="sec"><div class="sec-h"><h2 class="h3s">${he ? "ככה זה עובד" : "Comment ça marche"}</h2></div>
@@ -852,6 +859,9 @@ function pageHome() {
     <div class="cta-end"><h2 class="h3s">${he ? "הלקוחות שלכם כבר מחזיקים טלפון." : "Vos clients ont déjà leur téléphone en main."}</h2><p>${he ? "הכרטיס שלכם מוכן תוך 2 דקות. החודש הראשון חינם." : "Votre carte est prête en 2 minutes. Le premier mois est offert."}</p>
       <a class="btn orange big" style="max-width:340px" href="pro.html">${he ? "ליצור את הכרטיס שלי" : "Créer ma carte"}</a></div>
     <p class="foot">${he ? "כרטיס מועדון בארנק" : "Carte fidélité dans le Wallet"} · ${new Date().getFullYear()}</p>`;
+  clearInterval(window.__hxT); let ri = 0;
+  window.__hxT = setInterval(() => { const el = document.getElementById("hxRot"); if (!el) return clearInterval(window.__hxT);
+    el.classList.add("out"); setTimeout(() => { ri = (ri + 1) % ROT.length; el.textContent = ROT[ri]; el.className = "hx-rot c" + ri; }, 280); }, 2400);
   const paint = pop => {
     const nb = document.getElementById("dNotif"); nb.classList.add("out");
     document.getElementById("dCard").innerHTML = demoCard(pop);

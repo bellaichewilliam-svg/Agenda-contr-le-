@@ -321,3 +321,50 @@ details.faq p { margin: 0 0 15px; color: var(--muted); }
 .phone-in iframe { width: 390px; height: 819px; border: 0; transform: scale(.7692); transform-origin: 0 0; position: absolute; top: 0; left: 0; }
 html.framed .cover-bar { top: 46px; }
 .clip-logo { box-shadow: 0 0 0 1px rgba(255,255,255,.28); }
+
+/* Accueil : haut de page « vitrine » (bandeau bleu nuit, titre qui tourne, téléphone et notifications) */
+.top.dark { background: var(--navy); border-bottom-color: rgba(255,255,255,.08); color: #fff; }
+.top.dark .brandmini i { background: #fff; }
+.top.dark .brandmini i svg path { stroke: var(--navy); }
+.top.dark .chip { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.18); color: #fff; }
+.top.dark .nav-l a.lnk { color: rgba(255,255,255,.75); }
+.hx { background: var(--navy); color: #fff; margin: -8px -16px 0; padding: 30px 16px 40px; overflow: hidden; position: relative; }
+.hx::before, .hx::after { content: ""; position: absolute; border-radius: 50%; opacity: .5; pointer-events: none; }
+.hx::before { width: 460px; height: 460px; background: #1B3260; top: -180px; right: -160px; }
+.hx::after { width: 300px; height: 300px; background: #16294F; bottom: -120px; left: -120px; }
+.hx-in { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; display: grid; gap: 34px; }
+@media (min-width: 900px) { .hx-in { grid-template-columns: 1.05fr .95fr; align-items: center; gap: 40px; } .hx { padding: 64px 16px 72px; } }
+.hx-eyebrow { display: inline-flex; font-size: 13px; font-weight: 700; padding: 6px 13px; border-radius: 999px; background: rgba(255,255,255,.1); color: #DCE4F2; }
+.hx-h1 { font-size: 42px; line-height: 1.06; font-weight: 800; letter-spacing: -1.4px; margin: 16px 0 14px; }
+[dir=rtl] .hx-h1 { letter-spacing: 0; }
+@media (min-width: 760px) { .hx-h1 { font-size: 62px; letter-spacing: -2px; } }
+.hx-rot { display: inline-block; padding: 0 .22em .04em; margin-top: 8px; border-radius: 14px; background: #E8F5EC; color: var(--navy); transition: transform .28s ease, opacity .28s ease; }
+.hx-rot.out { transform: translateY(14px); opacity: 0; }
+.hx-rot.c1 { background: #FFF4DE; } .hx-rot.c2 { background: #F3ECFA; } .hx-rot.c3 { background: #FCEDF2; }
+.hx-sub { color: #C3CDDE; font-size: 18px; margin: 0 0 22px; max-width: 520px; }
+.hx-cta { width: auto; padding: 16px 26px; }
+.hx-ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,.3); }
+.hx-ghost:hover { background: rgba(255,255,255,.08); }
+.hx-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 26px; max-width: 520px; }
+.hx-nums div { border-top: 1px solid rgba(255,255,255,.16); padding-top: 12px; }
+.hx-nums b { display: block; font-size: 28px; font-weight: 800; letter-spacing: -.5px; }
+.hx-nums span { display: block; color: #A9B6CC; font-size: 13.5px; line-height: 1.3; margin-top: 2px; }
+.hx-stage { position: relative; padding: 10px 0 20px; }
+.hx .phone { background: #05101F; box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
+.bub { position: absolute; display: flex; gap: 10px; align-items: center; background: #fff; color: var(--ink); border-radius: 16px; padding: 10px 14px 10px 10px; width: 250px; max-width: 74vw;
+  opacity: 0; animation: bub 9s ease-in-out infinite; z-index: 3; }
+.bub-ic { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; flex: none; }
+.bub b { display: block; font-size: 14px; line-height: 1.25; }
+.bub small { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.3; }
+.bub.b0 { top: 70px; left: -6px; animation-delay: .8s; }
+.bub.b1 { top: 300px; right: -6px; animation-delay: 3.8s; }
+.bub.b2 { top: 520px; left: 0; animation-delay: 6.8s; }
+@media (min-width: 900px) { .bub.b0 { left: -20px; } .bub.b1 { right: -10px; } .bub.b2 { left: -10px; } }
+@keyframes bub { 0% { opacity: 0; transform: translateY(16px) scale(.96); } 6%, 30% { opacity: 1; transform: none; } 36%, 100% { opacity: 0; transform: translateY(-10px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .bub { animation: none; opacity: 1; position: static; margin: 8px auto 0; } }
+
+/* bandeau et barre du haut sur toute la largeur de l'écran (ordinateur) */
+.top.dark { margin-inline: calc(50% - 50vw); padding-inline: max(16px, calc(50vw - 540px)); }
+.hx { margin-inline: calc(50% - 50vw); padding-inline: max(16px, calc(50vw - 540px)); }
+.hx-sub { margin-top: 18px; }
+html, body { overflow-x: clip; }
