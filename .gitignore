@@ -4,3 +4,4 @@ __pycache__/
 *.swp
 .venv/
 node_modules/
+video/public/fidelite-voix/gemini/_paire.wav
