@@ -1,6 +1,6 @@
 import React from 'react';
 import { Composition, Still } from 'remotion';
-import { Fidelite3, FID3_FRAMES } from './Fidelite3';
+import { Fidelite3, fid3Frames } from './Fidelite3';
 import { SimpleHop, SIMPLEHOP_FRAMES } from './SimpleHop';
 import { Revolution5, REVO5_FRAMES } from './Revolution5';
 import { Choc, CHOC_FRAMES } from './Choc';
@@ -34,8 +34,12 @@ export const Root: React.FC = () => (
   <>
     <Composition id="HopRevo5" component={Revolution5} durationInFrames={REVO5_FRAMES} fps={30} width={1080} height={1920} defaultProps={{ music: true, lang: 'fr' as const }} />
     <Composition id="HopRevo5He" component={Revolution5} durationInFrames={REVO5_FRAMES} fps={30} width={1080} height={1920} defaultProps={{ music: true, lang: 'he' as const }} />
-    <Composition id="Fidelite3" component={Fidelite3} durationInFrames={FID3_FRAMES} fps={30} width={1080} height={1920} defaultProps={{ lang: 'fr' as const, audio: false }} />
-    <Composition id="Fidelite3He" component={Fidelite3} durationInFrames={FID3_FRAMES} fps={30} width={1080} height={1920} defaultProps={{ lang: 'he' as const, audio: false }} />
+    <Composition id="Fidelite3Lila" component={Fidelite3} durationInFrames={fid3Frames('lila')} fps={30} width={1080} height={1920} defaultProps={{ lang: 'fr' as const, audio: false, brand: 'lila' as const }} />
+    <Composition id="Fidelite3LilaHe" component={Fidelite3} durationInFrames={fid3Frames('lila')} fps={30} width={1080} height={1920} defaultProps={{ lang: 'he' as const, audio: false, brand: 'lila' as const }} />
+    <Composition id="Fidelite3Resto" component={Fidelite3} durationInFrames={fid3Frames('resto')} fps={30} width={1080} height={1920} defaultProps={{ lang: 'fr' as const, audio: false, brand: 'resto' as const }} />
+    <Composition id="Fidelite3RestoHe" component={Fidelite3} durationInFrames={fid3Frames('resto')} fps={30} width={1080} height={1920} defaultProps={{ lang: 'he' as const, audio: false, brand: 'resto' as const }} />
+    <Composition id="Fidelite3Barber" component={Fidelite3} durationInFrames={fid3Frames('barber')} fps={30} width={1080} height={1920} defaultProps={{ lang: 'fr' as const, audio: false, brand: 'barber' as const }} />
+    <Composition id="Fidelite3BarberHe" component={Fidelite3} durationInFrames={fid3Frames('barber')} fps={30} width={1080} height={1920} defaultProps={{ lang: 'he' as const, audio: false, brand: 'barber' as const }} />
     <Composition id="SimpleHop" component={SimpleHop} durationInFrames={SIMPLEHOP_FRAMES} fps={30} width={1080} height={1920} defaultProps={{ lang: 'fr' as const }} />
     <Composition id="SimpleHopHe" component={SimpleHop} durationInFrames={SIMPLEHOP_FRAMES} fps={30} width={1080} height={1920} defaultProps={{ lang: 'he' as const }} />
     <Composition id="Fidelite" component={Fidelite} durationInFrames={FID_FRAMES} fps={30} width={1080} height={1920} defaultProps={{ music: false, lang: 'fr' as const }} />
