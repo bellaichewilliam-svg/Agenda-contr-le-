@@ -1,5 +1,6 @@
 import React from 'react';
 import { Composition, Still } from 'remotion';
+import { Fidelite3, FID3_FRAMES } from './Fidelite3';
 import { SimpleHop, SIMPLEHOP_FRAMES } from './SimpleHop';
 import { Revolution5, REVO5_FRAMES } from './Revolution5';
 import { Choc, CHOC_FRAMES } from './Choc';
@@ -33,6 +34,8 @@ export const Root: React.FC = () => (
   <>
     <Composition id="HopRevo5" component={Revolution5} durationInFrames={REVO5_FRAMES} fps={30} width={1080} height={1920} defaultProps={{ music: true, lang: 'fr' as const }} />
     <Composition id="HopRevo5He" component={Revolution5} durationInFrames={REVO5_FRAMES} fps={30} width={1080} height={1920} defaultProps={{ music: true, lang: 'he' as const }} />
+    <Composition id="Fidelite3" component={Fidelite3} durationInFrames={FID3_FRAMES} fps={30} width={1080} height={1920} defaultProps={{ lang: 'fr' as const, audio: false }} />
+    <Composition id="Fidelite3He" component={Fidelite3} durationInFrames={FID3_FRAMES} fps={30} width={1080} height={1920} defaultProps={{ lang: 'he' as const, audio: false }} />
     <Composition id="SimpleHop" component={SimpleHop} durationInFrames={SIMPLEHOP_FRAMES} fps={30} width={1080} height={1920} defaultProps={{ lang: 'fr' as const }} />
     <Composition id="SimpleHopHe" component={SimpleHop} durationInFrames={SIMPLEHOP_FRAMES} fps={30} width={1080} height={1920} defaultProps={{ lang: 'he' as const }} />
     <Composition id="Fidelite" component={Fidelite} durationInFrames={FID_FRAMES} fps={30} width={1080} height={1920} defaultProps={{ music: false, lang: 'fr' as const }} />

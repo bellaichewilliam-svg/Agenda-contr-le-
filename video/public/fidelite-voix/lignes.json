@@ -222,5 +222,85 @@
   "text": "כרטיס המועדון שלך, בטלפון של הלקוחות.",
   "cfg": 0.8,
   "exaggeration": 0.45
+ },
+ {
+  "id": "fr15",
+  "lang": "fr",
+  "at": 0,
+  "text": "Sa page s'ouvre : ta photo, ton logo, tes boutons.",
+  "cfg": 0.8,
+  "exaggeration": 0.45
+ },
+ {
+  "id": "he15",
+  "lang": "he",
+  "at": 0,
+  "text": "הדף שלך נפתח: התמונה, הלוגו, הכפתורים.",
+  "cfg": 0.8,
+  "exaggeration": 0.45
+ },
+ {
+  "id": "fr16",
+  "lang": "fr",
+  "at": 0,
+  "text": "Ton menu et ton Wi-Fi, en un geste.",
+  "cfg": 0.8,
+  "exaggeration": 0.45
+ },
+ {
+  "id": "he16",
+  "lang": "he",
+  "at": 0,
+  "text": "התפריט וה-Wi-Fi שלך, בלחיצה אחת.",
+  "cfg": 0.8,
+  "exaggeration": 0.45
+ },
+ {
+  "id": "fr17",
+  "lang": "fr",
+  "at": 0,
+  "text": "Une boîte à idées, anonyme.",
+  "cfg": 0.8,
+  "exaggeration": 0.45
+ },
+ {
+  "id": "he17",
+  "lang": "he",
+  "at": 0,
+  "text": "תיבת הצעות, אנונימית.",
+  "cfg": 0.8,
+  "exaggeration": 0.45
+ },
+ {
+  "id": "fr18",
+  "lang": "fr",
+  "at": 0,
+  "text": "Et même un Sudoku pour patienter.",
+  "cfg": 0.8,
+  "exaggeration": 0.45
+ },
+ {
+  "id": "he18",
+  "lang": "he",
+  "at": 0,
+  "text": "ואפילו סודוקו בזמן ההמתנה.",
+  "cfg": 0.8,
+  "exaggeration": 0.45
+ },
+ {
+  "id": "fr19",
+  "lang": "fr",
+  "at": 0,
+  "text": "Ton Instagram, à portée de main.",
+  "cfg": 0.8,
+  "exaggeration": 0.45
+ },
+ {
+  "id": "he19",
+  "lang": "he",
+  "at": 0,
+  "text": "האינסטגרם שלך, במרחק לחיצה.",
+  "cfg": 0.8,
+  "exaggeration": 0.45
  }
 ]
