@@ -5,6 +5,7 @@
 - **Exemple à montrer : ta carte HOP!** : https://carte-fidelite-wallet.vercel.app/carte.html?c=c123e923-89f3-4fd8-a736-6dcf3a00b440
 - **Ton espace commerçant « HOP! » (secret, ne pas partager)** : https://carte-fidelite-wallet.vercel.app/pro.html?k=e8a1f9e1-09d9-48ef-a178-3f46396a57eb
 - **Page d'inscription des clients HOP!** (ce que montre le QR code) : https://carte-fidelite-wallet.vercel.app/carte.html?s=HOPDEMO
+- **Exemples par métier** (accueil, « Voir des exemples », 29/11) : Trattoria CEB699 (restaurant), Studio Lila 79179D (manucure), Barber Shop E869BB, Pétale 1EA62D (fleuriste), Café Lumière 6D562B, Le Fournil 7077DA (boulangerie), Sushi Kai 572DEA. Lien : `carte.html?s=<code>&ex=1` (pastille « Exemple de carte » + « Recommencer la démo »). L'accueil ne montre plus HOP!.
 - Un nouveau commerçant crée sa carte lui-même : https://carte-fidelite-wallet.vercel.app/pro.html
 
 ## Séparé de HOP!

@@ -307,7 +307,7 @@ async function pageCard() {
   function draw() {
     const s = S();
     if (!s) { root.innerHTML = `<div class="top"><span class="brandmini">${MARK}</span><button class="chip" data-lang>${esc(t("lang"))}</button></div><div class="box" style="margin-top:30px"><b>${esc(t("unknown"))}</b></div>`; return; }
-    const c = card(), n = s.stamps_needed, demo = s.code === "HOPDEMO" || q.get("demo");
+    const c = card(), n = s.stamps_needed, demo = s.code === "HOPDEMO" || q.get("demo") || q.get("ex");
     const tag = (L === "he" ? s.tagline_he || s.tagline : s.tagline || s.tagline_he) || "";
     const reward = c ? (c.rewards_ready > 0
       ? `<div class="lcard"><div class="line-act"><span class="lic" style="background:var(--p-yellow)">${sv(P.gift)}</span><span class="grow"><b>${esc(x("gift"))}</b><small>${esc(x("giftS"))}</small></span></div>
@@ -497,7 +497,7 @@ async function pageCard() {
     if (b.dataset.demoreset != null) {
       const cd = S().code;
       try { localStorage.removeItem(KEY(cd)); sessionStorage.removeItem("fc.intro." + cd); } catch (y) { /* bloqué */ }
-      location.href = "carte.html?s=" + cd + "&lang=" + L; return;
+      location.href = "carte.html?s=" + cd + "&lang=" + L + (q.get("ex") ? "&ex=1" : ""); return;
     }
     if (b.dataset.introclose != null) { intro = false; try { sessionStorage.setItem("fc.intro." + S().code, "1"); } catch (y) { /* bloqué */ }
       const cl = root.querySelector(".clip"), bg = root.querySelector(".clip-bg"); if (cl) { cl.classList.add("out"); bg.classList.add("out"); }
@@ -1029,6 +1029,14 @@ function pageHome() {
   const NUMS = he ? [["20 שנ׳", "לקבל את הכרטיס"], ["0", "אפליקציות להוריד"], ["2 דק׳", "ליצור את שלכם"]] : [["20 s", "pour avoir sa carte"], ["0", "appli à télécharger"], ["2 min", "pour créer la vôtre"]];
   const BUB = he ? [[P.stamp, "var(--p-green)", "חותמת חדשה!", "עוד 3 ביקורים עד המתנה"], [P.gift, "var(--p-yellow)", "המתנה מחכה לך", "הציגו את הכרטיס בקופה"], [P.cake, "var(--p-pink)", "יום הולדת שמח, נועה", "קינוח מתנה היום"]]
     : [[P.stamp, "var(--p-green)", "Nouveau tampon !", "Plus que 3 passages avant ton cadeau"], [P.gift, "var(--p-yellow)", "Ton cadeau t'attend", "Montre ta carte au comptoir"], [P.cake, "var(--p-pink)", "Joyeux anniversaire, Léa", "Un dessert offert aujourd'hui"]];
+  // Exemples par métier (patron, 29/11 : « pas l'exemple de HOP, plusieurs exemples : restaurant, manucure, fleuriste… »)
+  const EX = [["CEB699", "resto", "Restaurant", "מסעדה", "Trattoria", "טרטוריה", "Réservation de table", "הזמנת שולחן"],
+    ["79179D", "nails", "Manucure", "מניקור", "Studio Lila", "סטודיו לילה", "Prise de rendez-vous", "קביעת תורים"],
+    ["E869BB", "barber", "Barbier", "ברבר", "Barber Shop", "ברבר שופ", "Prise de rendez-vous", "קביעת תורים"],
+    ["1EA62D", "flowers", "Fleuriste", "חנות פרחים", "Pétale", "פטאל", "Un bouquet offert", "זר מתנה"],
+    ["6D562B", "cafe", "Café", "בית קפה", "Café Lumière", "קפה לומייר", "Menu et Wi-Fi", "תפריט ו-Wi-Fi"],
+    ["7077DA", "bakery", "Boulangerie", "מאפייה", "Le Fournil", "לה פורניל", "Une viennoiserie offerte", "מאפה מתנה"],
+    ["572DEA", "sushi", "Sushi", "סושי", "Sushi Kai", "סושי קאי", "Un plateau offert", "מגש מתנה"]];
   const TR = he ? ["בלי אפליקציה", "בלי התחייבות", "חודש ראשון חינם", "עברית וצרפתית"] : ["Sans appli", "Sans engagement", "1er mois offert", "Français et hébreu"];
   const cls = ["", " c2", " c3", " c4", " c5", " c6", "", " c2", " c3", " c4"];
   let n = 6;
@@ -1044,12 +1052,14 @@ function pageHome() {
         <h1 class="hx-h1">${he ? "הלקוחות שלכם חוזרים" : "Vos clients reviennent"}<br><span class="hx-rot" id="hxRot">${esc(ROT[0])}</span></h1>
         <p class="hx-sub">${he ? "כרטיס המועדון בטלפון שלהם. בלי קרטון, בלי אפליקציה: סורקים, ותוך 20 שניות הכרטיס מוכן." : "La carte de fidélité dans leur téléphone. Sans carton, sans appli : ils scannent, et en 20 secondes c'est prêt."}</p>
         <div class="btns"><a class="btn orange big hx-cta" href="pro.html">${he ? "ליצור את הכרטיס שלי · חודש ראשון חינם" : "Créer ma carte · 1er mois offert"}</a>
-          <a class="btn hx-ghost" href="carte.html?s=HOPDEMO&lang=${L}">${he ? "לראות דוגמה" : "Voir l'exemple"}</a></div>
+          <a class="btn hx-ghost" href="#exemples">${he ? "לראות דוגמאות" : "Voir des exemples"}</a></div>
         <div class="hx-nums">${NUMS.map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("")}</div></div>
       <div class="hx-stage rise" style="animation-delay:.12s">
-        <div class="phone"><div class="phone-in"><iframe src="carte.html?s=HOPDEMO&lang=${L}" title="${he ? "כרטיס לדוגמה" : "Carte exemple"}" loading="lazy"></iframe></div></div>
+        <div class="phone"><div class="phone-in"><iframe src="carte.html?s=79179D&lang=${L}&ex=1" title="${he ? "כרטיס לדוגמה" : "Carte exemple"}" loading="lazy"></iframe></div></div>
         ${BUB.map(([ic, bg, t1, t2], i) => `<div class="bub b${i}"><span class="bub-ic" style="background:${bg}">${sv(ic, 18)}</span><div><b>${esc(t1)}</b><small>${esc(t2)}</small></div></div>`).join("")}
       </div></div></section>
+    <section class="sec" id="exemples"><div class="sec-h"><h2 class="h3s">${he ? "דוגמאות לפי סוג עסק" : "Des exemples pour chaque métier"}</h2><p>${he ? "פתחו את הכרטיס האמיתי של עסק, בדיוק כמו הלקוחות שלכם." : "Ouvrez la vraie carte d'un commerce, comme vos clients."}</p></div>
+      <div class="exs">${EX.map(([c, img, tf, th, nf, nh, xf, xh]) => `<a class="ex" href="carte.html?s=${c}&lang=${L}&ex=1"><img src="img/ex-${img}.webp" alt="" loading="lazy" width="560" height="348"><span class="ex-b"><span class="ex-t">${esc(he ? th : tf)}</span><b><bdi>${esc(he ? nh : nf)}</bdi></b><small>${esc(he ? xh : xf)}</small></span></a>`).join("")}</div></section>
     <section class="sec" id="fonctions"><div class="sec-h"><h2 class="h3s">${he ? "כל מה שכרטיס קרטון לא יודע לעשות" : "Tout ce qu'une carte en carton ne sait pas faire"}</h2><p>${he ? "הכרטיס עובד בשבילכם, גם כשאתם עסוקים." : "La carte travaille pour vous, même quand vous êtes occupé."}</p></div>
       <div class="feat">${NEW.concat(F).map(([i, ti, tx], k) => `<div class="box"><span class="ico${cls[k % cls.length]}">${i === "insta" ? SOC.insta : sv(P[i] || PX[i], 22, "#111418", i === "grid" ? 1.6 : 1.9)}</span><b>${esc(ti)}</b><small>${esc(tx)}</small></div>`).join("")}</div></section>
     <section class="sec"><div class="sec-h"><h2 class="h3s">${he ? "ככה זה עובד" : "Comment ça marche"}</h2></div>
