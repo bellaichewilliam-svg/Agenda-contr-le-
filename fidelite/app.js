@@ -54,6 +54,8 @@ const T = {
     shareT: "Votre QR code de comptoir", shareS: "Posez-le près de la caisse : vos clients le scannent et ont leur carte en 20 secondes.", print: "Imprimer l'affiche", copy: "Copier le lien", copied: "Copié !",
     posterT: "Votre carte de fidélité", posterS: "Scannez-moi · sans appli · 20 secondes", walletState: "Wallet : {g} · {a}", gOn: "Google prêt", gOff: "Google en préparation", aOn: "Apple prêt", aOff: "Apple en préparation",
     badLink: "Le lien doit commencer par https://", logoBig: "Image trop lourde, choisissez-en une plus petite.",
+    tagline: "Petite phrase (français)", taglineHe: "Petite phrase (hébreu)", taglinePh: "Ex. : Le meilleur café de Netanya", wifiSsid: "Nom du réseau", wifiPass: "Mot de passe",
+    tiktok2: "TikTok (@nom)", fb2: "Facebook (nom de la page)", yt2: "YouTube (@chaîne)", coverBig: "Photo trop lourde, choisissez-en une autre.",
     powered0: "Carte fidélité", prog: "{a} / {b} tampons", nextGift: "Votre cadeau", tpl: "Idées de messages", csv: "Télécharger la liste (Excel)", shareWa: "Envoyer le lien par WhatsApp",
     tpls: ["Ce week-end, tampons doublés !", "Nouveauté au menu : venez goûter !", "Happy hour de 16 h à 18 h aujourd'hui.", "Merci d'être fidèle : une surprise vous attend au comptoir."],
     joinPerks: ["Un tampon à chaque passage", "Votre cadeau au bout", "Rien à télécharger"], walletT: "Rangez-la dans votre téléphone", saveHint: "Elle se met à jour toute seule à chaque tampon."
@@ -91,6 +93,8 @@ const T = {
     shareT: "קוד ה-QR לדלפק", shareS: "שימו ליד הקופה: הלקוחות סורקים ומקבלים כרטיס תוך 20 שניות.", print: "להדפיס את השלט", copy: "להעתיק קישור", copied: "הועתק!",
     posterT: "כרטיס המועדון שלכם", posterS: "סרקו אותי · בלי אפליקציה · 20 שניות", walletState: "ארנק: {g} · {a}", gOn: "Google מוכן", gOff: "Google בהכנה", aOn: "Apple מוכן", aOff: "Apple בהכנה",
     badLink: "הקישור צריך להתחיל ב-https://", logoBig: "התמונה כבדה מדי, בחרו קטנה יותר.",
+    tagline: "משפט קצר (צרפתית)", taglineHe: "משפט קצר (עברית)", taglinePh: "לדוגמה: הקפה הכי טוב בנתניה", wifiSsid: "שם הרשת", wifiPass: "סיסמה",
+    tiktok2: "טיקטוק (@שם)", fb2: "פייסבוק (שם הדף)", yt2: "יוטיוב (@ערוץ)", coverBig: "התמונה כבדה מדי, בחרו אחרת.",
     powered0: "כרטיס מועדון", prog: "{a} / {b} חותמות", nextGift: "המתנה שלכם", tpl: "רעיונות להודעות", csv: "להוריד את הרשימה (Excel)", shareWa: "לשלוח את הקישור בוואטסאפ",
     tpls: ["בסוף השבוע: חותמות כפולות!", "חדש בתפריט: בואו לטעום!", "האפי האוור היום 16:00–18:00.", "תודה על הנאמנות: הפתעה מחכה לכם בקופה."],
     joinPerks: ["חותמת בכל ביקור", "מתנה בסוף", "בלי להוריד כלום"], walletT: "שמרו אותו בטלפון", saveHint: "הוא מתעדכן לבד בכל חותמת."
@@ -139,18 +143,33 @@ function heroSvg(s, stamps, gifts, pop) {
   return `<svg class="fc-hero" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><style>.stp{animation:stp .6s cubic-bezier(.2,.9,.3,1.4) both}@keyframes stp{0%{transform:scale(1.8);opacity:0}60%{transform:scale(.92);opacity:1}100%{transform:scale(1)}}</style>
     <rect width="${W}" height="${H}" fill="${base}"/>${glow}${cells}</svg>`;
 }
+// Couleur du texte sur la couleur du commerce (foncé sur une couleur claire, comme une carte dorée)
+function inkOn(hex) {
+  const m = parseInt(String(hex || "#7A3E1D").replace("#", ""), 16) || 0;
+  const [r, g, b] = [m >> 16 & 255, m >> 8 & 255, m & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45 ? "#111418" : "#FFFFFF";
+}
+// Bandeau sans photo : motif discret des icônes du commerce sur sa couleur
+function coverPattern(s) {
+  const ink = inkOn(s.color), d = ICO.I[s.theme] || ICO.I.heart; let g = "";
+  for (let i = 0; i < 18; i++) { const x = (i % 6) * 70 + (Math.floor(i / 6) % 2) * 35 + 12, y = Math.floor(i / 6) * 44 + 8;
+    g += `<g transform="translate(${x} ${y}) rotate(${(i * 23) % 30 - 15} 12 12)"><path d="${d}" fill="none" stroke="${ink}" stroke-opacity=".16" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g>`; }
+  return `<svg viewBox="0 0 420 140" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" aria-hidden="true"><rect width="420" height="140" fill="${esc(s.color)}"/>${g}</svg>`;
+}
+// La carte (même allure que dans le Wallet) : en-tête, photo du commerce, ronds des tampons, QR code
 function cardHtml(s, c, opts = {}) {
-  const lg = logoSrc(s), st = c ? c.stamps : Math.min(3, s.stamps_needed - 1), gifts = c ? c.rewards_ready : 0;
-  return `<div class="fc${opts.pop ? " pop" : ""}" style="--c:${esc(s.color)}">
-    <div class="fc-head"><span class="fc-logo">${lg ? `<img src="${esc(lg)}" alt="">` : ICO.svg(s.theme, 28, s.color, 2)}</span>
+  const lg = opts.logo || logoSrc(s), n = s.stamps_needed, st = c ? c.stamps : Math.min(3, n - 1), gifts = c ? c.rewards_ready : 0, ink = inkOn(s.color);
+  const dots = Array.from({ length: n }, (_, i) => {
+    const on = i < st || gifts > 0, last = i === n - 1;
+    return `<i class="dot${on ? " on" : ""}${last ? " last" : ""}${on && i === opts.popIndex ? " stp" : ""}">${on ? ICO.svg(s.theme, 13, s.color, 2.4) : last ? sv(P.gift, 12, ink, 2) : ""}</i>`;
+  }).join("");
+  return `<div class="fc${opts.pop ? " pop" : ""}" style="--c:${esc(s.color)};--fci:${ink}">
+    <div class="fc-head"><span class="fc-logo">${lg ? `<img src="${esc(lg)}" alt="">` : ICO.svg(s.theme, 24, s.color, 2)}</span>
       <b class="fc-name"><bdi>${esc(shopName(s))}</bdi></b>
-      <span class="fc-kv"><small>${esc(t("stamps"))}</small><b>${ltr(st + "/" + s.stamps_needed)}</b></span></div>
-    ${heroSvg(s, st, gifts, opts.popIndex)}
-    <div class="fc-fields">
-      <span class="fc-f"><small>${esc(t("member"))}</small><b>${esc(c ? c.name : (L === "he" ? "נועה" : "Léa"))}</b></span>
-      <span class="fc-f" style="text-align:center"><small>${esc(t("gifts"))}</small><b>${gifts}</b></span>
-      <span class="fc-f" style="text-align:end"><small>${esc(t("eq", { n: s.stamps_needed }))}</small><b>${esc(rewardOf(s))}</b></span></div>
-    ${opts.qr ? `<div class="fc-qr"><div id="fcQr"></div></div>` : `<div style="height:14px"></div>`}
+      <span class="fc-kv"><small>${esc(t("stamps"))}</small><b>${ltr(st + "/" + n)}</b></span></div>
+    <div class="fc-cover">${opts.cover ? `<img src="${esc(opts.cover)}" alt="">` : coverPattern(s)}</div>
+    <div class="fc-rw"><small>${esc(rewardOf(s))} · ${esc(t("eq", { n }).replace(/\s*=\s*$/, ""))}</small><div class="dots">${dots}</div></div>
+    ${opts.qr ? `<div class="fc-qr"><div><div id="fcQr"></div><span>${esc(c ? c.name : "")}</span></div></div>` : `<div style="height:16px"></div>`}
   </div>`;
 }
 function qr(el, text, size) { if (el && window.QRCode) { el.innerHTML = ""; new QRCode(el, { text, width: size, height: size, colorDark: "#111418", colorLight: "#FFFFFF", correctLevel: QRCode.CorrectLevel.M }); } }
@@ -202,106 +221,260 @@ const ICS = {
 };
 const wa = (ph, txt) => "https://wa.me/" + (ph ? String(ph).replace(/\D/g, "").replace(/^0/, "972") : "") + "?text=" + encodeURIComponent(txt || "");
 
+// ===== Page client (carte.html) : la page du commerce, comme une petite appli =====
+// Photo + logo rond + accroche, puis une liste : tampons et QR code, avis Google, menu, Wi-Fi, boîte à idées, Sudoku, réseaux.
+// Inscription dans un panneau qui monte du bas, puis « Création de votre carte… » et « Votre carte est prête » (+ Wallet).
+const X = {
+  fr: { start: "Commencer à cumuler des tampons", startS: "{n} tampons = {r}", towards: "{a} / {b} tampons avant : {r}", showQr: "Montrer mon QR code", review: "Laisser un avis Google",
+    menu: "Voir le menu", wifi: "Se connecter au Wi-Fi", ideas: "Boîte à idées", sudoku: "Jouer au Sudoku", invite: "Inviter un ami", inviteS: "Vous gagnez {n} tampon(s)",
+    done: "Terminé", earnT: "Cumulez des récompenses", earnS: "Collectez {n} tampons pour : {r}", bdayL: "Votre anniversaire, pour recevoir un cadeau ce jour-là", month: "Mois", day: "Jour",
+    privacy: "{shop} utilise votre prénom et votre téléphone pour gérer votre carte. Rien d'autre.", get: "Obtenir ma carte", building: "Création de votre carte…", ready: "Votre carte est prête",
+    menuT: "Notre menu", search: "Rechercher dans le menu", noMenu: "Le menu arrive bientôt.", wifiT: "Wi-Fi", net: "Réseau", pass: "Mot de passe", copyPass: "Copier le mot de passe", copied: "Copié !",
+    wifiHow: "Ouvrez les réglages Wi-Fi de votre téléphone, choisissez « {s} » et collez le mot de passe.", ideasT: "Votre avis, en toute franchise", ideasS: "C'est anonyme : le commerce ne sait pas qui écrit.",
+    ideasPh: "Ce que vous avez aimé, ou ce qu'on pourrait faire mieux.", photo: "Joindre une photo", send: "Envoyer", thanks: "Merci ! Votre message est bien arrivé.", tooMany: "Vous avez déjà envoyé plusieurs messages aujourd'hui.",
+    sudokuT: "Sudoku", sudokuS: "Remplissez la grille : chaque ligne, colonne et carré contient 1 à 9.", newGame: "Nouvelle grille", win: "Bravo, grille terminée !", erase: "Effacer",
+    gift: "Votre cadeau vous attend !", giftS: "Montrez votre QR code au comptoir.", follow: "Suivez-nous", keep: "Gardez cette page : votre carte est toujours ici.",
+    months: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"] },
+  he: { start: "להתחיל לצבור חותמות", startS: "{n} חותמות = {r}", towards: "{a} / {b} חותמות עד: {r}", showQr: "להציג את קוד ה-QR שלי", review: "להשאיר ביקורת בגוגל",
+    menu: "לראות את התפריט", wifi: "להתחבר ל-Wi-Fi", ideas: "תיבת הצעות", sudoku: "לשחק סודוקו", invite: "להזמין חבר", inviteS: "מרוויחים {n} חותמות",
+    done: "סיום", earnT: "צוברים מתנות", earnS: "אוספים {n} חותמות ומקבלים: {r}", bdayL: "יום ההולדת שלכם, כדי לקבל מתנה ביום הזה", month: "חודש", day: "יום",
+    privacy: "{shop} משתמש בשם ובטלפון שלכם רק כדי לנהל את הכרטיס.", get: "לקבל את הכרטיס", building: "יוצרים את הכרטיס שלכם…", ready: "הכרטיס שלכם מוכן",
+    menuT: "התפריט שלנו", search: "חיפוש בתפריט", noMenu: "התפריט יגיע בקרוב.", wifiT: "Wi-Fi", net: "רשת", pass: "סיסמה", copyPass: "להעתיק את הסיסמה", copied: "הועתק!",
+    wifiHow: "פתחו את הגדרות ה-Wi-Fi בטלפון, בחרו «{s}» והדביקו את הסיסמה.", ideasT: "הדעה שלכם, בכנות", ideasS: "זה אנונימי: העסק לא יודע מי כתב.",
+    ideasPh: "מה אהבתם, או מה אפשר לעשות טוב יותר.", photo: "לצרף תמונה", send: "שליחה", thanks: "תודה! ההודעה התקבלה.", tooMany: "כבר שלחתם כמה הודעות היום.",
+    sudokuT: "סודוקו", sudokuS: "מלאו את הלוח: בכל שורה, עמודה וריבוע יש 1 עד 9.", newGame: "לוח חדש", win: "כל הכבוד, סיימתם!", erase: "מחיקה",
+    gift: "המתנה מחכה לכם!", giftS: "הציגו את קוד ה-QR בקופה.", follow: "עקבו אחרינו", keep: "שמרו את הדף: הכרטיס שלכם תמיד כאן.",
+    months: ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"] }
+};
+const x = (k, v) => { const s = X[L][k] != null ? X[L][k] : X.fr[k]; return typeof s === "string" ? s.replace(/\{(\w+)\}/g, (_, y) => (v && v[y] != null ? v[y] : "")) : s; };
+const SOC = {
+  insta: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111418" stroke-width="1.9"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.8" cy="7.2" r="1" fill="#111418"/></svg>',
+  tiktok: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111418" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5 M14 4c.5 2.5 2.3 4 5 4.2"/></svg>',
+  fb: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111418" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 8H17V4.5h-2.5A3.5 3.5 0 0 0 11 8v2.5H8.5V14H11v6h3.5v-6H17l.5-3.5h-3V8.5a.5.5 0 0 1 .5-.5z"/></svg>',
+  yt: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111418" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="4"/><path d="M10.5 9.5v5l4-2.5z" fill="#111418"/></svg>',
+  g: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z" fill="#4285F4"/><path d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z" fill="#34A853"/><path d="M6.4 14a6 6 0 0 1 0-3.9V7.5H3.1a10 10 0 0 0 0 9z" fill="#FBBC04"/><path d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.5L6.4 10C7.2 7.8 9.4 6 12 6z" fill="#EA4335"/></svg>'
+};
+const PX = { menu: "M6 3h12v18H6z M9 7h6 M9 11h6 M9 15h4", wifi: "M2.5 9a14 14 0 0 1 19 0 M5.5 12.5a9.5 9.5 0 0 1 13 0 M8.7 16a5 5 0 0 1 6.6 0 M12 19.5h.01",
+  box: "M4 7h16v13H4z M3 4h18v3H3z M9.5 11h5", grid: "M4 4h4v4H4z M10 4h4v4h-4z M16 4h4v4h-4z M4 10h4v4H4z M10 10h4v4h-4z M16 10h4v4h-4z M4 16h4v4H4z M10 16h4v4h-4z M16 16h4v4h-4z",
+  chev: "M9 6l6 6-6 6", heartF: "M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z" };
+
+// Petit Sudoku (grille générée, ~38 chiffres donnés)
+function sudokuNew() {
+  const g = Array(81).fill(0), ok = (i, v) => { const r = Math.floor(i / 9), c = i % 9, br = r - r % 3, bc = c - c % 3;
+    for (let k = 0; k < 9; k++) { if (g[r * 9 + k] === v || g[k * 9 + c] === v || g[(br + Math.floor(k / 3)) * 9 + bc + k % 3] === v) return false; } return true; };
+  const fill = i => { if (i === 81) return true; const ns = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
+    for (const v of ns) { if (ok(i, v)) { g[i] = v; if (fill(i + 1)) return true; g[i] = 0; } } return false; };
+  fill(0);
+  const sol = g.slice(), given = Array(81).fill(true), idx = [...Array(81).keys()].sort(() => Math.random() - 0.5);
+  idx.slice(0, 43).forEach(i => { given[i] = false; });
+  return { sol, given, cur: sol.map((v, i) => given[i] ? v : 0), sel: -1 };
+}
+
 async function pageCard() {
   initLang();
   const root = document.getElementById("app"), q = new URLSearchParams(location.search);
-  const code = (q.get("s") || "").toUpperCase(), ref = q.get("ref");
-  const KEY = code ? "fc.card." + code : "";
-  let token = q.get("c") || q.get("demo") && C.demo, data = null, shop = null, welcome = false, popIdx;
-  if (!token && KEY) { try { token = localStorage.getItem(KEY); } catch (e) { /* bloqué */ } }
+  const code0 = (q.get("s") || "").toUpperCase(), ref = q.get("ref");
+  let token = q.get("c") || (q.get("demo") && C.demo), data = null, shop = null, cover = null, menu = null, sheet = null, popIdx, sdk = null, fbPhoto = null, building = false;
+  const KEY = c => "fc.card." + c;
+  if (!token && code0) { try { token = localStorage.getItem(KEY(code0)); } catch (e) { /* bloqué */ } }
   const st = await walletStatus();
-  const top = () => { const s = (data && data.shop) || shop; return `<div class="top"><span class="brandmini">${s ? `<span class="fc-logo" style="width:32px;height:32px;border-radius:9px;background:${esc(s.color)}">${logoSrc(s) ? `<img src="${esc(logoSrc(s))}" alt="">` : ICO.svg(s.theme, 18, "#fff", 2)}</span><bdi>${esc(shopName(s))}</bdi>` : MARK}</span>
-    <span class="nav-l">${data && data.shop.code === "HOPDEMO" || q.get("demo") ? `<span class="chip demo">${esc(t("demo"))}</span>` : ""}<button class="chip" data-lang>${esc(t("lang"))}</button></span></div>`; };
-  function draw() {
-    if (data && data.card) return drawCard();
-    if (!shop) { root.innerHTML = top() + `<div class="box"><b>${esc(t("unknown"))}</b></div>`; return; }
-    const gift = giftOf(shop);
-    root.innerHTML = top() + `
-      <div class="rise" style="padding-top:18px"><span class="eyebrow">${esc(t("joinT"))}</span>
-      <h1 class="h1" style="font-size:32px"><bdi>${esc(shopName(shop))}</bdi></h1>
-      <p class="sub">${esc(t("joinS"))}</p></div>
-      ${cardHtml(shop, null)}
-      <div class="trust" style="justify-content:center">${ta("joinPerks").map((x, i) => `<span>${sv([P.stamp, P.gift, P.check][i], 16, "#5A6270")}${esc(x)}</span>`).join("")}</div>
-      <form class="box" id="join" novalidate style="margin-top:18px">
-        <label class="f"><span>${esc(t("name"))}</span><input class="in" name="name" autocomplete="given-name" maxlength="30"></label>
-        <label class="f"><span>${esc(t("phone"))}</span><input class="in" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="05X XXX XXXX"></label>
-        ${gift ? `<label class="f"><span>${esc(t("bday"))} <span class="muted small">${esc(t("opt"))}</span></span><input class="in" name="bday" type="date" dir="ltr"><small>${esc(t("bdayHint", { gift }))}</small></label>` : ""}
-        <div class="err hidden" id="err"></div>
-        <button class="btn orange big" type="submit">${esc(t("create"))}</button>
-      </form>
-      <p class="foot">${esc(t("powered"))}</p>`;
+  const S = () => (data && data.shop) || shop, card = () => data && data.card;
+
+  function rowHtml(attr, ic, bg, label, sub) {
+    return `<button class="lrow" ${attr}><span class="lic" style="background:${bg}">${ic}</span><span class="grow"><b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>${sv(PX.chev, 18, "#9AA1AB", 2)}</button>`;
   }
-  function drawCard() {
-    const c = data.card, s = data.shop, url = SITE + "carte.html?c=" + c.token;
-    const showA = isApple() || !st.google, showG = !isApple();
-    const acts = [];
-    if (s.phone) acts.push(`<a class="act" href="tel:${esc(s.phone)}"><span>${ICS.call}</span>${esc(t("call"))}</a>`);
-    if (s.whatsapp) acts.push(`<a class="act" target="_blank" rel="noopener" href="${esc(wa(s.whatsapp, ""))}"><span>${ICS.wa}</span>${esc(t("wa"))}</a>`);
-    if (s.address) acts.push(`<a class="act" target="_blank" rel="noopener" href="https://maps.google.com/?q=${encodeURIComponent(s.address)}"><span>${ICS.map}</span>${esc(t("map"))}</a>`);
-    if (s.instagram) acts.push(`<a class="act" target="_blank" rel="noopener" href="https://instagram.com/${esc(s.instagram)}"><span>${ICS.insta}</span>${esc(t("insta"))}</a>`);
-    if (s.website) acts.push(`<a class="act" target="_blank" rel="noopener" href="${esc(s.website)}"><span>${ICS.web}</span>${esc(t("web"))}</a>`);
-    const gift = giftOf(s);
-    root.innerHTML = top() + `
-      ${welcome ? `<div class="ok pop">${esc(t("welcome", { n: s.welcome_stamps }))}</div>` : ""}
-      <div style="height:10px"></div>
-      ${cardHtml(s, c, { qr: true, pop: welcome, popIndex: popIdx })}
-      <div class="box">
-        ${c.rewards_ready > 0 ? `<div class="line-act"><span class="sq" style="background:var(--p-yellow)">${sv(P.gift)}</span><div class="grow"><b>${esc(t("ready"))}</b></div></div>`
-          : `<div class="prog"><span class="bar"><i style="width:${Math.round(100 * c.stamps / s.stamps_needed)}%"></i></span><b>${ltr(t("prog", { a: c.stamps, b: s.stamps_needed }))}</b></div>
-             <div style="margin-top:10px;font-weight:600">${esc(t("left", { n: s.stamps_needed - c.stamps, r: rewardOf(s) }))}</div>`}
-        <div class="muted small" style="margin-top:4px">${esc(t("show"))}</div></div>
-      ${showA || showG ? `<div class="box"><div class="h2">${esc(t("walletT"))}</div><p class="muted small" style="margin:0 0 4px">${esc(t("saveHint"))}</p>
-        ${showA ? `<button class="wbtn" data-apple${st.apple ? "" : " disabled"}>${AW}${esc(t("addA"))}</button>` : ""}
+  function draw() {
+    const s = S();
+    if (!s) { root.innerHTML = `<div class="top"><span class="brandmini">${MARK}</span><button class="chip" data-lang>${esc(t("lang"))}</button></div><div class="box" style="margin-top:30px"><b>${esc(t("unknown"))}</b></div>`; return; }
+    const c = card(), n = s.stamps_needed, demo = s.code === "HOPDEMO" || q.get("demo");
+    const tag = (L === "he" ? s.tagline_he || s.tagline : s.tagline || s.tagline_he) || "";
+    const reward = c ? (c.rewards_ready > 0
+      ? `<div class="lcard"><div class="line-act"><span class="lic" style="background:var(--p-yellow)">${sv(P.gift)}</span><span class="grow"><b>${esc(x("gift"))}</b><small>${esc(x("giftS"))}</small></span></div>
+         <button class="btn dark big" style="margin-top:14px" data-sh="qr">${sv(P.qr, 18, "#fff")}${esc(x("showQr"))}</button></div>`
+      : `<div class="lcard"><div class="line-act"><span class="lic" style="background:var(--p-pink)">${sv(PX.heartF, 20, "#D6336C")}</span><span class="grow"><b>${esc(x("towards", { a: c.stamps, b: n, r: rewardOf(s) }))}</b></span></div>
+         <div class="dots big">${Array.from({ length: n }, (_, i) => `<i class="dot${i < c.stamps ? " on" : ""}${i === popIdx ? " stp" : ""}"></i>`).join("")}</div>
+         <button class="btn dark big" style="margin-top:14px" data-sh="qr">${sv(P.qr, 18, "#fff")}${esc(x("showQr"))}</button></div>`)
+      : rowHtml('data-sh="join"', sv(PX.heartF, 20, "#D6336C"), "var(--p-pink)", x("start"), x("startS", { n, r: rewardOf(s) }));
+    const rows = [reward];
+    if (s.review_url) rows.push(`<a class="lrow" target="_blank" rel="noopener" href="${esc(s.review_url)}"><span class="lic" style="background:var(--soft)">${SOC.g}</span><span class="grow"><b>${esc(x("review"))}</b></span>${sv(PX.chev, 18, "#9AA1AB", 2)}</a>`);
+    if (s.has_menu) rows.push(rowHtml('data-sh="menu"', sv(PX.menu, 20, "#B4580F"), "var(--p-peach)", x("menu")));
+    if (s.wifi_ssid) rows.push(rowHtml('data-sh="wifi"', sv(PX.wifi, 20, "#1E7A46"), "var(--p-green)", x("wifi")));
+    if (s.feedback_on) rows.push(rowHtml('data-sh="ideas"', sv(PX.box, 20, "#2F5BB7"), "var(--p-blue)", x("ideas")));
+    if (s.game_on) rows.push(rowHtml('data-sh="sudoku"', sv(PX.grid, 20, "#6B3FB5", 1.7), "var(--p-violet)", x("sudoku")));
+    if (c && s.referral_stamps > 0) rows.push(rowHtml("data-share", sv(P.users, 20, "#8A5A00"), "var(--p-yellow)", x("invite"), x("inviteS", { n: s.referral_stamps })));
+    const soc = [];
+    if (s.instagram) soc.push(`<a class="soc" target="_blank" rel="noopener" aria-label="Instagram" href="https://instagram.com/${esc(s.instagram)}">${SOC.insta}</a>`);
+    if (s.tiktok) soc.push(`<a class="soc" target="_blank" rel="noopener" aria-label="TikTok" href="https://www.tiktok.com/@${esc(String(s.tiktok).replace(/^@/, ""))}">${SOC.tiktok}</a>`);
+    if (s.facebook) soc.push(`<a class="soc" target="_blank" rel="noopener" aria-label="Facebook" href="https://facebook.com/${esc(s.facebook)}">${SOC.fb}</a>`);
+    if (s.youtube) soc.push(`<a class="soc" target="_blank" rel="noopener" aria-label="YouTube" href="https://youtube.com/${esc(/^@|^channel\//.test(s.youtube) ? s.youtube : "@" + s.youtube)}">${SOC.yt}</a>`);
+    if (s.whatsapp) soc.push(`<a class="soc" target="_blank" rel="noopener" aria-label="WhatsApp" href="${esc(wa(s.whatsapp, ""))}">${ICS.wa}</a>`);
+    if (s.phone) soc.push(`<a class="soc" aria-label="${esc(t("call"))}" href="tel:${esc(s.phone)}">${ICS.call}</a>`);
+    if (s.address) soc.push(`<a class="soc" target="_blank" rel="noopener" aria-label="${esc(t("map"))}" href="https://maps.google.com/?q=${encodeURIComponent(s.address)}">${ICS.map}</a>`);
+    if (s.website) soc.push(`<a class="soc" target="_blank" rel="noopener" aria-label="${esc(t("web"))}" href="${esc(s.website)}">${ICS.web}</a>`);
+    const lg = logoSrc(s);
+    root.innerHTML = `<div class="shop-cover">${cover ? `<img src="${esc(cover)}" alt="">` : coverPattern(s)}
+        <div class="cover-bar">${demo ? `<span class="chip demo">${esc(t("demo"))}</span>` : "<span></span>"}<button class="chip glass" data-lang>${esc(t("lang"))}</button></div></div>
+      <div class="shop-id"><span class="shop-logo" style="background:${esc(s.color)}">${lg ? `<img src="${esc(lg)}" alt="">` : ICO.svg(s.theme, 34, inkOn(s.color), 2)}</span>
+        <div class="grow"><h1><bdi>${esc(shopName(s))}</bdi></h1>${tag ? `<p>${esc(tag)}</p>` : ""}</div></div>
+      <div class="lrows rise">${rows.join("")}</div>
+      ${soc.length ? `<div class="socs">${soc.join("")}</div>` : ""}
+      ${c ? `<p class="muted small" style="text-align:center;margin:18px 0 0">${esc(x("keep"))}</p>` : ""}
+      <p class="foot" style="border:0;margin-top:22px"><span class="brandmini" style="justify-content:center;font-size:13px;color:#5A6270">${MARK.replace("<i>", '<i style="width:22px;height:22px;border-radius:6px">').replace('width="20" height="20"', 'width="14" height="14"')}${esc(t("powered"))}</span></p>
+      <div class="sheet-bg${sheet ? " on" : ""}" data-close></div><div class="sheet${sheet ? " on" : ""}" id="sheet">${sheet ? sheetHtml() : ""}</div>`;
+    afterSheet();
+  }
+  function sheetHtml() {
+    const s = S(), c = card(), n = s.stamps_needed, head = (title, close = true) => `<div class="sh-grab"></div><div class="sh-head"><b><bdi>${esc(title || "")}</bdi></b>${close ? `<button class="chip" data-close>${esc(x("done"))}</button>` : ""}</div>`;
+    if (sheet === "join") {
+      const gift = giftOf(s);
+      return head("") + `<form id="join" novalidate class="sh-body" style="text-align:center">
+        <span class="big-ic">${sv(PX.heartF, 30, "#D6336C")}</span><h2 class="h2" style="font-size:24px;margin-top:10px">${esc(x("earnT"))}</h2>
+        <p class="muted" style="margin:0 0 16px">${esc(x("earnS", { n, r: rewardOf(s) }))}</p>
+        <input class="in soft" name="name" autocomplete="given-name" maxlength="30" placeholder="${esc(t("name"))}">
+        <input class="in soft" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="${esc(L === "he" ? t("phone") : t("phone") + " · 05X XXX XXXX")}" style="margin-top:10px${L === "he" ? ";text-align:right" : ""}">
+        <p class="muted small" style="text-align:start;margin:14px 2px 6px">${esc(x("bdayL"))}${gift ? ` : ${esc(gift)}` : ""} <span class="muted">${esc(t("opt"))}</span></p>
+        <div class="row" style="gap:10px"><select class="in soft grow" name="bm"><option value="">${esc(x("month"))}</option>${x("months").map((m, i) => `<option value="${i + 1}">${esc(m)}</option>`).join("")}</select>
+          <select class="in soft" name="bd" style="width:110px"><option value="">${esc(x("day"))}</option>${Array.from({ length: 31 }, (_, i) => `<option>${i + 1}</option>`).join("")}</select></div>
+        <p class="muted small" style="text-align:start;margin:14px 2px">${esc(x("privacy", { shop: "\u2068" + shopName(s) + "\u2069" }))}</p>
+        <div class="err hidden" id="err"></div>
+        <button class="btn dark big" type="submit">${esc(x("get"))}</button></form>`;
+    }
+    if (sheet === "build") {
+      const showA = isApple() || !st.google, showG = !isApple();
+      return head(building ? x("building") : x("ready"), !building) + `<div class="sh-body"><div class="build${building ? " go" : " done"}">${cardHtml(s, c, { qr: true, cover, popIndex: popIdx })}</div>
+        ${building ? "" : `<div class="rise">${showA ? `<button class="wbtn" data-apple${st.apple ? "" : " disabled"}>${AW}${esc(t("addA"))}</button>` : ""}
         ${showG ? `<button class="wbtn" data-google${st.google ? "" : " disabled"}>${GW}${esc(t("addG"))}</button>` : ""}
-        ${(showA && !st.apple) || (showG && !st.google) ? `<p class="muted small" style="text-align:center;margin:10px 0 0">${esc(t("soon"))}</p>` : ""}</div>` : ""}
-      ${acts.length ? `<div class="box"><div class="h2" style="margin-bottom:14px"><bdi>${esc(shopName(s))}</bdi></div><div class="acts">${acts.join("")}</div></div>` : ""}
-      ${s.referral_stamps > 0 ? `<div class="box line-act"><span class="sq" style="background:var(--p-violet)">${sv(P.users)}</span><div class="grow"><b>${esc(t("refT"))}</b><span class="muted small">${esc(t("refS", { n: s.referral_stamps }))}</span></div>
-        <button class="btn sm" data-share>${sv(P.share, 16)}${esc(t("wa"))}</button></div>` : ""}
-      ${s.review_url ? `<div class="box line-act"><span class="sq" style="background:var(--p-yellow)">${sv(P.star)}</span><div class="grow"><b>${esc(t("revT"))}</b><span class="muted small">${esc(t("revS"))}</span></div>
-        <a class="btn sm" target="_blank" rel="noopener" href="${esc(s.review_url)}">${esc(t("revB"))}</a></div>` : ""}
-      ${gift && c.birthday ? `<div class="box line-act"><span class="sq" style="background:var(--p-pink)">${sv(P.cake)}</span><div class="grow small">${esc(t("bdayOn", { gift }))} · ${ltr(c.birthday)}</div></div>` : ""}
-      <p class="muted small" style="text-align:center;overflow-wrap:anywhere;margin-top:22px">${esc(t("keep"))}<br>${ltr(url)}</p>
-      <p class="foot">${esc(t("powered"))}</p>`;
-    qr(document.getElementById("fcQr"), c.token, 132);
-    if (c.rewards_ready > 0) confetti();
+        ${(showA && !st.apple) || (showG && !st.google) ? `<p class="muted small" style="text-align:center;margin:10px 0 0">${esc(t("soon"))}</p>` : ""}
+        <button class="btn big" style="margin-top:10px" data-close>${esc(x("done"))}</button></div>`}</div>`;
+    }
+    if (sheet === "qr") {
+      const showA = isApple() || !st.google, showG = !isApple();
+      return head(shopName(s)) + `<div class="sh-body">${cardHtml(s, c, { qr: true, cover })}
+        <p class="muted small" style="text-align:center;margin:12px 0 4px">${esc(t("show"))}</p>
+        ${showA ? `<button class="wbtn" data-apple${st.apple ? "" : " disabled"}>${AW}${esc(t("addA"))}</button>` : ""}
+        ${showG ? `<button class="wbtn" data-google${st.google ? "" : " disabled"}>${GW}${esc(t("addG"))}</button>` : ""}</div>`;
+    }
+    if (sheet === "menu") {
+      const m = menu || [], cats = m.filter(k => k.items && k.items.length);
+      return head(x("menuT")) + `<div class="sh-body">${cats.length ? `<input class="in soft" id="msearch" placeholder="${esc(x("search"))}">
+        <div class="mchips">${cats.map((k, i) => `<button data-mcat="${i}">${esc(k.cat || "")}</button>`).join("")}</div>
+        <div id="mlist">${cats.map((k, i) => `<section class="mcat" id="mc${i}"><h3>${esc(k.cat || "")}</h3>${k.items.map(it => `<div class="mitem" data-q="${esc(((it.n || "") + " " + (it.d || "")).toLowerCase())}">
+          <div class="grow"><b>${esc(it.n || "")}</b>${it.d ? `<small>${esc(it.d)}</small>` : ""}</div>${it.p ? `<span class="mp">${ltr(String(it.p).replace(/\s*₪?\s*$/, "") + " ₪")}</span>` : ""}</div>`).join("")}</section>`).join("")}</div>`
+        : `<p class="muted">${esc(menu ? x("noMenu") : t("wait"))}</p>`}</div>`;
+    }
+    if (sheet === "wifi") return head(x("wifiT")) + `<div class="sh-body" style="text-align:center"><span class="big-ic" style="background:var(--p-green)">${sv(PX.wifi, 30, "#1E7A46")}</span>
+      <div class="box" style="text-align:start;margin-top:16px"><small class="muted">${esc(x("net"))}</small><div style="font-weight:700;font-size:18px"><bdi>${esc(s.wifi_ssid)}</bdi></div>
+      ${s.wifi_pass ? `<hr class="sep"><small class="muted">${esc(x("pass"))}</small><div style="font-weight:700;font-size:18px;overflow-wrap:anywhere" dir="ltr">${esc(s.wifi_pass)}</div>` : ""}</div>
+      ${s.wifi_pass ? `<button class="btn dark big" data-copywifi>${esc(x("copyPass"))}</button>` : ""}<p class="muted small" style="margin-top:12px">${esc(x("wifiHow", { s: s.wifi_ssid }))}</p></div>`;
+    if (sheet === "ideas") return head("") + `<form id="ideas" class="sh-body" novalidate><h2 class="h2" style="font-size:24px">${esc(x("ideasT"))}</h2><p class="muted" style="margin:0 0 14px">${esc(x("ideasS"))}</p>
+      <textarea class="in soft" name="body" maxlength="1000" rows="5" placeholder="${esc(x("ideasPh"))}"></textarea>
+      <label class="photo-pick">${sv(P.cam, 20)}<span>${esc(fbPhoto ? "✓ " + x("photo") : x("photo"))}</span><input type="file" accept="image/*" id="fbIn" hidden></label>
+      ${fbPhoto ? `<img src="${fbPhoto}" alt="" style="width:84px;height:84px;object-fit:cover;border-radius:12px;display:block;margin:4px 0 10px">` : ""}
+      <div class="err hidden" id="err"></div><div class="ok hidden" id="okm"></div>
+      <button class="btn dark big" type="submit">${esc(x("send"))}</button></form>`;
+    if (sheet === "sudoku") {
+      if (!sdk) sdk = sudokuNew();
+      const won = sdk.cur.every((v, i) => v === sdk.sol[i]);
+      const bad = i => { const v = sdk.cur[i]; if (!v || sdk.given[i]) return false; const r = Math.floor(i / 9), cc = i % 9;
+        for (let k = 0; k < 81; k++) { if (k !== i && sdk.cur[k] === v) { const r2 = Math.floor(k / 9), c2 = k % 9; if (r2 === r || c2 === cc || (Math.floor(r2 / 3) === Math.floor(r / 3) && Math.floor(c2 / 3) === Math.floor(cc / 3))) return true; } } return false; };
+      return head(x("sudokuT")) + `<div class="sh-body"><p class="muted small" style="margin:0 0 12px">${esc(x("sudokuS"))}</p>
+        <div class="sdk" dir="ltr">${sdk.cur.map((v, i) => `<button class="${sdk.given[i] ? "g" : ""}${i === sdk.sel ? " sel" : ""}${bad(i) ? " bad" : ""}${Math.floor(i / 9) % 3 === 2 && i < 72 ? " bb" : ""}${i % 9 % 3 === 2 && i % 9 < 8 ? " br" : ""}" data-cell="${i}">${v || ""}</button>`).join("")}</div>
+        ${won ? `<div class="ok" style="text-align:center">${esc(x("win"))}</div>` : `<div class="pad" dir="ltr">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<button data-num="${k}">${k}</button>`).join("")}<button data-num="0">${esc(x("erase"))}</button></div>`}
+        <button class="btn big" style="margin-top:12px" data-newgame>${esc(x("newGame"))}</button></div>`;
+    }
+    return "";
+  }
+  function afterSheet() {
+    if ((sheet === "qr" || sheet === "build") && card()) qr(document.getElementById("fcQr"), card().token, 150);
+  }
+  function redrawSheet() { const el = document.getElementById("sheet"); if (!el) return draw(); el.innerHTML = sheetHtml(); afterSheet(); }
+  function open(k) {
+    sheet = k; draw();
+    const el = document.getElementById("sheet"), bg = root.querySelector(".sheet-bg");
+    el.classList.remove("on"); bg.classList.remove("on"); el.scrollTop = 0;
+    requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.add("on"); bg.classList.add("on"); }));
+    if (k === "menu" && !menu) rpc("fid_menu", { p_code: S().code }).then(m => { menu = m || []; if (sheet === "menu") redrawSheet(); }).catch(() => { menu = []; if (sheet === "menu") redrawSheet(); });
+  }
+  function close() {
+    const el = document.getElementById("sheet"), bg = root.querySelector(".sheet-bg");
+    if (el) { el.classList.remove("on"); bg.classList.remove("on"); }
+    sheet = null; setTimeout(() => { if (!sheet) draw(); }, 260);
+  }
+  function shrink(file, max, q) {
+    return new Promise((res, rej) => { const img = new Image(), fr = new FileReader();
+      fr.onload = () => { img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), cv = document.createElement("canvas");
+        cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); res(cv.toDataURL("image/jpeg", q)); };
+        img.onerror = rej; img.src = fr.result; }; fr.onerror = rej; fr.readAsDataURL(file); });
   }
   root.addEventListener("click", async e => {
-    const b = e.target.closest("button, a");
+    const b = e.target.closest("button, a, [data-close]");
     if (!b) return;
+    if (b.dataset.close != null) return close();
     if (b.dataset.lang != null) { setLang(L === "he" ? "fr" : "he"); return draw(); }
-    if (b.dataset.google != null) { b.disabled = true; try { location.href = (await wallet({ action: "google", token: data.card.token })).url; } catch (x) { alert(t("errGen")); } b.disabled = false; }
-    if (b.dataset.apple != null) location.href = C.fn + "?apple=" + encodeURIComponent(data.card.token);
+    if (b.dataset.sh) return open(b.dataset.sh);
+    if (b.dataset.google != null) { b.disabled = true; try { location.href = (await wallet({ action: "google", token: card().token })).url; } catch (y) { alert(t("errGen")); } b.disabled = false; return; }
+    if (b.dataset.apple != null) { location.href = C.fn + "?apple=" + encodeURIComponent(card().token); return; }
     if (b.dataset.share != null) {
-      const s = data.shop, url = SITE + "carte.html?s=" + s.code + "&ref=" + data.card.token, msg = t("refMsg", { shop: shopName(s), url });
-      if (navigator.share) navigator.share({ text: msg }).catch(() => {}); else window.open(wa("", msg), "_blank");
+      const s = S(), url = SITE + "carte.html?s=" + s.code + "&ref=" + card().token, msg = t("refMsg", { shop: shopName(s), url });
+      if (navigator.share) navigator.share({ text: msg }).catch(() => {}); else window.open(wa("", msg), "_blank"); return;
     }
+    if (b.dataset.copywifi != null) { try { await navigator.clipboard.writeText(S().wifi_pass); b.textContent = x("copied"); } catch (y) { prompt("", S().wifi_pass); } return; }
+    if (b.dataset.mcat != null) { const el = document.getElementById("mc" + b.dataset.mcat); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if (b.dataset.cell != null) { const i = +b.dataset.cell; if (!sdk.given[i]) { sdk.sel = i; redrawSheet(); } return; }
+    if (b.dataset.num != null && sdk && sdk.sel >= 0) { sdk.cur[sdk.sel] = +b.dataset.num; redrawSheet(); if (sdk.cur.every((v, i) => v === sdk.sol[i])) confetti(); return; }
+    if (b.dataset.newgame != null) { sdk = sudokuNew(); redrawSheet(); return; }
+  });
+  root.addEventListener("input", e => {
+    if (e.target.id !== "msearch") return;
+    const v = e.target.value.trim().toLowerCase();
+    root.querySelectorAll(".mitem").forEach(it => { it.style.display = !v || it.dataset.q.includes(v) ? "" : "none"; });
+    root.querySelectorAll(".mcat").forEach(sc => { sc.style.display = [...sc.querySelectorAll(".mitem")].some(it => it.style.display !== "none") ? "" : "none"; });
+  });
+  root.addEventListener("change", async e => {
+    if (e.target.id !== "fbIn" || !e.target.files[0]) return;
+    const body = (root.querySelector("#ideas textarea") || {}).value || "";
+    try { fbPhoto = await shrink(e.target.files[0], 1100, 0.72); if (fbPhoto.length > 290000) fbPhoto = await shrink(e.target.files[0], 800, 0.6); } catch (y) { fbPhoto = null; }
+    redrawSheet(); const ta = root.querySelector("#ideas textarea"); if (ta) ta.value = body;
   });
   root.addEventListener("submit", async e => {
     e.preventDefault();
-    const f = e.target, err = document.getElementById("err"), btn = f.querySelector("button"), bad = m => { err.textContent = m; err.classList.remove("hidden"); };
+    const f = e.target, err = document.getElementById("err"), btn = f.querySelector("button[type=submit]"), bad = m => { err.textContent = m; err.classList.remove("hidden"); };
+    if (f.id === "ideas") {
+      const body = f.body.value.trim(); if (body.length < 3) return bad(t("short"));
+      btn.disabled = true;
+      try { await rpc("fid_feedback_send", { p_code: S().code, p_body: body, p_photo: fbPhoto, p_card: card() ? card().token : null, p_lang: L });
+        fbPhoto = null; f.body.value = ""; const ok = document.getElementById("okm"); ok.textContent = x("thanks"); ok.classList.remove("hidden"); err.classList.add("hidden"); setTimeout(() => { if (sheet === "ideas") close(); }, 1600); }
+      catch (y) { bad(/too_many/.test(y.message) ? x("tooMany") : t("errGen")); btn.disabled = false; }
+      return;
+    }
+    if (f.id !== "join") return;
     if (!f.name.value.trim()) return bad(t("errName"));
     const ph = f.phone.value.replace(/\D/g, "").replace(/^972/, "0");
     if (!/^0(5\d{8}|7\d{8}|[2-489]\d{7})$/.test(ph)) return bad(t("errPhone"));
+    const bm = +f.bm.value, bd = +f.bd.value, bday = bm && bd ? `2000-${String(bm).padStart(2, "0")}-${String(Math.min(bd, new Date(2000, bm, 0).getDate())).padStart(2, "0")}` : null;
     btn.disabled = true; btn.textContent = t("wait");
     try {
-      data = await rpc("fid_join", { p_code: code, p_phone: ph, p_name: f.name.value.trim(), p_birthday: (f.bday && f.bday.value) || null,
-        p_ref: /^[0-9a-f-]{36}$/i.test(ref || "") ? ref : null, p_lang: L });
-      welcome = !data.again && data.shop.welcome_stamps > 0; popIdx = data.card.stamps - 1;
-      try { localStorage.setItem(KEY, data.card.token); } catch (x) { /* bloqué */ }
+      data = await rpc("fid_join", { p_code: S().code, p_phone: ph, p_name: f.name.value.trim(), p_birthday: bday, p_ref: /^[0-9a-f-]{36}$/i.test(ref || "") ? ref : null, p_lang: L });
+      popIdx = data.card.stamps - 1;
+      try { localStorage.setItem(KEY(data.shop.code), data.card.token); } catch (y) { /* bloqué */ }
       history.replaceState(null, "", "carte.html?c=" + data.card.token);
-      draw(); scrollTo({ top: 0, behavior: "smooth" });
-    } catch (x) {
-      const m = String(x.message);
+      building = true; draw(); open("build");
+      setTimeout(() => { building = false; if (sheet === "build") { redrawSheet(); if (data.card.stamps > 0) confetti(); } }, 3400);
+    } catch (y) {
+      const m = String(y.message);
       bad(/phone_taken/.test(m) ? t("errTaken") : /bad_phone/.test(m) ? t("errPhone") : t("errGen"));
-      btn.disabled = false; btn.textContent = t("create");
+      btn.disabled = false; btn.textContent = x("get");
     }
   });
   try {
     if (token) data = await rpc("fid_card", { p_token: token });
     if (data && data.card && !q.get("lang") && data.card.lang && !localStorage.getItem("fc.lang")) setLang(data.card.lang);
-    if (!data && code) shop = await rpc("fid_public", { p_code: code });
-  } catch (x) { /* page d'erreur */ }
+    if (!data && code0) shop = await rpc("fid_public", { p_code: code0 });
+  } catch (y) { /* page d'erreur */ }
   draw();
+  const s = S();
+  if (s && s.cover) rpc("fid_cover", { p_code: s.code }).then(cv => { if (cv) { cover = cv; draw(); } }).catch(() => {});
+  if (card() && card().rewards_ready > 0) confetti();
 }
 
 const THEMES = ["cafe", "pizza", "burger", "sushi", "bakery", "beauty", "barber", "flower", "shop", "sport", "pet", "heart"];
@@ -330,6 +503,8 @@ async function pagePro() {
     catch (e) { try { localStorage.removeItem("fc.pro"); } catch (x) { /* bloqué */ } k = null; return signup(); }
     if (!S.d.shop.configured && !S.draft) S.tab = "card";
     S.w = await walletStatus();
+    try { S.x = await rpc("fid_pro_extra", { p_token: k }); } catch (e) { S.x = { menu: [], unseen: 0 }; }
+    if (S.d.shop.cover && !S.cover) rpc("fid_cover", { p_code: S.d.shop.code }).then(c => { S.cover = c; if (S.tab === "card") preview(); }).catch(() => {});
     draw();
   }
   const fmtD = d => new Date(d).toLocaleDateString(L === "he" ? "he-IL" : "fr-FR");
@@ -344,7 +519,7 @@ async function pagePro() {
   function draw() {
     if (root.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
     const s = S.d.shop, st = S.d.stats || {};
-    const tabs = [["stamp", t("tabStamp"), P.stamp], ["clients", t("tabClients"), P.users], ["card", t("tabCard"), P.card], ["share", t("tabShare"), P.qr]];
+    const tabs = [["stamp", t("tabStamp"), P.stamp], ["clients", t("tabClients"), P.users], ["card", t("tabCard"), P.card], ["share", t("tabShare"), P.qr], ["ideas", (L === "he" ? "הצעות" : "Idées") + (S.x && S.x.unseen ? ` (${S.x.unseen})` : ""), P.send]];
     let body = "";
     if (S.tab === "stamp") body = `
       <div class="box"><div class="h2">${esc(t("tabStamp"))}</div>
@@ -373,6 +548,11 @@ async function pagePro() {
         ${(S.d.members || []).length ? `<button class="btn sm" data-csv>${sv(P.dl, 16)}${esc(t("csv"))}</button>` : ""}</div>${(S.d.members || []).map(c => memRow(c, false)).join("")}</div>`;
     }
     if (S.tab === "card") body = cardForm();
+    if (S.tab === "ideas") body = `<div class="box"><div class="h2">${L === "he" ? "תיבת ההצעות" : "Boîte à idées"}</div>
+      <p class="muted small">${L === "he" ? "הודעות אנונימיות מהלקוחות (מהדף של הכרטיס). אתם לא יודעים מי כתב: ככה הם כותבים בכנות." : "Les messages anonymes de vos clients (depuis la page de la carte). Vous ne savez pas qui écrit : c'est ce qui les rend francs."}</p>
+      ${S.fb == null ? `<p class="muted">${esc(t("wait"))}</p>` : S.fb.length ? S.fb.map(f => `<div class="mem" style="display:block"><small class="muted">${esc(fmtD(f.at))}</small>
+        <div style="white-space:pre-wrap;margin-top:4px">${esc(f.body)}</div>${f.photo ? `<div id="fbp${f.id}"><button class="btn sm" style="margin-top:8px" data-fbphoto="${f.id}">${sv(P.cam, 16)}${L === "he" ? "לראות את התמונה" : "Voir la photo"}</button></div>` : ""}</div>`).join("")
+        : `<p class="muted">${L === "he" ? "עוד אין הודעות." : "Pas encore de message."}</p>`}</div>`;
     if (S.tab === "share") body = `
       <div class="box"><div class="h2">${esc(t("shareT"))}</div><p class="muted small">${esc(t("shareS"))}</p>
         <div class="poster" style="--c:${esc(s.color)}"><b><bdi>${esc(s.name)}</bdi></b>${s.name_he && s.name_he !== s.name ? `<b dir="rtl">${esc(s.name_he)}</b>` : ""}
@@ -388,9 +568,17 @@ async function pagePro() {
     root.innerHTML = top() + `<div class="tabs">${tabs.map(([id, n, ic]) => `<button data-tab="${id}" class="${S.tab === id ? "on" : ""}">${sv(ic, 17, S.tab === id ? "#fff" : "#111418")}${esc(n)}</button>`).join("")}</div>` + body;
     if (S.tab === "share") qr(document.getElementById("pq"), SITE + "carte.html?s=" + s.code, 190);
     if (S.tab === "card") preview();
+    if (S.tab === "ideas" && S.fb == null) rpc("fid_pro_feedback", { p_token: k }).then(r => { S.fb = r || []; if (S.x) S.x.unseen = 0; draw(); }).catch(() => { S.fb = []; draw(); });
   }
   function cardForm() {
-    const s = S.draft || (S.draft = Object.assign({}, S.d.shop));
+    const s = S.draft || (S.draft = Object.assign({}, S.d.shop, { menu: JSON.parse(JSON.stringify((S.x && S.x.menu) || [])) }));
+    const he = L === "he", chk = (k2, label) => `<label class="row" style="gap:10px;margin:10px 0;cursor:pointer"><input type="checkbox" data-kb="${k2}"${s[k2] !== false ? " checked" : ""} style="width:20px;height:20px;accent-color:#0F1F3D"><span>${esc(label)}</span></label>`;
+    const menuEd = (s.menu || []).map((c, ci) => `<div class="box soft" style="padding:12px;margin:10px 0"><div class="row"><input class="in grow" data-mc="${ci}" value="${esc(c.cat || "")}" placeholder="${he ? "קטגוריה (למשל: שתייה חמה)" : "Catégorie (ex. : Boissons chaudes)"}">
+        <button type="button" class="btn sm" data-mdelc="${ci}" aria-label="x">×</button></div>
+      ${(c.items || []).map((it, ii) => `<div class="row" style="gap:6px;margin-top:8px"><input class="in grow" data-mi="${ci}.${ii}.n" value="${esc(it.n || "")}" placeholder="${he ? "שם" : "Nom"}">
+        <input class="in" style="width:78px" data-mi="${ci}.${ii}.p" value="${esc(it.p || "")}" placeholder="₪" inputmode="decimal" dir="ltr"><button type="button" class="btn sm" data-mdel="${ci}.${ii}" aria-label="x">×</button></div>
+        <input class="in" style="margin-top:6px;font-size:14px;padding:9px 12px" data-mi="${ci}.${ii}.d" value="${esc(it.d || "")}" placeholder="${he ? "תיאור (לא חובה)" : "Détail (facultatif)"}">`).join("")}
+      <button type="button" class="btn sm" style="margin-top:10px" data-madd="${ci}">+ ${he ? "מנה" : "Un plat"}</button></div>`).join("");
     const f = (k2, label, ph, dir, type) => `<label class="f"><span>${esc(t(label))}</span><input class="in" data-k="${k2}" value="${esc(s[k2] == null ? "" : s[k2])}"${ph ? ` placeholder="${esc(t(ph))}"` : ""}${dir ? ` dir="${dir}"` : ""}${type ? ` type="${type}"` : ""}></label>`;
     return `<div class="grid2"><div>
       <div class="box"><div class="h2">${esc(t("look"))}</div>
@@ -399,6 +587,11 @@ async function pagePro() {
         ${f("name", "shopName")}${f("name_he", "nameHe", "", "rtl")}
         <label class="f"><span>${esc(t("color"))}</span><div class="colors">${COLORS.map(c => `<button type="button" data-col="${c}" class="${c === s.color ? "on" : ""}" style="background:${c}"></button>`).join("")}</div></label>
         <label class="f"><span>${esc(t("theme"))}</span><div class="themes">${THEMES.map(x => `<button type="button" data-th2="${x}" class="${x === s.theme ? "on" : ""}">${ICO.svg(x, 24, "#111418", 1.8)}</button>`).join("")}</div></label></div>
+      <div class="box"><div class="h2">${he ? "דף העסק" : "Votre page"}</div><p class="muted small">${he ? "מה שהלקוח רואה כשהוא סורק: תמונה גדולה, הלוגו, משפט קצר." : "Ce que le client voit en scannant : une grande photo, votre logo, une petite phrase."}</p>
+        <label class="f"><span>${he ? "תמונת שער (החזית, האולם…)" : "Photo de couverture (votre devanture, la salle…)"}</span>
+          ${s._cover || S.cover ? `<img src="${esc(s._cover || S.cover)}" alt="" style="width:100%;height:120px;object-fit:cover;border-radius:12px;display:block;margin-bottom:8px">` : ""}
+          <label class="btn sm">${sv(P.cam, 16)}${he ? "לבחור תמונה" : "Choisir une photo"}<input type="file" accept="image/*" id="coverIn" hidden></label></label>
+        ${f("tagline", "tagline", "taglinePh", "ltr")}${f("tagline_he", "taglineHe", "taglinePh", "rtl")}</div>
       <div class="box"><div class="h2">${esc(t("rules"))}</div>
         <label class="f"><span>${esc(t("need"))} : <b id="needV">${s.stamps_needed}</b></span><input type="range" min="3" max="20" data-k="stamps_needed" value="${s.stamps_needed}" style="width:100%"></label>
         ${f("reward", "reward", "rewardPh", "ltr")}${f("reward_he", "rewardHe", "rewardPh", "rtl")}
@@ -409,13 +602,18 @@ async function pagePro() {
       <div class="box"><div class="h2">${esc(t("geo"))}</div><p class="muted small">${esc(t("geoS"))}</p>
         <button type="button" class="btn" data-geo style="white-space:normal">${sv(P.pin, 18)}${esc(t("geoB"))}</button>${s.lat != null ? `<div class="ok">${esc(t("geoOk"))} ${ltr(Number(s.lat).toFixed(4) + ", " + Number(s.lon).toFixed(4))}</div>` : ""}
         ${f("near_msg", "nearMsg", "nearPh", "ltr")}${f("near_msg_he", "nearMsgHe", "nearPh", "rtl")}</div>
+      <div class="box"><div class="h2">${he ? "תפריט" : "Menu"}</div><p class="muted small">${he ? "הלקוח רואה אותו בכפתור «לראות את התפריט»." : "Le client le voit avec le bouton « Voir le menu »."}</p>
+        ${menuEd}<button type="button" class="btn sm" data-maddc>+ ${he ? "קטגוריה" : "Une catégorie"}</button></div>
+      <div class="box"><div class="h2">Wi-Fi</div>${f("wifi_ssid", "wifiSsid", "", "ltr")}${f("wifi_pass", "wifiPass", "", "ltr")}</div>
       <div class="box"><div class="h2">${esc(t("links"))}</div>
-        ${f("review_url", "review", "", "ltr", "url")}${f("phone", "tel", "", "ltr", "tel")}${f("whatsapp", "whatsapp", "", "ltr", "tel")}${f("instagram", "insta2", "", "ltr")}${f("website", "site", "", "ltr", "url")}${f("address", "addr")}</div>
+        ${f("review_url", "review", "", "ltr", "url")}${f("phone", "tel", "", "ltr", "tel")}${f("whatsapp", "whatsapp", "", "ltr", "tel")}${f("instagram", "insta2", "", "ltr")}
+        ${f("tiktok", "tiktok2", "", "ltr")}${f("facebook", "fb2", "", "ltr")}${f("youtube", "yt2", "", "ltr")}${f("website", "site", "", "ltr", "url")}${f("address", "addr")}</div>
+      <div class="box"><div class="h2">${he ? "אפשרויות בדף" : "Options de la page"}</div>${chk("feedback_on", he ? "תיבת הצעות אנונימית" : "Boîte à idées anonyme")}${chk("game_on", he ? "סודוקו להעביר את הזמן" : "Sudoku pour patienter")}</div>
       <div class="err hidden" id="err"></div>
       <button class="btn orange big" data-save>${esc(t("save"))}</button>
     </div><div style="position:sticky;top:12px"><div class="box soft"><div class="h2">${esc(t("preview"))}</div><div id="pv"></div></div></div></div>`;
   }
-  function preview() { const pv = document.getElementById("pv"); if (pv) pv.innerHTML = cardHtml(Object.assign({}, S.draft, { logo: !!(S.draft._logo || S.draft.logo) }), null); if (pv && S.draft._logo) { const im = pv.querySelector(".fc-logo"); if (im) im.innerHTML = `<img src="${S.draft._logo}" alt="">`; } }
+  function preview() { const pv = document.getElementById("pv"); if (pv) pv.innerHTML = cardHtml(Object.assign({}, S.draft, { logo: !!(S.draft._logo || S.draft.logo) }), null, { cover: S.draft._cover || S.cover }); if (pv && S.draft._logo) { const im = pv.querySelector(".fc-logo"); if (im) im.innerHTML = `<img src="${S.draft._logo}" alt="">`; } }
   async function find(qq) { S.note = ""; try { S.found = await rpc("fid_pro_find", { p_token: k, p_q: qq }); } catch (e) { S.found = []; } draw(); }
   let stream = null;
   const stop = () => { if (stream) stream.getTracks().forEach(x => x.stop()); stream = null; const v = document.getElementById("vid"); if (v) v.classList.add("hidden"); };
@@ -436,6 +634,12 @@ async function pagePro() {
         const x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, n, n); x.drawImage(img, (img.width - sd) / 2, (img.height - sd) / 2, sd, sd, 0, 0, n, n); res(cv.toDataURL("image/png")); };
         img.onerror = rej; img.src = fr.result; }; fr.onerror = rej; fr.readAsDataURL(file); });
   }
+  function shrinkCover(file, max, qq) {
+    return new Promise((res, rej) => { const img = new Image(), fr = new FileReader();
+      fr.onload = () => { img.onload = () => { const kk = Math.min(1, max / img.width), cv = document.createElement("canvas"), w = Math.round(img.width * kk), h = Math.round(Math.min(img.height * kk, w * 0.75));
+        cv.width = w; cv.height = h; const sy = (img.height - h / kk) / 2; cv.getContext("2d").drawImage(img, 0, Math.max(0, sy), img.width, h / kk, 0, 0, w, h); res(cv.toDataURL("image/jpeg", qq)); };
+        img.onerror = rej; img.src = fr.result; }; fr.onerror = rej; fr.readAsDataURL(file); });
+  }
   function printPoster() {
     const s = S.d.shop, img = document.querySelector("#pq img"), cv = document.querySelector("#pq canvas"), src = (img && img.src) || (cv && cv.toDataURL()) || "";
     const w = window.open("", "_blank"); if (!w) return;
@@ -452,9 +656,17 @@ async function pagePro() {
   }
   root.addEventListener("input", e => {
     const el = e.target;
+    if (el.dataset.mc != null && S.draft) { S.draft.menu[+el.dataset.mc].cat = el.value; return; }
+    if (el.dataset.mi && S.draft) { const [ci, ii, fk] = el.dataset.mi.split("."); S.draft.menu[+ci].items[+ii][fk] = el.value; return; }
+    if (el.dataset.kb && S.draft) { S.draft[el.dataset.kb] = el.checked; return; }
     if (el.dataset.k && S.draft) { S.draft[el.dataset.k] = el.type === "range" ? Number(el.value) : el.value; if (el.type === "range") document.getElementById("needV").textContent = el.value; preview(); }
   });
   root.addEventListener("change", async e => {
+    if (e.target.dataset.kb && S.draft) { S.draft[e.target.dataset.kb] = e.target.checked; return; }
+    if (e.target.id === "coverIn" && e.target.files[0]) {
+      try { let c = await shrinkCover(e.target.files[0], 1200, 0.74); if (c.length > 310000) c = await shrinkCover(e.target.files[0], 900, 0.62); if (c.length > 310000) { alert(t("coverBig")); c = null; } S.draft._cover = c; } catch (x) { alert(t("errGen")); }
+      document.activeElement.blur(); return draw();
+    }
     if (e.target.id !== "logoIn" || !e.target.files[0]) return;
     try { S.draft._logo = await shrinkLogo(e.target.files[0]); if (S.draft._logo.length > 190000) { S.draft._logo = null; alert(t("logoBig")); } } catch (x) { alert(t("errGen")); }
     document.activeElement.blur(); draw();
@@ -483,6 +695,12 @@ async function pagePro() {
     if (b.dataset.tab) { stop(); S.tab = b.dataset.tab; S.note = ""; return draw(); }
     if (b.dataset.th2 && S.draft) { S.draft.theme = b.dataset.th2; root.querySelectorAll("[data-th2]").forEach(x => x.classList.toggle("on", x === b)); return preview(); }
     if (b.dataset.col && S.draft) { S.draft.color = b.dataset.col; root.querySelectorAll("[data-col]").forEach(x => x.classList.toggle("on", x === b)); return preview(); }
+    if (b.dataset.maddc != null && S.draft) { (S.draft.menu = S.draft.menu || []).push({ cat: "", items: [{ n: "", p: "", d: "" }] }); document.activeElement.blur(); return draw(); }
+    if (b.dataset.madd != null && S.draft) { S.draft.menu[+b.dataset.madd].items.push({ n: "", p: "", d: "" }); document.activeElement.blur(); return draw(); }
+    if (b.dataset.mdel && S.draft) { const [ci, ii] = b.dataset.mdel.split(".").map(Number); S.draft.menu[ci].items.splice(ii, 1); document.activeElement.blur(); return draw(); }
+    if (b.dataset.mdelc != null && S.draft) { S.draft.menu.splice(+b.dataset.mdelc, 1); document.activeElement.blur(); return draw(); }
+    if (b.dataset.fbphoto) { const id = b.dataset.fbphoto, box = document.getElementById("fbp" + id); b.disabled = true;
+      try { const ph = await rpc("fid_pro_feedback_photo", { p_token: k, p_id: Number(id) }); if (ph && box) box.innerHTML = `<img src="${esc(ph)}" alt="" style="width:100%;max-width:360px;border-radius:12px;margin-top:8px">`; } catch (x) { b.disabled = false; } return; }
     if (b.dataset.tpl) { const m = document.getElementById("msg"); if (m) { m.value = b.dataset.tpl; m.focus(); } return; }
     if (b.dataset.csv != null) {
       const rows = [["Prénom", "Téléphone", "Tampons", "Cadeaux", "Dernier passage", "Anniversaire"]].concat((S.d.members || []).map(c => [c.name, c.phone, c.stamps, c.rewards_ready, c.last_visit_at ? fmtD(c.last_visit_at) : "", c.birthday || ""]));
@@ -514,7 +732,11 @@ async function pagePro() {
       if (d._logo) p.logo = d._logo;
       p.active = true;
       b.disabled = true;
-      try { await rpc("fid_pro_save", { p_token: k, p }); S.draft = null; b.textContent = t("saved"); await load(); }
+      const menuClean = (d.menu || []).map(c => ({ cat: String(c.cat || "").trim().slice(0, 40), items: (c.items || []).map(it => ({ n: String(it.n || "").trim().slice(0, 60), p: String(it.p || "").trim().slice(0, 12), d: String(it.d || "").trim().slice(0, 120) })).filter(it => it.n) })).filter(c => c.items.length);
+      const p2 = { menu: menuClean, feedback_on: d.feedback_on !== false, game_on: d.game_on !== false };
+      ["tagline", "tagline_he", "wifi_ssid", "wifi_pass", "youtube", "tiktok", "facebook"].forEach(x2 => { p2[x2] = d[x2] == null ? "" : d[x2]; });
+      if (d._cover) p2.cover = d._cover;
+      try { await rpc("fid_pro_save", { p_token: k, p }); await rpc("fid_pro_save_v2", { p_token: k, p: p2 }); if (d._cover) S.cover = d._cover; S.draft = null; b.textContent = t("saved"); await load(); }
       catch (x) { err.textContent = /bad_link/.test(x.message) ? t("badLink") : /logo/.test(x.message) ? t("logoBig") : t("errGen"); err.classList.remove("hidden"); b.disabled = false; }
       return;
     }

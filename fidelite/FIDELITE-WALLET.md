@@ -36,6 +36,14 @@ Il faut un **compte Apple Developer** : 99 $ / an.
 6. Supabase → Secrets : `APPLE_PASS_TYPE_ID`, `APPLE_TEAM_ID`, `APPLE_PASS_CERT_PEM`, `APPLE_PASS_KEY_PEM`, `APPLE_WWDR_PEM`.
 7. Pas de validation Apple à attendre. Le certificat dure 1 an : à renouveler chaque année.
 
+## Parcours client (refonte du 28/11/2026, sur le modèle de la vidéo envoyée par le patron)
+- **Page du commerce** (`carte.html?s=CODE`) : grande photo, logo rond, petite phrase, puis une liste de boutons :
+  tampons + « Montrer mon QR code », avis Google, menu, Wi-Fi (nom + mot de passe à copier), boîte à idées (anonyme, avec photo), Sudoku, inviter un ami ; réseaux en bas (Instagram, TikTok, Facebook, YouTube, WhatsApp, appel, itinéraire, site).
+- **Inscription** dans un panneau qui monte du bas (prénom, téléphone, anniversaire mois + jour), puis **« Création de votre carte… »** (la carte se construit) et **« Votre carte est prête »** + bouton Wallet.
+- **La carte** (page et Wallet) : en-tête logo + nom + TAMPONS x/n, photo du commerce, ronds des tampons (dernier = cadeau), QR code.
+- Commerçant (`pro.html`, onglet « Ma carte ») : photo de couverture, petite phrase FR/HE, menu (catégories + plats + prix), Wi-Fi, TikTok / Facebook / YouTube, boîte à idées et Sudoku activables. Onglet **« Idées »** : les messages anonymes (avec photo).
+- Base : `supabase/fidelite-v2.sql` (colonnes ajoutées à `fid_shops`, table `fid_feedback`, fonctions `fid_cover`, `fid_menu`, `fid_pro_save_v2`, `fid_feedback_send`, `fid_pro_feedback`, `fid_pro_feedback_photo`, `fid_pro_extra`).
+
 ## Ce que le client a dans sa carte
 1. **Sa carte dans le téléphone** (Google Wallet sur Android, Apple Wallet sur iPhone) : nom et logo du commerce, ses couleurs, les tampons dessinés (petites icônes : café, pizza, fleur…), le cadeau doré au bout.
 2. **Le QR code** à montrer au comptoir : le commerçant le scanne (ou tape les 4 derniers chiffres du téléphone) et ajoute le tampon.

@@ -37,7 +37,7 @@ const sname = (c: Card, s: Shop) => (he(c) && s.name_he) || s.name;
 const reward = (c: Card, s: Shop) => (he(c) ? s.reward_he || s.reward : s.reward || s.reward_he) || (he(c) ? "מתנה" : "Un cadeau");
 const cardUrl = (c: Card) => SITE + "carte.html?c=" + c.token;
 const logoUrl = (s: Shop) => `${FN}/logo/${s.code}.png?v=${s.logo_v}`;
-const heroUrl = (c: Card, s: Shop) => `${FN}/hero/${c.token}/${c.stamps}-${c.rewards_ready}-${s.logo_v}-${c.lang}.png`;
+const heroUrl = (c: Card, s: Shop) => `${FN}/hero/${c.token}/v2-${c.stamps}-${c.rewards_ready}-${s.logo_v}-${c.lang}.png`;
 
 // ================= Dessins (icônes de tampons + image de la carte) =================
 const ci = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
@@ -62,29 +62,37 @@ function shade(hex: string, k: number) {   // k > 0 éclaircit, k < 0 assombrit
   const r = ch(m >> 16 & 255), g = ch(m >> 8 & 255), b = ch(m & 255);
   return "#" + [r, g, b].map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0")).join("");
 }
-// L'image des tampons : bande colorée avec petits confettis, pastilles crème (tampon fait = icône), dernière = cadeau doré
-function heroSvg(s: Shop, stamps: number, gifts: number, W: number, H: number, rtl = false) {
-  const n = s.stamps_needed, cols = n <= 5 ? n : n <= 12 ? Math.ceil(n / 2) : Math.ceil(n / 3), rows = Math.ceil(n / cols);
-  const pad = H * 0.12, cell = Math.min((W - pad * 2) / cols, (H - pad * 2) / rows), r = cell * 0.38;
-  const gx = (W - cols * cell) / 2, gy = (H - rows * cell) / 2;
-  const base = s.color || "#7A3E1D", light = shade(base, 0.25), dark = shade(base, -0.25), cream = "#FFF6EA", gold = "#FFC542";
-  const icon = ICONS[s.theme] || ICONS.heart;
+// L'image de la carte (refonte du 28/11, même style que la page client) : en haut la photo du commerce
+// (ou un motif discret de son icône), en bas une bande à sa couleur avec un rond par tampon (rempli = icône), le dernier = cadeau.
+function inkOn(hex: string) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || "") ? parseInt(hex.replace("#", ""), 16) : 0x7a3e1d;
+  const [r, g, b] = [m >> 16 & 255, m >> 8 & 255, m & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45 ? "#111418" : "#FFFFFF";
+}
+function heroSvg(s: Shop, stamps: number, gifts: number, W: number, H: number, rtl = false, cover = "") {
+  const n = s.stamps_needed, base = s.color || "#7A3E1D", ink = inkOn(base), icon = ICONS[s.theme] || ICONS.heart;
+  const PH = Math.round(H * 0.62), band = H - PH, pad = W * 0.045;
+  const d = Math.min(band * 0.5, ((W - pad * 2) / n) * 0.8), gap = n > 1 ? Math.min(d * 0.45, (W - pad * 2 - n * d) / (n - 1)) : 0;
+  const total = n * d + (n - 1) * gap, x0 = rtl ? W - pad - d / 2 : pad + d / 2, cy = PH + band / 2, step = (d + gap) * (rtl ? -1 : 1);
+  let photo = "";
+  if (cover) photo = `<image href="${cover}" x="0" y="0" width="${W}" height="${PH}" preserveAspectRatio="xMidYMid slice"/>`;
+  else { photo = `<rect width="${W}" height="${PH}" fill="${shade(base, -0.12)}"/>`;
+    for (let i = 0; i < 16; i++) { const x = (i % 8) * (W / 8) + (Math.floor(i / 8) % 2) * (W / 16) + W / 40, y = Math.floor(i / 8) * (PH / 2) + PH / 9, sc = PH / 80;
+      photo += `<g transform="translate(${x} ${y}) rotate(${(i * 23) % 30 - 15} ${12 * sc} ${12 * sc}) scale(${sc})" fill="none" stroke="${ink}" stroke-opacity=".16" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${icon}"/></g>`; } }
   let dots = "";
-  for (let i = 0; i < 26; i++) { const x = (i * 197) % W, y = (i * 131) % H, rr = 3 + (i % 4) * 2; dots += `<circle cx="${x}" cy="${y}" r="${rr}" fill="#fff" opacity="${0.06 + (i % 3) * 0.03}"/>`; }
-  let cells = "";
   for (let i = 0; i < n; i++) {
-    const col = rtl ? cols - 1 - (i % cols) : i % cols, cx = gx + col * cell + cell / 2, cy = gy + Math.floor(i / cols) * cell + cell / 2, on = i < stamps, last = i === n - 1;
-    const sc = (r * 1.32) / 24, rot = on ? ((i * 37) % 13) - 6 : 0, q = r * 0.42;
-    const ic = (stroke: string, op: number, d: string, w: number) => `<g transform="translate(${cx} ${cy}) rotate(${rot}) translate(${-12 * sc} ${-12 * sc}) scale(${sc})" fill="none" stroke="${stroke}" stroke-opacity="${op}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></g>`;
-    const tile = (fill: string, fo: number, stroke = "none", sw = 0) => `<rect x="${cx - r}" y="${cy - r}" width="${2 * r}" height="${2 * r}" rx="${q}" fill="${fill}" fill-opacity="${fo}" stroke="${stroke}" stroke-width="${sw}" transform="rotate(${rot} ${cx} ${cy})"/>`;
-    if (on) cells += `<rect x="${cx - r}" y="${cy - r + r * 0.12}" width="${2 * r}" height="${2 * r}" rx="${q}" fill="${dark}" opacity=".35" transform="rotate(${rot} ${cx} ${cy})"/>` + tile(cream, 1) + ic(base, 1, icon, 2.2);
-    else if (last) cells += tile(gold, 0.18, gold, r * 0.09) + ic(gold, 1, ICONS.gift, 2);
-    else cells += tile("#ffffff", 0.14) + ic(cream, 0.45, icon, 1.9);
+    const cx = x0 + i * step, on = i < stamps || gifts > 0, last = i === n - 1, r = d / 2, sc = (d * 0.58) / 24;
+    const ic = (dd: string, col: string) => `<g transform="translate(${cx - 12 * sc} ${cy - 12 * sc}) scale(${sc})" fill="none" stroke="${col}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${dd}"/></g>`;
+    if (on) dots += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${ink}"/>` + ic(icon, base);
+    else dots += `<circle cx="${cx}" cy="${cy}" r="${r - d * 0.04}" fill="none" stroke="${ink}" stroke-opacity="${last ? 0.85 : 0.55}" stroke-width="${d * 0.07}"${last ? ` stroke-dasharray="${d * 0.16} ${d * 0.1}"` : ""}/>` + (last ? ic(ICONS.gift, ink) : "");
   }
-  const glow = gifts > 0 ? `<rect x="${W * 0.02}" y="${H * 0.04}" width="${W * 0.96}" height="${H * 0.92}" rx="${H * 0.12}" fill="none" stroke="${gold}" stroke-width="${H * 0.025}"/>` : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${light}"/><stop offset="1" stop-color="${base}"/></linearGradient></defs>
-    <rect width="${W}" height="${H}" fill="url(#g)"/>${dots}${glow}${cells}</svg>`;
+  void total;
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+    <rect width="${W}" height="${H}" fill="${base}"/>${photo}${dots}</svg>`;
+}
+async function coverOf(code: string) {
+  const { data } = await db.rpc("fid_cover", { p_code: code });
+  return typeof data === "string" && data.startsWith("data:image/") ? data : "";
 }
 let wasmReady: Promise<void> | null = null;
 async function png(svg: string, width: number) {
@@ -221,9 +229,10 @@ async function buildPkpass(c: Card, s: Shop) {
   const files: Record<string, Uint8Array> = { "pass.json": strToU8(JSON.stringify(pass)) };
   const lg = await logoPng(s.code);
   files["icon.png"] = lg; files["icon@2x.png"] = lg; files["logo.png"] = lg; files["logo@2x.png"] = lg;
-  files["strip.png"] = await png(heroSvg(s, c.stamps, c.rewards_ready, 1125, 432, he(c)), 375);
-  files["strip@2x.png"] = await png(heroSvg(s, c.stamps, c.rewards_ready, 1125, 432, he(c)), 750);
-  files["strip@3x.png"] = await png(heroSvg(s, c.stamps, c.rewards_ready, 1125, 432, he(c)), 1125);
+  const cov = await coverOf(s.code), strip = heroSvg(s, c.stamps, c.rewards_ready, 1125, 432, he(c), cov);
+  files["strip.png"] = await png(strip, 375);
+  files["strip@2x.png"] = await png(strip, 750);
+  files["strip@3x.png"] = await png(strip, 1125);
   const manifest: Record<string, string> = {};
   for (const [n, b] of Object.entries(files)) { const md = forge.md.sha1.create(); md.update(forge.util.binary.raw.encode(b)); manifest[n] = md.digest().toHex(); }
   const man = JSON.stringify(manifest);
@@ -324,7 +333,7 @@ Deno.serve(async req => {
     if (path[0] === "hero" && path[1]) {
       const x = await load(path[1]);
       if (!x) return new Response(null, { status: 404 });
-      return pngRes(await png(heroSvg(x.shop, x.card.stamps, x.card.rewards_ready, 1032, 336, he(x.card)), 1032));
+      return pngRes(await png(heroSvg(x.shop, x.card.stamps, x.card.rewards_ready, 1032, 336, he(x.card), await coverOf(x.shop.code)), 1032));
     }
     if (req.method === "GET" && url.searchParams.get("apple")) {
       const x = await load(url.searchParams.get("apple")!);
