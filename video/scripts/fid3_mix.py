@@ -18,7 +18,7 @@ GAP = 7            # images entre deux phrases
 LINES = {l["id"]: l["text"] for l in json.load(open(os.path.join(ROOT, "public", "fidelite-voix", "lignes.json"), encoding="utf-8"))}
 # scène, phrases, durée minimale (images), extrait du clip filmé [début, fin] en secondes (vitesse calculée pour tenir dans la scène)
 SCENES = [("hook", ["01"], 96, None), ("phone", ["02"], 66, None), ("scan", ["03", "15"], 150, (0.4, 7.6)), ("join", ["20"], 150, (0.5, 13.4)), ("wallet", ["04"], 120, None),
-  ("stamp", ["06"], 130, (0.5, 6.9)), ("menuwifi", ["16"], 132, None), ("ideas", ["17"], 110, (1.4, 8.6)), ("sudoku", ["18"], 92, (1.4, 7.2)),
+  ("stamp", ["06"], 130, (1.8, 6.9)), ("menuwifi", ["16"], 132, None), ("ideas", ["17"], 110, (1.4, 8.6)), ("sudoku", ["18"], 92, (1.4, 7.2)),
   ("auto", ["07", "08", "09", "10"], 200, None), ("promo", ["11"], 96, None), ("socials", ["19"], 104, (1.2, 6.0)), ("trades", ["21"], 150, None), ("colors", ["05"], 128, None),
   ("regulars", ["12"], 90, None), ("more", ["13"], 92, None), ("end", ["14"], 200, None)]
 

@@ -201,7 +201,7 @@ const ClipScene: React.FC<{ lines: string[]; lang: Lang; src: string; from: numb
 };
 const Stamp: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
   const f = useCurrentFrame(), { fps } = useVideoConfig(), nk = pop(f, Math.round(sc('stamp').dur * 0.6), fps);
-  return (<ClipScene lines={s.stamp} lang={lang} src={`fid3/stamp-${lang}.mp4`} from={0.5} rate={sc('stamp').rate}>
+  return (<ClipScene lines={s.stamp} lang={lang} src={`fid3/stamp-${lang}.mp4`} from={sc('stamp').clipFrom} rate={sc('stamp').rate}>
     <div style={{ position: 'absolute', top: 640, left: 110, transform: `translateY(${(1 - nk) * -260}px)`, opacity: nk }}>
       <Notif ic={IC.stamp} bg={K.green} t1={'HOP! · ' + s.newStamp} t2={s.newStampS} lang={lang} now={s.now} /></div>
   </ClipScene>);
