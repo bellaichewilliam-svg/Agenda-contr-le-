@@ -295,7 +295,7 @@ async function pageCard() {
   let token = q.get("c") || (q.get("demo") && C.demo), data = null, shop = null, cover = null, menu = null, sheet = null, popIdx, sdk = null, fbPhoto = null, building = false;
   // Petite carte d'ouverture (comme une « mini-appli » sur iPhone) : à chaque scan du QR code du comptoir, une fois par visite
   let bk = null, myb = null;   // réservation en cours, mes rendez-vous
-  let intro = !!code0 && !q.get("c"); try { if (sessionStorage.getItem("fc.intro." + code0)) intro = false; } catch (e) { /* bloqué */ }
+  let intro = !!code0 && !q.get("c") && !q.get("noclip"); try { if (sessionStorage.getItem("fc.intro." + code0)) intro = false; } catch (e) { /* bloqué */ }
   const KEY = c => "fc.card." + c;
   if (!token && code0) { try { token = localStorage.getItem(KEY(code0)); } catch (e) { /* bloqué */ } }
   const st = await walletStatus();
@@ -1027,8 +1027,8 @@ function pageHome() {
     ["Comment j'ajoute un tampon ?", "Vous scannez la carte du client avec votre téléphone, ou vous tapez les 4 derniers chiffres de son numéro."]];
   const ROT = he ? ["שוב ושוב.", "לבד.", "עם החברים.", "בשביל המתנה."] : ["plus souvent.", "tout seuls.", "avec leurs amis.", "pour leur cadeau."];
   const NUMS = he ? [["20 שנ׳", "לקבל את הכרטיס"], ["0", "אפליקציות להוריד"], ["2 דק׳", "ליצור את שלכם"]] : [["20 s", "pour avoir sa carte"], ["0", "appli à télécharger"], ["2 min", "pour créer la vôtre"]];
-  const BUB = he ? [[P.stamp, "var(--p-green)", "חותמת חדשה!", "עוד 3 ביקורים עד המתנה"], [P.gift, "var(--p-yellow)", "המתנה מחכה לך", "הציגו את הכרטיס בקופה"], [P.cake, "var(--p-pink)", "יום הולדת שמח, נועה", "קינוח מתנה היום"]]
-    : [[P.stamp, "var(--p-green)", "Nouveau tampon !", "Plus que 3 passages avant ton cadeau"], [P.gift, "var(--p-yellow)", "Ton cadeau t'attend", "Montre ta carte au comptoir"], [P.cake, "var(--p-pink)", "Joyeux anniversaire, Léa", "Un dessert offert aujourd'hui"]];
+  const BUB = he ? [[P.stamp, "var(--p-green)", "חותמת חדשה!", "עוד 3 ביקורים עד המתנה"], [P.gift, "var(--p-yellow)", "המתנה מחכה לך", "הציגו את הכרטיס בקופה"], [P.cake, "var(--p-pink)", "יום הולדת שמח, נועה", "מתנה מחכה לך היום"]]
+    : [[P.stamp, "var(--p-green)", "Nouveau tampon !", "Plus que 3 passages avant ton cadeau"], [P.gift, "var(--p-yellow)", "Ton cadeau t'attend", "Montre ta carte au comptoir"], [P.cake, "var(--p-pink)", "Joyeux anniversaire, Léa", "Un cadeau t'attend aujourd'hui"]];
   // Exemples par métier (patron, 29/11 : « pas l'exemple de HOP, plusieurs exemples : restaurant, manucure, fleuriste… »)
   const EX = [["CEB699", "resto", "Restaurant", "מסעדה", "Trattoria", "טרטוריה", "Réservation de table", "הזמנת שולחן"],
     ["79179D", "nails", "Manucure", "מניקור", "Studio Lila", "סטודיו לילה", "Prise de rendez-vous", "קביעת תורים"],
@@ -1056,7 +1056,8 @@ function pageHome() {
           <a class="btn hx-ghost" href="#exemples">${he ? "לראות דוגמאות" : "Voir des exemples"}</a></div>
         <div class="hx-nums">${NUMS.map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("")}</div></div>
       <div class="hx-stage rise" style="animation-delay:.12s">
-        <div class="phone"><div class="phone-in"><iframe src="carte.html?s=79179D&lang=${L}&ex=1" title="${he ? "כרטיס לדוגמה" : "Carte exemple"}" loading="lazy"></iframe></div></div>
+        <div class="phone"><div class="phone-in" id="hxSl">${EX.map(([c, , tf, th, nf, nh], i) => `<iframe ${i < 2 ? "src" : "data-src"}="carte.html?s=${c}&lang=${L}&ex=1&noclip=1" class="${i ? "" : "on"}" title="${esc(he ? th + " · " + nh : tf + " · " + nf)}" tabindex="-1"></iframe>`).join("")}</div></div>
+        <div class="hx-tr" id="hxTr">${EX.map(([, , tf, th], i) => `<button type="button" data-sl="${i}" class="${i ? "" : "on"}">${esc(he ? th : tf)}</button>`).join("")}</div>
         ${BUB.map(([ic, bg, t1, t2], i) => `<div class="bub b${i}"><span class="bub-ic" style="background:${bg}">${sv(ic, 18)}</span><div><b>${esc(t1)}</b><small>${esc(t2)}</small></div></div>`).join("")}
       </div></div></section>
     <section class="sec" id="exemples"><div class="sec-h"><h2 class="h3s">${he ? "דוגמאות לפי סוג עסק" : "Des exemples pour chaque métier"}</h2><p>${he ? "פתחו את הכרטיס האמיתי של עסק, בדיוק כמו הלקוחות שלכם." : "Ouvrez la vraie carte d'un commerce, comme vos clients."}</p></div>
@@ -1074,6 +1075,13 @@ function pageHome() {
     <div class="cta-end"><h2 class="h3s">${he ? "הלקוחות שלכם כבר מחזיקים טלפון." : "Vos clients ont déjà leur téléphone en main."}</h2><p>${he ? "הכרטיס שלכם מוכן תוך 2 דקות. החודש הראשון חינם." : "Votre carte est prête en 2 minutes. Le premier mois est offert."}</p>
       <a class="btn orange big" style="max-width:340px" href="pro.html">${he ? "ליצור את הכרטיס שלי" : "Créer ma carte"}</a></div>
     <p class="foot">${he ? "כרטיס מועדון בארנק" : "Carte fidélité dans le Wallet"} · ${new Date().getFullYear()}</p>`;
+  // Le téléphone de l'accueil fait défiler les métiers (patron, 29/11 : « pas que les ongles en première page »)
+  clearInterval(window.__hxS); let si = 0;
+  const slide = i => { const fr = document.querySelectorAll("#hxSl iframe"), bt = document.querySelectorAll("#hxTr button"); if (!fr.length) return clearInterval(window.__hxS);
+    si = (i + fr.length) % fr.length;
+    [si, (si + 1) % fr.length].forEach(k => { const f = fr[k]; if (f.dataset.src) { f.src = f.dataset.src; delete f.dataset.src; } });
+    fr.forEach((f, k) => f.classList.toggle("on", k === si)); bt.forEach((b, k) => b.classList.toggle("on", k === si)); };
+  window.__hxS = setInterval(() => slide(si + 1), 5000);
   clearInterval(window.__hxT); let ri = 0;
   window.__hxT = setInterval(() => { const el = document.getElementById("hxRot"); if (!el) return clearInterval(window.__hxT);
     el.classList.add("out"); setTimeout(() => { ri = (ri + 1) % ROT.length; el.textContent = ROT[ri]; el.className = "hx-rot c" + ri; }, 280); }, 2400);
@@ -1084,6 +1092,7 @@ function pageHome() {
   };
   root.onclick = e => {
     if (e.target.closest("[data-lang]")) { setLang(L === "he" ? "fr" : "he"); return pageHome(); }
+    const sl = e.target.closest("[data-sl]"); if (sl) { clearInterval(window.__hxS); slide(+sl.dataset.sl); return; }
 
   };
 }
