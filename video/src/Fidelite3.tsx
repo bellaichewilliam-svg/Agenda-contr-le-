@@ -18,6 +18,18 @@ const sc = (id: string) => (T.scenes as Sc[]).find(s => s.id === id)!;
 const clamp = { extrapolateLeft: 'clamp' as const, extrapolateRight: 'clamp' as const };
 const ease = Easing.bezier(0.2, 0.8, 0.2, 1);
 
+const IC = {
+  star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', cake: 'M4 20h16v-7H4z M4 15c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 4 0 M12 9v4 M12 5.5v.5',
+  back: 'M4 12a8 8 0 1 0 2.5-5.8 M4 4v4h4', pin: 'M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z M12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4', stamp: 'M9 4h6v5l3 3v3H6v-3l3-3z M5 19h14',
+  send: 'M4 12 20 4l-6 16-3-7z M11 13l9-9', gift: 'M4 10h16v10H4z M3 7h18v3H3z M12 7v13 M12 7c-1.5-3-5-3-5-1s3 1 5 1c2 0 5 1 5-1s-3.5-2-5 1', shop: 'M5 8h14l-1.2 12H6.2z M9 8V6.5a3 3 0 0 1 6 0V8',
+  cafe: 'M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z M16 11h1.5a2.5 2.5 0 0 1 0 5H16 M8.5 3.5c-1 1 1 2 0 3 M12.5 3.5c-1 1 1 2 0 3',
+  pizza: 'M12 21 3.5 6.5a14 14 0 0 1 17 0z M5.6 10a11 11 0 0 1 12.8 0', beauty: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z',
+  users: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M2.5 20a6.5 6.5 0 0 1 13 0 M16 4.5a3.5 3.5 0 0 1 0 6.5 M18 14a6 6 0 0 1 3.5 6', chart: 'M4 20V10 M10 20V4 M16 20v-7 M22 20H2',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  barber: 'M3.2 6a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0-5.6 0 M3.2 18a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0-5.6 0 M8.3 7.7 20 19 M8.3 16.3 20 5',
+  bakery: 'M3 15c2-6 5-9 9-9s7 3 9 9c-2 1-4 1-5-1-1 3-7 3-8 0-1 2-3 2-5 1z M9.5 9l1 5 M14.5 9l-1 5',
+  sushi: 'M4 9a8 3 0 0 0 16 0a8 3 0 0 0-16 0v6a8 3 0 0 0 16 0V9 M9 9a3 1 0 0 0 6 0', sport: 'M6.5 7v10 M17.5 7v10 M3.5 9.5v5 M20.5 9.5v5 M6.5 12h11',
+  flower: 'M9 6.5a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M14.5 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M9 17.5a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M3.5 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0', qr: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h2v2h-2z M18 14h2 M14 18h2 M18 18h2v2' };
 const STR = {
   fr: { lost: ['Perdue.', 'Oubliée.', 'Jetée.'], ifq: ['Et si elle était', 'dans leur téléphone ?'], scan: 'Il scanne.', opens: 'Sa page s\'ouvre.',
     card20: ['Sa carte,', 'en 20 secondes.'], noapp: 'Sans appli', stamp: ['Un tampon', 'à chaque passage.'], menuwifi: ['Le menu.', 'Le Wi-Fi.'],
@@ -25,6 +37,10 @@ const STR = {
     n: [['Avis Google', 'Vous avez aimé ? Laissez 5 étoiles'], ['Joyeux anniversaire !', 'Un dessert offert aujourd\'hui'], ['Ça fait longtemps…', 'Votre tampon vous attend'], ['Vous êtes tout près !', 'Passez dire bonjour']],
     promo: ['Une promo ?', 'Tous prévenus.'], promoMsg: 'Ce week-end, tampons doublés !', insta: ['Ton Instagram,', 'à portée de main.'],
     colors: ['Tes couleurs.', 'Ton logo.', 'Ton cadeau.'], two: 'Prêt en 2 minutes', regulars: ['Tu connais enfin', 'tes habitués.'],
+    trades: ['Pour tous', 'les commerces.'], wallet: ['Et hop,', 'dans son Wallet.'], added: 'Ajoutée à Google Wallet', prog: 'Carte de fidélité', gifts: 'Cadeaux',
+    T: [['Barbier', 'barber', '#1F2937', '1 coupe offerte', 't-barber.jpg'], ['Manucure', 'beauty', '#B4467A', '1 pose offerte', 't-nails.jpg'], ['Pizzeria', 'pizza', '#C8432F', '1 pizza offerte', 't-pizza.jpg'],
+      ['Café', 'cafe', '#6B4226', '1 café offert', 't-cafe.jpg'], ['Boulangerie', 'bakery', '#B7791F', '1 croissant offert', 't-bakery.jpg'], ['Sushi', 'sushi', '#1E3A34', '1 plateau offert', 't-sushi.jpg'],
+      ['Salle de sport', 'sport', '#2F5BB7', '1 séance offerte', 't-gym.jpg'], ['Fleuriste', 'flower', '#2D7A55', '1 bouquet offert', 't-flowers.jpg']] as [string, keyof typeof IC, string, string, string][],
     more: ['Parrainage', 'Statistiques', 'Apple Wallet', 'Google Wallet'], end: ['Ta carte de fidélité,', 'dans le téléphone', 'de tes clients.'], offer: '1er mois offert',
     now: 'maintenant', stamps: 'TAMPONS', newStamp: 'Nouveau tampon !', newStampS: 'Plus que 3 passages avant votre cadeau', counter: 'Scannez-moi',
     reg: [['Léa', '9/10', 'Cadeau bientôt'], ['Yossi', '6/10', 'Hier'], ['Sarah', '10/10', 'Cadeau prêt'], ['David', '3/10', 'Il y a 2 jours']] },
@@ -34,6 +50,10 @@ const STR = {
     n: [['ביקורת בגוגל', 'נהניתם? השאירו 5 כוכבים'], ['יום הולדת שמח!', 'קינוח מתנה היום'], ['מזמן לא ראינו אותך…', 'החותמת מחכה לך'], ['אתם ממש קרובים!', 'קפצו להגיד שלום']],
     promo: ['יש מבצע?', 'כולם יודעים.'], promoMsg: 'בסוף השבוע: חותמות כפולות!', insta: ['האינסטגרם שלך,', 'במרחק לחיצה.'],
     colors: ['הצבעים שלך.', 'הלוגו שלך.', 'המתנה שלך.'], two: 'מוכן תוך 2 דקות', regulars: ['סוף סוף אתה מכיר', 'את הלקוחות הקבועים.'],
+    trades: ['לכל', 'העסקים.'], wallet: ['והופ,', 'בארנק שלו.'], added: 'נוסף ל-Google Wallet', prog: 'כרטיס מועדון', gifts: 'מתנות',
+    T: [['מספרה', 'barber', '#1F2937', 'תספורת מתנה', 't-barber.jpg'], ['מניקור', 'beauty', '#B4467A', 'לק ג׳ל מתנה', 't-nails.jpg'], ['פיצריה', 'pizza', '#C8432F', 'פיצה מתנה', 't-pizza.jpg'],
+      ['בית קפה', 'cafe', '#6B4226', 'קפה מתנה', 't-cafe.jpg'], ['מאפייה', 'bakery', '#B7791F', 'קרואסון מתנה', 't-bakery.jpg'], ['סושי', 'sushi', '#1E3A34', 'מגש מתנה', 't-sushi.jpg'],
+      ['חדר כושר', 'sport', '#2F5BB7', 'אימון מתנה', 't-gym.jpg'], ['חנות פרחים', 'flower', '#2D7A55', 'זר מתנה', 't-flowers.jpg']] as [string, keyof typeof IC, string, string, string][],
     more: ['חבר מביא חבר', 'סטטיסטיקות', 'Apple Wallet', 'Google Wallet'], end: ['כרטיס המועדון שלך,', 'בטלפון', 'של הלקוחות.'], offer: 'חודש ראשון חינם',
     now: 'עכשיו', stamps: 'חותמות', newStamp: 'חותמת חדשה!', newStampS: 'עוד 3 ביקורים עד המתנה', counter: 'סרקו אותי',
     reg: [['נועה', '9/10', 'מתנה בקרוב'], ['יוסי', '6/10', 'אתמול'], ['שרה', '10/10', 'מתנה מוכנה'], ['דוד', '3/10', 'לפני יומיים']] },
@@ -74,14 +94,6 @@ const Phone: React.FC<{ src?: string; from?: number; rate?: number; y?: number; 
     <div style={{ position: 'absolute', top: 34, left: '50%', width: 150, height: 44, marginLeft: -75, borderRadius: 30, background: '#0B0F14' }} />
   </div>
 );
-const IC = {
-  star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', cake: 'M4 20h16v-7H4z M4 15c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 4 0 M12 9v4 M12 5.5v.5',
-  back: 'M4 12a8 8 0 1 0 2.5-5.8 M4 4v4h4', pin: 'M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z M12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4', stamp: 'M9 4h6v5l3 3v3H6v-3l3-3z M5 19h14',
-  send: 'M4 12 20 4l-6 16-3-7z M11 13l9-9', gift: 'M4 10h16v10H4z M3 7h18v3H3z M12 7v13 M12 7c-1.5-3-5-3-5-1s3 1 5 1c2 0 5 1 5-1s-3.5-2-5 1', shop: 'M5 8h14l-1.2 12H6.2z M9 8V6.5a3 3 0 0 1 6 0V8',
-  cafe: 'M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z M16 11h1.5a2.5 2.5 0 0 1 0 5H16 M8.5 3.5c-1 1 1 2 0 3 M12.5 3.5c-1 1 1 2 0 3',
-  pizza: 'M12 21 3.5 6.5a14 14 0 0 1 17 0z M5.6 10a11 11 0 0 1 12.8 0', beauty: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z',
-  users: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M2.5 20a6.5 6.5 0 0 1 13 0 M16 4.5a3.5 3.5 0 0 1 0 6.5 M18 14a6 6 0 0 1 3.5 6', chart: 'M4 20V10 M10 20V4 M16 20v-7 M22 20H2',
-  check: 'M5 12.5l4.5 4.5L19 7.5', qr: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h2v2h-2z M18 14h2 M14 18h2 M18 18h2v2' };
 const Ico: React.FC<{ d: string; s?: number; c?: string; w?: number }> = ({ d, s = 40, c = K.ink, w = 1.9 }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>);
 const Notif: React.FC<{ ic: string; bg: string; t1: string; t2: string; lang: Lang; now: string; w?: number }> = ({ ic, bg, t1, t2, lang, now, w = 860 }) => (
@@ -235,6 +247,59 @@ const Socials: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
         <span style={{ font: `700 42px/1 ${F}`, color: K.ink }}>@hop_livraison</span></div></div>
   </ClipScene>);
 };
+// La carte dans Google Wallet (même rendu que la vraie : couleur, logo, tampons, image avec la photo et les ronds, QR)
+const Wallet: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
+  const f = useCurrentFrame(), { fps } = useVideoConfig(), he = lang === 'he';
+  const ph = pop(f, 0, fps), card = pop(f, 14, fps, { damping: 15, stiffness: 120, mass: 0.8 }), toast = pop(f, 40, fps);
+  return (<AbsoluteFill>
+    <Title lines={s.wallet} lang={lang} hl={1} size={92} top={160} />
+    <Phone y={(1 - ph) * 700 + 130}>
+      <AbsoluteFill style={{ background: '#F1F3F4' }}>
+        <div style={{ position: 'absolute', top: 92, left: 40, right: 40, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}><svg width="46" height="46" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="2" fill="#4285F4" /><rect x="3" y="8" width="18" height="5" rx="2" fill="#EA4335" /><rect x="3" y="12" width="18" height="5" rx="2" fill="#FBBC04" /><rect x="3" y="15" width="18" height="5" rx="2" fill="#34A853" /></svg>
+            <span style={{ font: `500 40px/1 ${F}`, color: '#202124' }}>Wallet</span></div>
+          <div style={{ width: 56, height: 56, borderRadius: 28, background: '#5E35B1', color: '#fff', display: 'grid', placeItems: 'center', font: `600 28px/1 ${F}` }}>{he ? 'נ' : 'L'}</div></div>
+        <div style={{ position: 'absolute', top: 210, left: 30, right: 30, borderRadius: 40, overflow: 'hidden', background: K.navy, color: '#fff', transform: `translateY(${(1 - card) * 900}px)`,
+          boxShadow: '0 30px 60px -30px rgba(0,0,0,.5)', direction: he ? 'rtl' : 'ltr' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 20, padding: '30px 32px 10px' }}><Img src={staticFile('fid3/hop-logo.png')} style={{ width: 70, height: 70, borderRadius: 35 }} />
+            <span style={{ font: `500 34px/1 ${F}` }}>HOP!</span></div>
+          <div style={{ font: `500 44px/1.2 ${F}`, padding: '6px 32px 20px' }}>{s.prog}</div>
+          <div style={{ display: 'flex', gap: 60, padding: '0 32px 26px' }}>
+            <div><div style={{ font: `500 24px/1 ${F}`, color: '#C9D2E3' }}>{s.stamps.charAt(0) + s.stamps.slice(1).toLowerCase()}</div><div style={{ font: `500 40px/1.3 ${F}`, direction: 'ltr' }}>1 / 10</div></div>
+            <div><div style={{ font: `500 24px/1 ${F}`, color: '#C9D2E3' }}>{s.gifts}</div><div style={{ font: `500 40px/1.3 ${F}` }}>0</div></div></div>
+          <div style={{ padding: '0 0 0' }}><div style={{ margin: '0 32px 28px', background: '#fff', borderRadius: 24, padding: 22, display: 'grid', placeItems: 'center' }}>
+            <Img src={staticFile('fid3/qr.png')} style={{ width: 240, height: 240 }} /></div></div>
+          <Img src={staticFile('fid3/wallet-hero.png')} style={{ width: '100%', display: 'block' }} />
+        </div>
+        <div style={{ position: 'absolute', bottom: 70, left: 40, right: 40, background: '#323232', color: '#fff', borderRadius: 18, padding: '26px 30px', font: `500 32px/1 ${F}`,
+          display: 'flex', alignItems: 'center', gap: 16, opacity: toast, transform: `translateY(${(1 - toast) * 60}px)`, direction: he ? 'rtl' : 'ltr' }}><Ico d={IC.check} s={36} c="#8BE36A" w={2.6} />{s.added}</div>
+      </AbsoluteFill>
+    </Phone>
+  </AbsoluteFill>);
+};
+// Pour tous les commerces : 8 cartes de vrais métiers (photo, couleurs, cadeau) qui apparaissent une à une
+const MiniCard: React.FC<{ t: [string, keyof typeof IC, string, string, string]; lang: Lang; stamps: number }> = ({ t, lang, stamps }) => {
+  const [name, ic, col, gift, img] = t;
+  return (<div style={{ width: 440, borderRadius: 32, overflow: 'hidden', background: col, color: '#fff', boxShadow: '0 24px 50px -24px rgba(15,31,61,.5)', direction: lang === 'he' ? 'rtl' : 'ltr' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '18px 20px 14px' }}><div style={{ width: 52, height: 52, borderRadius: 16, background: '#fff', display: 'grid', placeItems: 'center' }}><Ico d={IC[ic]} s={32} c={col} w={2} /></div>
+      <div style={{ flex: 1, font: `700 30px/1.1 ${F}` }}>{name}</div><div style={{ font: `600 28px/1 ui-monospace, Menlo, monospace`, direction: 'ltr' }}>{stamps}/8</div></div>
+    <div style={{ height: 150 }}><Img src={staticFile('fid3/' + img)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></div>
+    <div style={{ padding: '14px 20px 18px' }}><div style={{ font: `700 21px/1.2 ${F}`, letterSpacing: lang === 'he' ? 0 : '.06em', textTransform: 'uppercase', opacity: .85, marginBottom: 10 }}>{gift}</div>
+      <div style={{ display: 'flex', gap: 8 }}>{Array.from({ length: 8 }, (_, i) => <div key={i} style={{ width: 30, height: 30, borderRadius: 15, background: i < stamps ? '#fff' : 'transparent',
+        border: i < stamps ? 'none' : `2.5px ${i === 7 ? 'dashed' : 'solid'} rgba(255,255,255,.6)`, display: 'grid', placeItems: 'center' }}>{i < stamps ? <Ico d={IC[ic]} s={18} c={col} w={2.4} /> : null}</div>)}</div></div>
+  </div>);
+};
+const Trades: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
+  const f = useCurrentFrame(), { fps } = useVideoConfig(), he = lang === 'he';
+  return (<AbsoluteFill>
+    <Title lines={s.trades} lang={lang} hl={1} size={90} top={110} />
+    <div style={{ position: 'absolute', top: 400, left: 70, right: 70, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '34px 60px', direction: he ? 'rtl' : 'ltr' }}>
+      {s.T.map((t, i) => { const k = pop(f, 6 + i * 7, fps, { damping: 12, stiffness: 160, mass: 0.6 });
+        return <div key={i} style={{ height: 330, opacity: Math.min(1, k * 1.4), transform: `translateY(${(1 - k) * 160}px) rotate(${(1 - k) * (i % 2 ? 6 : -6)}deg) scale(${0.88 + 0.12 * k})`, transformOrigin: '50% 0' }}>
+          <div style={{ transform: 'scale(1.0)', transformOrigin: '0 0' }}><MiniCard t={t} lang={lang} stamps={2 + (i * 3) % 6} /></div></div>; })}
+    </div>
+  </AbsoluteFill>);
+};
 const Colors: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
   const f = useCurrentFrame(), { fps } = useVideoConfig();
   const shops: [string, string, keyof typeof IC, string, string | undefined][] = [
@@ -350,6 +415,7 @@ export const Fidelite3: React.FC<{ lang?: Lang; audio?: boolean }> = ({ lang = '
       {E('phone', <PhoneIn s={s} lang={lang} />)}
       {E('scan', <Scan s={s} lang={lang} />)}
       {E('join', <ClipScene lines={s.card20} lang={lang} src={`fid3/join-${lang}.mp4`} from={0.5} rate={sc('join').rate} chip={s.noapp} />)}
+      {E('wallet', <Wallet s={s} lang={lang} />)}
       {E('stamp', <Stamp s={s} lang={lang} />)}
       {E('menuwifi', <MenuWifi s={s} lang={lang} />)}
       {E('ideas', <ClipScene lines={s.ideas} lang={lang} src={`fid3/ideas-${lang}.mp4`} from={1.4} rate={sc('ideas').rate} />)}
@@ -357,6 +423,7 @@ export const Fidelite3: React.FC<{ lang?: Lang; audio?: boolean }> = ({ lang = '
       {E('auto', <Auto s={s} lang={lang} />)}
       {E('promo', <Promo s={s} lang={lang} />)}
       {E('socials', <Socials s={s} lang={lang} />)}
+      {E('trades', <Trades s={s} lang={lang} />)}
       {E('colors', <Colors s={s} lang={lang} />)}
       {E('regulars', <Regulars s={s} lang={lang} />)}
       {E('more', <More s={s} lang={lang} />)}

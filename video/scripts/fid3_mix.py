@@ -17,9 +17,9 @@ FPS = 30
 GAP = 7            # images entre deux phrases
 LINES = {l["id"]: l["text"] for l in json.load(open(os.path.join(ROOT, "public", "fidelite-voix", "lignes.json"), encoding="utf-8"))}
 # scène, phrases, durée minimale (images), extrait du clip filmé [début, fin] en secondes (vitesse calculée pour tenir dans la scène)
-SCENES = [("hook", ["01"], 96, None), ("phone", ["02"], 66, None), ("scan", ["03", "15"], 150, (0.4, 7.6)), ("join", ["20", "04"], 190, (0.5, 13.4)),
+SCENES = [("hook", ["01"], 96, None), ("phone", ["02"], 66, None), ("scan", ["03", "15"], 150, (0.4, 7.6)), ("join", ["20"], 150, (0.5, 13.4)), ("wallet", ["04"], 120, None),
   ("stamp", ["06"], 130, (0.5, 6.9)), ("menuwifi", ["16"], 132, None), ("ideas", ["17"], 110, (1.4, 8.6)), ("sudoku", ["18"], 92, (1.4, 7.2)),
-  ("auto", ["07", "08", "09", "10"], 200, None), ("promo", ["11"], 96, None), ("socials", ["19"], 104, (1.2, 6.0)), ("colors", ["05"], 128, None),
+  ("auto", ["07", "08", "09", "10"], 200, None), ("promo", ["11"], 96, None), ("socials", ["19"], 104, (1.2, 6.0)), ("trades", ["21"], 150, None), ("colors", ["05"], 128, None),
   ("regulars", ["12"], 90, None), ("more", ["13"], 92, None), ("end", ["14"], 200, None)]
 
 def gem(lang, n):
@@ -100,7 +100,9 @@ def sfx():
     for i in range(3): add(stamp(), st("hook", 18 + i * 16), 0.75 - i * 0.1, (-0.2, 0.2, 0)[i])
     add(impact(1.2, 50), st("phone"), 0.45)
     add(click(4200), st("scan", 40), 0.5); add(sparkle(), st("scan", 70), 0.4)
-    add(sparkle(1.4, 2600, 11, 5), st("join", S["join"]["cues"][1]), 0.45)
+    add(sparkle(1.4, 2600, 11, 5), st("join", S["join"]["dur"] - 40), 0.45)
+    add(whoosh(0.4, 800, 9000), st("wallet", 10), 0.45); add(click(2400), st("wallet", 22), 0.6); add(sparkle(0.9, 3000, 7, 3), st("wallet", 40), 0.35)
+    for i in range(8): add(click((3400, 2700)[i % 2]), st("trades", 8 + i * 7), 0.32)
     add(stamp(), st("stamp", int(S["stamp"]["dur"] * 0.6)), 0.7); add(notif_chime(88), st("stamp", int(S["stamp"]["dur"] * 0.62)), 0.5)
     for i, c in enumerate(S["auto"]["cues"]): add(notif_chime(86 + (i % 2) * 3), st("auto", c), 0.5)
     for i in range(9): add(notif_chime(91 + (i % 2) * 2) * 0.7, st("promo", 24 + i * 4), 0.26 - i * 0.018, -0.4 + 0.1 * i)

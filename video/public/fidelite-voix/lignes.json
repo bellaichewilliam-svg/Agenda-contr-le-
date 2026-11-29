@@ -318,5 +318,21 @@
   "text": "השם, הטלפון… והכרטיס נוצר מול העיניים.",
   "cfg": 0.8,
   "exaggeration": 0.45
+ },
+ {
+  "id": "fr21",
+  "lang": "fr",
+  "at": 0,
+  "text": "Barbier, manucure, resto, café… ça marche pour tous les commerces.",
+  "cfg": 0.8,
+  "exaggeration": 0.45
+ },
+ {
+  "id": "he21",
+  "lang": "he",
+  "at": 0,
+  "text": "מספרה, מניקור, מסעדה, בית קפה… זה מתאים לכל עסק.",
+  "cfg": 0.8,
+  "exaggeration": 0.45
  }
 ]
