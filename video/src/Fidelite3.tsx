@@ -117,8 +117,10 @@ const Deco: React.FC = () => {
     <div key={i as number} style={{ position: 'absolute', left: x as number, top: (y as number) + Math.sin((f + (i as number) * 40) / 38) * 14, width: s as number, height: s as number,
       borderRadius: (s as number) * 0.3, background: c as string, transform: `rotate(${Math.sin((f + (i as number) * 30) / 60) * 10}deg)` }} />))}</>);
 };
+// Téléphone recentré (patron, 29/11 : « trop collé en bas ») : réduit à 86 %, haut à 470 px, bas à ~1580 px, centré sous le titre
+const PH = 0.86;
 const Phone: React.FC<{ src?: string; from?: number; rate?: number; y?: number; scale?: number; x?: number; children?: React.ReactNode; rot?: number }> = ({ src, from = 0, rate = 1, y = 0, scale = 1, x = 0, children, rot = 0 }) => (
-  <div style={{ position: 'absolute', left: 540 - 310, top: 520, width: 620, height: 1290, transform: `translate(${x}px, ${y}px) scale(${scale}) rotate(${rot}deg)`, transformOrigin: '50% 0%',
+  <div style={{ position: 'absolute', left: 540 - 310, top: 340, width: 620, height: 1290, transform: `translate(${x}px, ${y}px) scale(${scale * PH}) rotate(${rot}deg)`, transformOrigin: '50% 0%',
     borderRadius: 96, background: '#0B0F14', padding: 16, boxShadow: '0 40px 80px -30px rgba(15,31,61,.35)' }}>
     <div style={{ width: '100%', height: '100%', borderRadius: 82, overflow: 'hidden', position: 'relative', background: '#fff' }}>
       {src ? <OffthreadVideo src={staticFile(src)} startFrom={Math.round(from * 30)} playbackRate={rate} muted style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top' }} /> : null}
@@ -220,7 +222,7 @@ const Hook: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
       <Deco />
       <Title lines={s.ifq} lang={lang} hl={1} size={90} top={150} at={c2} />
       <LockPhone y={(1 - ph) * 1100 + 130}>
-        <div style={{ position: 'absolute', left: 34, right: 34, top: 560, transform: `translateY(${(1 - card) * 900}px) rotate(${(1 - card) * 8}deg)` }}>
+        <div style={{ position: 'absolute', left: 34, right: 34, top: 600, transform: `translateY(${(1 - card) * 900}px) rotate(${(1 - card) * 8}deg)` }}>
           <div style={{ borderRadius: 34, overflow: 'hidden', background: LILA.col, color: '#fff', boxShadow: '0 30px 60px -20px rgba(0,0,0,.6)', direction: he ? 'rtl' : 'ltr' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '22px 24px' }}><div style={{ width: 60, height: 60, borderRadius: 30, background: '#fff', display: 'grid', placeItems: 'center' }}><Ico d={IC[LILA.ic]} s={34} c={LILA.col} w={2} /></div>
               <span style={{ font: `700 32px/1 ${F}`, flex: 1 }}>{he ? LILA.he : LILA.fr}</span><span style={{ font: `600 32px/1 ui-monospace, Menlo, monospace`, direction: 'ltr' }}>{3}/{LILA.n}</span></div>
@@ -229,7 +231,7 @@ const Hook: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
               background: i < 3 ? '#fff' : 'transparent', border: i < 3 ? 'none' : '2.5px solid rgba(255,255,255,.6)', display: 'grid', placeItems: 'center' }}>{i < 3 ? <Ico d={IC[LILA.ic]} s={22} c={LILA.col} w={2.4} /> : null}</div>)}</div>
           </div></div>
       </LockPhone>
-      <div style={{ position: 'absolute', top: 1010, left: 110, opacity: nt, transform: `translateY(${(1 - nt) * -200}px) scale(${0.9 + 0.1 * nt})` }}>
+      <div style={{ position: 'absolute', top: 780, left: 110, opacity: nt, transform: `translateY(${(1 - nt) * -200}px) scale(${0.9 + 0.1 * nt})` }}>
         <Notif ic={IC.stamp} bg={K.green} t1={(he ? LILA.he : LILA.fr) + ' · ' + s.newStamp} t2={s.newStampS} lang={lang} now={s.now} /></div>
     </> : null}
   </AbsoluteFill>);
@@ -328,7 +330,7 @@ const Auto: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
     {s.n.map((x, i) => (LILA.notif && (i === 1 || i === 2) ? LILA.notif[lang][i - 1] : x)).map(([a, b], i) => { const k = pop(f, cu[i], fps, { damping: 15, stiffness: 160, mass: 0.7 });
       // la plus récente arrive en haut (sous l'heure), les autres glissent vers le bas en douceur
       const slot = cu.reduce((acc, c, j) => acc + (j > i ? pop(f, c, fps, { damping: 16, stiffness: 140, mass: 0.8 }) : 0), 0);
-      return <div key={i} style={{ position: 'absolute', left: 110, top: 1010 + slot * 172, opacity: k * Math.max(0, 1 - Math.max(0, slot - 2.2) * 2), transform: `translateY(${(1 - k) * -90}px) scale(${(0.92 + 0.08 * k) * (1 - slot * 0.02)})` }}>
+      return <div key={i} style={{ position: 'absolute', left: 110, top: 780 + slot * 172, opacity: k * Math.max(0, 1 - Math.max(0, slot - 2.2) * 2), transform: `translateY(${(1 - k) * -90}px) scale(${(0.92 + 0.08 * k) * (1 - slot * 0.02)})` }}>
         <Notif ic={ics[i][0]} bg={ics[i][1]} t1={a} t2={b} lang={lang} now={s.now} /></div>; })}
   </AbsoluteFill>);
 };
@@ -404,7 +406,7 @@ const Wallet: React.FC<{ s: typeof STR.fr; lang: Lang }> = ({ s, lang }) => {
         <AbsoluteFill style={{ background: '#05080D', opacity: 1 - lit }} />
       </AbsoluteFill>
     </Phone>
-    <NeonFrame f={f} x={214} y={634} w={652} h={1322} r={110} />
+    <NeonFrame f={f} x={259} y={456} w={561} h={1137} r={95} />
   </AbsoluteFill>);
 };
 // Pour tous les commerces : 8 cartes de vrais métiers (photo, couleurs, cadeau) qui apparaissent une à une
