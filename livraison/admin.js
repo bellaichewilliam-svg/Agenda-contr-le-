@@ -2400,8 +2400,8 @@ function waCard() {
       <a class="btn btn-primary" id="waNext"${list.some(c => !sent.has(c.key)) ? "" : " hidden"}>📲 Suivant</a>
     </div>
     <p class="wa-count"><b>${done}</b> / ${list.length} envoyés pour « ${UI.esc(tpl.t)} »${done ? ` · <button class="btn btn-link btn-sm" id="waReset">Recommencer la liste</button>` : ""}</p>
-    <div class="wa-list${waState.open ? " open" : ""}">${list.map(row).join("") || `<p class="muted small">Aucun client avec un portable pour l'instant.</p>`}</div>
-    ${list.length > 8 ? `<button class="btn btn-link btn-sm" id="waMore">${waState.open ? "Réduire la liste" : `Voir les ${list.length} clients`}</button>` : ""}
+    <div class="wa-list${waState.open || list.length <= 30 ? " open" : ""}">${list.map(row).join("") || `<p class="muted small">Aucun client avec un portable pour l'instant.</p>`}</div>
+    ${list.length > 30 ? `<button class="btn btn-link btn-sm" id="waMore">${waState.open ? "Réduire la liste" : `Voir les ${list.length} clients`}</button>` : ""}
   </div>`;
 }
 function clientCount(days) {
