@@ -287,3 +287,8 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .sw.on:after{transform:translateX(18px);background:#0B0B0E}
 [dir=rtl] .sw:after{left:auto;right:3px}
 [dir=rtl] .sw.on:after{transform:translateX(-18px)}
+h2.sec.hs{display:flex;align-items:center;justify-content:space-between}
+h2.sec.hs button{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--tx2)}
+h2.sec.hs button .ms{font-size:22px}
+.li .drag{margin-inline-start:auto;touch-action:none;color:var(--tx3)}
+.li.dragging{background:var(--s2);border-radius:8px}
