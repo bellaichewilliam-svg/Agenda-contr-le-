@@ -1,15 +1,15 @@
--- (patron, 30/11 : « ça n'a pas demandé le ticket », course C261130-9WJF livrée par le patron lui-même)
--- Avant : le patron pouvait toujours clore une course d'achat sans ticket (pour clore à la main celle d'un livreur).
--- Maintenant : quand le patron livre lui-même, le ticket du magasin (photo + montant) est obligatoire comme pour tout livreur ;
--- il peut toujours clore à la main la course d'un AUTRE livreur.
-create or replace function public.orders_goods_livree() returns trigger
-language plpgsql security definer set search_path to 'public' as $function$
+-- (patron, 30/11 : « je n'avais même pas l'option pour faire la photo et l'envoyer au client »)
+-- 1. Le patron peut toujours clore une course d'achat sans ticket (orders_goods_livree inchangée : « not public.is_admin() »).
+-- 2. Ticket du magasin AVANT le paiement Bit quand le livreur avance les articles (goods_after), et pour le patron :
+--    dans public.courier_goods_ticket, la ligne
+--      if not cash and o.payment_status <> 'paye' then raise exception 'not_paid'; end if;
+--    devient
+--      if not cash and o.payment_status <> 'paye' and not coalesce(o.goods_after, false) and not public.is_admin() then raise exception 'not_paid'; end if;
+--    (appliqué par remplacement de cette seule ligne dans la fonction en place, le reste est identique)
+do $$
+declare d text := pg_get_functiondef('public.courier_goods_ticket(uuid,numeric,text)'::regprocedure);
+  old text := 'if not cash and o.payment_status <> ''paye'' then raise exception ''not_paid''; end if;';
+  new text := 'if not cash and o.payment_status <> ''paye'' and not coalesce(o.goods_after, false) and not public.is_admin() then raise exception ''not_paid''; end if;';
 begin
-  if new.status = 'livree' and old.status is distinct from 'livree' and new.goods_prepay
-     and (not public.is_admin() or coalesce(auth.uid() = new.courier_id, false)) then
-    if new.goods_spent is null then raise exception 'ticket_required'; end if;
-    if new.goods_refund_status in ('a_rendre', 'a_completer') then raise exception 'goods_refund_pending'; end if;
-  end if;
-  return new;
-end;
-$function$;
+  if position(old in d) > 0 then execute replace(d, old, new); end if;
+end $$;

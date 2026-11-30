@@ -1236,7 +1236,10 @@ document.addEventListener("click", async e => {
   await load();
 });
 function goodsActs(o) {
-  if (!o.goods_prepay || !["confirmee", "recuperee"].includes(o.status) || (o.payment_method !== "cash" && o.payment_status !== "paye")) return "";
+  // (patron, 30/11) le ticket ne dépend pas du paiement quand le livreur avance les articles, ni pour le patron qui
+  // a passé l'étape du paiement : le bouton photo + montant est toujours là pour prévenir le client
+  const paidOk = o.payment_method === "cash" || o.payment_status === "paye" || o.goods_after || !!(me && me.role === "admin");
+  if (!o.goods_prepay || !["confirmee", "recuperee"].includes(o.status) || !paidOk) return "";
   const id = UI.esc(o.id);
   if (o.hop_buy && o.goods_spent == null && !Store.buyDone(o)) return "";
   if (o.goods_spent == null) return `<button type="button" class="btn btn-sm btn-primary" data-goods-ticket="${id}">🧾 Ticket du magasin (photo + montant)</button>`;
