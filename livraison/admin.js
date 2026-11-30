@@ -2328,7 +2328,20 @@ function renderRequests(view) {
 const CLIENT_TPL = [
   "🛵 HOP! livre ce soir dans tout Netanya : commandez en 1 minute ! · הופ! מוביל הערב בכל נתניה: מזמינים בדקה!",
   "🍔 Un petit creux ? Commandez au restaurant, on vous l'apporte vite. · רעבים? הזמינו מהמסעדה ואנחנו נביא מהר.",
-  "🙏 Merci d'être client HOP! Votre avis compte : répondez-nous ici. · תודה שאתם לקוחות הופ! נשמח לשמוע מכם כאן."
+  "🙏 Merci d'être client HOP! Votre avis compte : répondez-nous ici. · תודה שאתם לקוחות הופ! נשמח לשמוע מכם כאן.",
+  "😋 Un petit creux ? Burger, sushi, pizza… HOP! vous l'apporte chaud 🛵🔥 · רעבים? המבורגר, סושי, פיצה… הופ! מביאים לכם חם 🛵🔥",
+  "🛋️ Flemme de sortir ? Courses, repas, pharmacie : on y va pour vous, dès 25 ₪ en ville 🧡 · אין כוח לצאת? קניות, אוכל, בית מרקחת: הולכים בשבילכם, החל מ־25 ₪ בעיר 🧡",
+  "🌧️ Il pleut ! Restez au sec, HOP! fait vos courses et vous les apporte ☔ · יורד גשם! תישארו יבשים, הופ! עושים לכם את הקניות ומביאים ☔",
+  "🕯️ Chabbat approche : challah, vin, fleurs… HOP! s'en occupe. Chabbat chalom ! ✨ · שבת מתקרבת: חלות, יין, פרחים… הופ! דואגים. שבת שלום! ✨",
+  "🌙 Ce soir, on ne cuisine pas ! Votre plat préféré, livré au plus vite 🍕 · הערב לא מבשלים! המנה האהובה עליכם, הכי מהר 🍕",
+  "☀️ Bonjour ! Pain frais, lait, café… on fait vos courses, vous restez en pyjama 😄 · בוקר טוב! לחם טרי, חלב, קפה… אנחנו קונים, אתם בפיג'מה 😄",
+  "🤧 Un rhume ? HOP! passe à la pharmacie pour vous, sans ordonnance 💊 · מצוננים? הופ! קופצים לבית המרקחת בשבילכם, בלי מרשם 💊",
+  "🔑 Un oubli ? Clés, document, chargeur : HOP! va le chercher pour vous 🛵 · שכחתם משהו? מפתחות, מסמך, מטען: הופ! אוספים בשבילכם 🛵",
+  "🎙️ Pas envie d'écrire ? Dites-le à Hoppy, il s'occupe de tout 🦘 · אין חשק לכתוב? תגידו להופי, הוא מטפל בהכול 🦘",
+  "💰 Votre liste de courses comparée magasin par magasin : le moins cher gagne 🛒 · רשימת הקניות שלכם בהשוואה בין החנויות: הכי זול מנצח 🛒",
+  "🎉 C'est le week-end ! Apéro, chips, boissons fraîches : HOP! remplit le frigo 🍹 · סוף שבוע! נשנושים, צ'יפס, שתייה קרה: הופ! ממלאים את המקרר 🍹",
+  "💐 Envie de faire plaisir ? Fleurs, cadeau, chocolat : HOP! l'apporte 🎁 · רוצים לשמח? פרחים, מתנה, שוקולד: הופ! מביאים 🎁",
+  "🏠 Nouveau : Max Stock sur HOP! Déco, rangement, jouets… on vous livre ✨ · חדש: מקס סטוק בהופ! עיצוב, אחסון, צעצועים… עד הבית ✨"
 ];
 // --- 📲 WhatsApp perso à tous nos clients (patron, 11/11 : « envoyer les messages à toutes les personnes qui ont commandé,
 // sur mon WhatsApp normal, pas le pro ») : un bouton par client, son prénom et sa langue, coché une fois envoyé
@@ -2342,7 +2355,36 @@ const WA_TPL = [
   { id: "promos", t: "🔥 HOP! à vos promos", fr: "🔥 HOP! à vos promos, {prenom} ! Les promos des grandes enseignes au même endroit, et on vous les livre.\n👉 {lienPromos}",
     he: "🔥 הופ! למבצעים, {prenom}! כל המבצעים של הרשתות הגדולות במקום אחד, ואנחנו מביאים עד הבית.\n👉 {lienPromos}" },
   { id: "colis", t: "📦 Colis / poste", fr: "Bonjour {prenom} 📦 Un colis à récupérer à la poste ou au point relais ? Envoyez-nous le SMS reçu, HOP! va le chercher pour vous.\n👉 {lien}",
-    he: "שלום {prenom} 📦 יש לכם חבילה לאסוף מהדואר או מנקודת איסוף? שלחו לנו את ההודעה שקיבלתם והופ! יביא אותה אליכם.\n👉 {lien}" }
+    he: "שלום {prenom} 📦 יש לכם חבילה לאסוף מהדואר או מנקודת איסוף? שלחו לנו את ההודעה שקיבלתם והופ! יביא אותה אליכם.\n👉 {lien}" },
+  // (patron, 30/11 : « il faut tout le temps que j'envoie des choses sympathiques ») messages légers, avec émoticônes
+  { id: "creux", t: "😋 Un petit creux ?", fr: "Un petit creux, {prenom} ? 😋🍔\nBurger, sushi, pizza… choisissez votre resto, HOP! vous l'apporte chaud 🛵🔥\n👉 {lien}",
+    he: "רעבים, {prenom}? 😋🍔\nהמבורגר, סושי, פיצה… בוחרים מסעדה, והופ! מביאים לכם חם 🛵🔥\n👉 {lien}" },
+  { id: "flemme", t: "🛋️ Flemme de sortir", fr: "Flemme de sortir, {prenom} ? 🛋️😌\nRestez au chaud : courses, repas, pharmacie… HOP! y va pour vous, dès 25 ₪ en ville 🧡\n👉 {lien}",
+    he: "אין כוח לצאת, {prenom}? 🛋️😌\nתישארו בבית: קניות, אוכל, בית מרקחת… הופ! הולכים בשבילכם, החל מ־25 ₪ בעיר 🧡\n👉 {lien}" },
+  { id: "pluie", t: "🌧️ Il pleut", fr: "Il pleut à Netanya 🌧️☔ {prenom}, ne vous mouillez pas !\nHOP! va faire vos courses et vous les apporte à la maison 🛵💧\n👉 {lien}",
+    he: "יורד גשם בנתניה 🌧️☔ {prenom}, אל תירטבו!\nהופ! עושים לכם את הקניות ומביאים עד הבית 🛵💧\n👉 {lien}" },
+  { id: "chabbat", t: "🕯️ Chabbat", fr: "Chabbat approche 🕯️🍷 {prenom}, pas le temps de courir ?\nChallah, vin, fleurs, courses… HOP! s'en occupe avant Chabbat. Chabbat chalom ! ✨\n👉 {lien}",
+    he: "שבת מתקרבת 🕯️🍷 {prenom}, אין זמן לרוץ?\nחלות, יין, פרחים, קניות… הופ! דואגים לכם לפני שבת. שבת שלום! ✨\n👉 {lien}" },
+  { id: "soir", t: "🌙 Ce soir", fr: "Ce soir, on ne cuisine pas ! 🌙🍕\n{prenom}, commandez votre plat préféré, HOP! vous le livre au plus vite 😋\n👉 {lien}",
+    he: "הערב לא מבשלים! 🌙🍕\n{prenom}, הזמינו את המנה האהובה עליכם, והופ! מביאים הכי מהר 😋\n👉 {lien}" },
+  { id: "matin", t: "☀️ Bonjour", fr: "Bonjour {prenom} ☀️🥐\nPain frais, lait, café… on vous fait les courses du matin, vous restez en pyjama 😄\n👉 {lien}",
+    he: "בוקר טוב {prenom} ☀️🥐\nלחם טרי, חלב, קפה… אנחנו עושים לכם את קניות הבוקר, ואתם נשארים בפיג'מה 😄\n👉 {lien}" },
+  { id: "pharma", t: "💊 Pharmacie", fr: "{prenom}, un rhume ? 🤧💊\nAcamol, sirop, couches… HOP! passe à la pharmacie pour vous, sans ordonnance. Prenez soin de vous 🧡\n👉 {lien}",
+    he: "{prenom}, מצוננים? 🤧💊\nאקמול, סירופ, חיתולים… הופ! קופצים לבית המרקחת בשבילכם, בלי מרשם. תרגישו טוב 🧡\n👉 {lien}" },
+  { id: "oubli", t: "🔑 Un oubli ?", fr: "Oups, un oubli ? 🔑😅 {prenom}, des clés, un document, un chargeur…\nHOP! va le chercher et vous l'apporte, dès 25 ₪ en ville 🛵\n👉 {lien}",
+    he: "אופס, שכחתם משהו? 🔑😅 {prenom}, מפתחות, מסמך, מטען…\nהופ! אוספים ומביאים לכם, החל מ־25 ₪ בעיר 🛵\n👉 {lien}" },
+  { id: "bureau", t: "🏢 Au bureau", fr: "{prenom}, coincé au bureau ? 🏢☕\nDéjeuner, café, papeterie… restez à votre place, HOP! y va pour vous 🛵\n👉 {lien}",
+    he: "{prenom}, תקועים במשרד? 🏢☕\nצהריים, קפה, ציוד משרדי… תישארו במקום, הופ! הולכים בשבילכם 🛵\n👉 {lien}" },
+  { id: "hoppy", t: "🦘 Dites-le à Hoppy", fr: "{prenom}, pas envie d'écrire ? 🎙️🦘\nDites simplement à Hoppy ce qu'il vous faut, il s'occupe de tout dans l'appli HOP! 😉\n👉 {lien}",
+    he: "{prenom}, אין חשק לכתוב? 🎙️🦘\nפשוט תגידו להופי מה צריך, והוא מטפל בהכול באפליקציה של הופ! 😉\n👉 {lien}" },
+  { id: "compare", t: "💰 Le moins cher", fr: "{prenom}, on compare pour vous ! 💰🛒\nVotre liste de courses, magasin par magasin : le moins cher gagne, on vous livre 🧡\n👉 {lien}",
+    he: "{prenom}, אנחנו משווים בשבילכם! 💰🛒\nרשימת הקניות שלכם, חנות אחרי חנות: הכי זול מנצח, ואנחנו מביאים 🧡\n👉 {lien}" },
+  { id: "weekend", t: "🎉 Week-end", fr: "C'est le week-end, {prenom} ! 🎉😎\nApéro, chips, boissons fraîches… HOP! remplit le frigo, vous profitez 🍹\n👉 {lien}",
+    he: "סוף שבוע, {prenom}! 🎉😎\nנשנושים, צ'יפס, שתייה קרה… הופ! ממלאים את המקרר, ואתם נהנים 🍹\n👉 {lien}" },
+  { id: "fleurs", t: "💐 Faire plaisir", fr: "{prenom}, envie de faire plaisir ? 💐🎁\nFleurs, cadeau, chocolat… HOP! l'apporte à la personne que vous aimez 🧡\n👉 {lien}",
+    he: "{prenom}, רוצים לשמח מישהו? 💐🎁\nפרחים, מתנה, שוקולד… הופ! מביאים לאדם שאתם אוהבים 🧡\n👉 {lien}" },
+  { id: "maxstock", t: "🏠 Max Stock", fr: "Nouveau sur HOP! : Max Stock 🏠✨ {prenom}, déco, rangement, vaisselle, jouets…\nOn y va pour vous et on vous livre 🛵\n👉 {lien}",
+    he: "חדש בהופ!: מקס סטוק 🏠✨ {prenom}, עיצוב, אחסון, כלים, צעצועים…\nאנחנו הולכים בשבילכם ומביאים עד הבית 🛵\n👉 {lien}" }
 ];
 const waState = { tpl: 0, fr: null, he: null, lang: "all", open: false };
 const waD9 = p => String(p || "").replace(/\D/g, "").slice(-9);
