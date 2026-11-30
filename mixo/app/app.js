@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube email';
-const VERSION = '1.5';
+const VERSION = '1.6';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -316,7 +316,7 @@ function vHome() {
   const hr = new Date().getHours();
   const greet = hr < 12 ? t('morning') : hr < 18 ? t('afternoon') : t('evening');
   let h = topBar() + `<div class="greet">${esc(greet)}</div>`;
-  if (isAndroid && !isBrave && !DEMO) h += `<div class="banner">${icon('bedtime')}<span>${esc(t('notBrave'))}</span></div>`;
+  if (isAndroid && !isBrave && !DEMO && !braveOn()) h += `<div class="banner">${icon('bedtime')}<span>${esc(t('notBrave'))}</span></div>`;
   if (S.err && !S.playlists) { $('#view').innerHTML = h + errorBox(); return; }
   const pls = libSorted('played');
   h += `<div class="quick"><a class="q" href="#/pl/LIKED">${likedCover()}<span class="n">${esc(t('liked'))}</span></a>` +
@@ -612,11 +612,37 @@ function vSettings() {
     `<div class="me">${me.av ? `<img src="${esc(me.av)}" alt="">` : ''}<div><b>${esc(me.name || '')}</b><span>${esc(t('account'))} Google</span></div></div>` +
     `<div class="grp"><h3>${esc(t('language'))}</h3>` + Object.keys(I18N).map(k =>
       `<button class="opt${k === S.lang ? ' on' : ''}" data-lang="${k}"><span class="lb">${esc(I18N[k].name)}</span>${k === S.lang ? icon('check') : ''}</button>`).join('') + `</div>` +
-    `<div class="grp"><h3>${esc(t('braveTitle'))}</h3><p>${esc(t('braveText'))}</p></div>` +
+    `<div class="grp"><h3>${esc(t('braveTitle'))}</h3>` +
+    (isAndroid ? `<button class="opt" id="set-brave"><span class="lb">${esc(t('setBraveOpen'))}<small>${esc(t('setBraveSub'))}</small></span><span class="sw${braveOn() ? ' on' : ''}"></span></button>` : '') +
+    `<p>${esc(t('braveText'))}</p></div>` +
     `<div class="grp"><button class="opt" id="logout">${icon('logout')}<span class="lb">${esc(t('logout'))}</span></button></div>` +
     `<div class="ver">Mixo ${VERSION}</div>`;
   $('#view').querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; LS.set('lang', S.lang); applyLang(); route(true); updateNow(); });
   $('#logout').onclick = logout;
+  const sb = $('#set-brave'); if (sb) sb.onclick = () => { LS.set('openBrave', !braveOn()); vSettings(); if (braveOn() && !isBrave) braveGate(true); };
+}
+
+/* ---------- Ouvrir dans Brave (Android) ---------- */
+// Réglage du compte, gardé dans le navigateur où il est choisi. Allumé par défaut.
+const braveOn = () => LS.get('openBrave', true);
+function braveIntent() {
+  const fallback = 'https://play.google.com/store/apps/details?id=com.brave.browser';
+  return 'intent://' + location.host + location.pathname + '?b=1#Intent;scheme=https;package=com.brave.browser;S.browser_fallback_url=' + encodeURIComponent(fallback) + ';end';
+}
+// Hors de Brave : on bascule tout seul vers Brave ; si le téléphone bloque, un seul appui sur le bouton.
+function braveGate(force) {
+  // arrivé par la bascule : on est dans Brave, on ne rebascule jamais (pas de boucle d'onglets)
+  if (/[?&]b=1/.test(location.search)) { LS.set('braveHere', true); history.replaceState(null, '', location.pathname + location.hash); return false; }
+  if (LS.get('braveHere', false)) return false;
+  if (!isAndroid || isBrave || DEMO || (!force && !braveOn())) return false;
+  const g = document.createElement('div'); g.id = 'brave-gate';
+  g.innerHTML = `<div class="biglogo">mix<i>o</i></div><p class="tag">${esc(t('gateText'))}</p>` +
+    `<a class="gbtn bravebtn" href="${braveIntent()}">${icon('open_in_new')}<span>${esc(t('openInBrave'))}</span></a>` +
+    `<button class="stay" id="gate-stay">${esc(t('stayHere'))}</button>`;
+  document.body.appendChild(g);
+  $('#gate-stay').onclick = () => { LS.set('openBrave', false); g.remove(); };
+  try { if (!sessionStorage.getItem('mixo.braveTried')) { sessionStorage.setItem('mixo.braveTried', '1'); location.href = braveIntent(); } } catch (e) {}
+  return true;
 }
 
 /* ---------- feuilles ---------- */
@@ -1076,6 +1102,7 @@ function startApp() {
 applyLang();
 if ('serviceWorker' in navigator && !DEMO && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 (function init() {
+  braveGate();
   if (DEMO) { S.token = 'demo'; S.exp = Infinity; startApp(); return; }
   const tk = LS.get('tok', null);
   // le serveur garde-t-il la connexion ? (réponse rapide, sans compte)
