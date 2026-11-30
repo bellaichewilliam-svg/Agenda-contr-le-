@@ -269,7 +269,7 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .qdim.open{opacity:1;pointer-events:auto}
 .qpanel{position:absolute;left:0;right:0;bottom:0;max-height:80%;background:#141418;border-radius:22px 22px 0 0;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);overflow-y:auto;padding:10px 0 calc(16px + var(--safe-b));touch-action:pan-y}
 .qpanel.open{transform:none}
-.qacts{display:grid;grid-template-columns:repeat(4,1fr);padding:2px 8px 14px;border-bottom:1px solid var(--line)}
+.qacts{display:grid;grid-template-columns:repeat(5,1fr);padding:2px 8px 14px;border-bottom:1px solid var(--line)}
 .qacts button{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:11.5px;font-weight:500;color:var(--tx2);padding:6px 0}
 .qacts .ms{font-size:26px;color:#fff;width:auto}
 .qacts .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:90%}

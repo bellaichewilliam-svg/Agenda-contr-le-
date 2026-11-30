@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.10';
+const VERSION = '1.11';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -732,6 +732,7 @@ function trackSheet(tr, from) {
     `<button class="opt" data-k="add">${icon('playlist_add')}<span class="lb">${esc(t('addTo'))}</span></button>` +
     (inOwn ? `<button class="opt" data-k="rm">${icon('playlist_remove')}<span class="lb">${esc(t('removeFrom'))}</span></button>` : '') +
     (tr.ch ? `<button class="opt" data-k="artist">${icon('person')}<span class="lb">${esc(t('artistGo'))}</span></button>` : '') +
+    `<button class="opt" data-k="album">${icon('album')}<span class="lb">${esc(t('albumGo'))}</span></button>` +
     `<button class="opt" data-k="share">${icon('share')}<span class="lb">${esc(t('share'))}</span></button>` +
     `<button class="opt" data-k="yt">${icon('smart_display')}<span class="lb">${esc(t('openYT'))}</span></button>`,
     e => {
@@ -740,6 +741,7 @@ function trackSheet(tr, from) {
       else if (b.dataset.k === 'add') afterNav(() => addToSheet(tr));
       else if (b.dataset.k === 'rm') removeFrom(tr, from.id);
       else if (b.dataset.k === 'artist') afterNav(() => goArtist(tr));
+      else if (b.dataset.k === 'album') afterNav(() => goAlbum(tr));
       else if (b.dataset.k === 'share') share(tr.title + ' · ' + tr.artist, 'https://youtu.be/' + tr.vid);
       else window.open('https://www.youtube.com/watch?v=' + tr.vid, '_blank');
     });
@@ -816,6 +818,38 @@ function linkSheet() {
 }
 
 /* ---------- Page artiste ---------- */
+// Album d'un titre : YouTube écrit le nom de l'album dans la fiche des titres « officiels » ;
+// on cherche d'abord dans les listes de l'artiste (gratuit), sinon une recherche YouTube.
+const albumCache = {};
+async function findAlbum(tr) {
+  if (tr.vid in albumCache) return albumCache[tr.vid];
+  const j = await yt('videos', { part: 'snippet', id: tr.vid });
+  const d = (j.items && j.items[0] && j.items[0].snippet.description) || '';
+  const m = d.match(/Provided to YouTube by[^\n]*\n\n[^\n]*·[^\n]*\n\n([^\n]+)\n/);
+  const album = m ? m[1].trim() : '';
+  if (!album) return albumCache[tr.vid] = null;
+  const n = norm(album);
+  let id = null;
+  if (tr.ch) {
+    const pl = await yt('playlists', { part: 'snippet', channelId: tr.ch, maxResults: 50 }).catch(() => ({ items: [] }));
+    const p = (pl.items || []).find(x => norm(x.snippet.title) === n) || (pl.items || []).find(x => norm(x.snippet.title).includes(n));
+    if (p) id = p.id;
+  }
+  if (!id) {
+    const sr = await yt('search', { part: 'snippet', type: 'playlist', maxResults: 5, q: album + ' ' + tr.artist });
+    const p = (sr.items || []).find(x => norm(x.snippet.title).includes(n));
+    if (p) id = p.id.playlistId;
+  }
+  return albumCache[tr.vid] = id ? { id, name: album } : null;
+}
+async function goAlbum(tr) {
+  toast(t('albumSearch'));
+  try {
+    const a = await findAlbum(tr);
+    if (!a) return toast(t('albumNone'));
+    closePlayer(true); location.hash = '#/pl/' + encodeURIComponent(a.id);
+  } catch (e) { if (e.message !== 'auth' && e.message !== 'quota') toast(t('albumNone')); }
+}
 function goArtist(tr) { closePlayer(true); location.hash = '#/artist/' + encodeURIComponent(tr.ch) + '/' + encodeURIComponent(tr.artist); }
 const artistCache = {};
 async function vArtist(ch, name) {
@@ -1037,7 +1071,7 @@ function updateNow() {
   });
   const nx = P.q.slice(P.i + 1, P.i + 6);
   const nl = $('#p-next-list');
-  $('#l-add').textContent = t('qAdd'); $('#l-art').textContent = t('qArt'); $('#l-share').textContent = t('share');
+  $('#l-add').textContent = t('qAdd'); $('#l-art').textContent = t('qArt'); $('#l-alb').textContent = t('qAlb'); $('#l-share').textContent = t('share');
   $('#p-art2').style.visibility = tr.ch ? '' : 'hidden';
   nl.innerHTML = `<h5>${esc(t('upNext'))}</h5>` + nx.map((x, k) => trackRow(x, P.i + 1 + k).replace(/<button class="ibtn lkb[\s\S]*?<\/button><button class="ibtn" data-act="more">[\s\S]*?<\/button>/, '')).join('');
   nl.onclick = e => { const r = e.target.closest('.tr'); if (!r) return; const j = +r.dataset.i; P.skip = true; if (P.ready && j < P.chunk + P.clen) P.yt.playVideoAt(j - P.chunk); else loadChunk(j, 0); P.i = j; updateNow(); };
@@ -1071,6 +1105,7 @@ function bindPlayer() {
   $('#p-share').onclick = () => { const tr = P.q[P.i]; tr && share(tr.title + ' · ' + tr.artist, 'https://youtu.be/' + tr.vid); };
   $('#p-add').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); addToSheet(tr); } };
   $('#p-art2').onclick = () => { const tr = P.q[P.i]; if (tr && tr.ch) { queuePanel(false); goArtist(tr); } };
+  $('#p-alb').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); goAlbum(tr); } };
   $('#p-grab').onclick = () => queuePanel(true);
   $('#p-qdim').onclick = () => queuePanel(false);
   $('#p-yt').onclick = () => { const tr = P.q[P.i]; if (tr) { P.ready && P.yt.pauseVideo(); window.open('https://www.youtube.com/watch?v=' + tr.vid, '_blank'); } };
