@@ -1,6 +1,7 @@
 // Mixo : textes de l'appli en français, hébreu et russe.
 window.I18N = {
   fr: {
+    backExit: 'Appuyez encore sur retour pour quitter Mixo',
     flowPrep: 'Votre Flow se prépare…',
     banT: 'Ne plus proposer ce titre', banA: a => 'Ne plus proposer ' + a, bannedT: 'Ce titre ne sera plus proposé', bannedA: 'Cet artiste ne sera plus proposé', bannedList: 'Ne plus proposer', unban: 'Rétablir',
     listening: 'Écoute', avoidLive: 'Éviter les versions live', avoidLiveSub: 'Dans les mix, Mon Flow, les ambiances et la recherche. Vos listes ne sont pas touchées.', liveSkipped: 'Version live passée',
@@ -61,6 +62,7 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' h ' : '') + m + ' min'
   },
   he: {
+    backExit: 'לחצו שוב על חזרה כדי לצאת מ־Mixo',
     flowPrep: 'הפלואו שלכם מתכונן…',
     banT: 'לא להציע יותר את השיר', banA: a => 'לא להציע יותר את ' + a, bannedT: 'השיר לא יוצע יותר', bannedA: 'האמן לא יוצע יותר', bannedList: 'לא להציע', unban: 'להחזיר',
     listening: 'האזנה', avoidLive: 'להימנע מהופעות חיות', avoidLiveSub: 'במיקסים, בפלואו, באווירות ובחיפוש. הרשימות שלכם לא משתנות.', liveSkipped: 'דילגנו על הופעה חיה',
@@ -121,6 +123,7 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' שע׳ ' : '') + m + ' דק׳'
   },
   ru: {
+    backExit: 'Нажмите «назад» ещё раз, чтобы выйти из Mixo',
     flowPrep: 'Готовим ваш Flow…',
     banT: 'Больше не предлагать трек', banA: a => 'Больше не предлагать: ' + a, bannedT: 'Трек больше не будет предлагаться', bannedA: 'Исполнитель больше не будет предлагаться', bannedList: 'Не предлагать', unban: 'Вернуть',
     listening: 'Прослушивание', avoidLive: 'Без концертных версий', avoidLiveSub: 'В миксах, Flow, настроениях и поиске. Ваши плейлисты не меняются.', liveSkipped: 'Концертная версия пропущена',

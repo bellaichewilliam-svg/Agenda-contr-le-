@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.25';
+const VERSION = '1.26';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -1489,7 +1489,18 @@ function closePlayer(silent) {
   p.classList.remove('open'); p.setAttribute('aria-hidden', 'true'); queuePanel(false);
   if (!silent && history.state && history.state.player) history.back();
 }
-window.addEventListener('popstate', () => { if ($('#sheet')) closeSheet(true); else closePlayer(true); });
+// Retour : on reste dans Mixo. Sur l'accueil, il faut appuyer deux fois pour quitter.
+let exitArmed = false, exitTimer = 0;
+function armGuard() { if (!(history.state && history.state.g)) history.pushState({ g: 1 }, ''); }
+window.addEventListener('popstate', e => {
+  if ($('#sheet')) { closeSheet(true); return; }
+  if ($('#player').classList.contains('open')) { closePlayer(true); return; }
+  if (e.state && e.state.root) {
+    if (exitArmed) { history.back(); return; }
+    exitArmed = true; toast(t('backExit')); history.pushState({ g: 1 }, '');
+    clearTimeout(exitTimer); exitTimer = setTimeout(() => { exitArmed = false; }, 2500);
+  }
+});
 function bindPlayer() {
   $('#mini').onclick = e => {
     if (e.target.closest('#m-play')) { e.stopPropagation(); toggle(); return; }
@@ -1603,7 +1614,7 @@ let started = false;
 function startApp() {
   $('#login').hidden = true; $('#app').hidden = false; $('#nav').hidden = false;
   const pend = LS.get('pending', ''); if (pend) { LS.del('pending'); if (!/^#\/(t|pl)\//.test(location.hash)) history.replaceState(null, '', location.pathname + pend); }
-  if (!started) { started = true; loadYT(); bindPlayer(); restoreNow(); }
+  if (!started) { started = true; loadYT(); bindPlayer(); restoreNow(); history.replaceState({ root: 1 }, ''); armGuard(); }
   route(false); bootData();
 }
 
