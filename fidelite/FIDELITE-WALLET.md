@@ -95,3 +95,9 @@ Sans le Wallet (avant les clés), la même carte existe en page web (lien gardé
 - 3 versions × 2 langues dans `fidelite/video/` : `carte-fidelite-<lila|resto|barber>-<fr|he>.mp4` (≈ 1 min 38, voix Gemini Sulafat, musique synthétisée).
 - Montage : `video/src/Fidelite3.tsx` (compositions `Fidelite3Lila`, `Fidelite3Resto`, `Fidelite3Barber` + `He`), son et minutage : `python3 video/scripts/fid3_mix.py`.
 - Clips de l'appli filmés puis convertis en 60 i/s (fluide), téléphone centré, notifications propres à chaque métier.
+
+## Demande de tampon avec validation (30/11/2026)
+- Option du commerçant (onglet Tamponner, « Tampon en libre-service ») : le client scanne le QR du comptoir, appuie sur « Demander mon tampon » ; le commerçant voit « Demandes en attente » (son + vibration, liste mise à jour toutes les 4 s) et accepte ✓ ou refuse ✗.
+- Anti-triche : une demande à la fois, 1 à 3 tampons acceptés par client et par jour (réglable), 6 demandes / jour max, une demande sans réponse expire au bout de 10 min.
+- Commerces exemples : si personne ne valide dans les 8 s, la demande est acceptée toute seule (pour la démonstration).
+- Base : `supabase/fidelite-v7-demande-tampon.sql` (table `fid_stamp_requests`, fonctions `fid_request_stamp`, `fid_request_status`, `fid_request_cancel`, `fid_pro_requests`, `fid_pro_request_decide`, `fid_pro_self_stamp`).

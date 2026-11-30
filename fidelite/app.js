@@ -225,7 +225,7 @@ const wa = (ph, txt) => "https://wa.me/" + (ph ? String(ph).replace(/\D/g, "").r
 // Photo + logo rond + accroche, puis une liste : tampons et QR code, avis Google, menu, Wi-Fi, boîte à idées, Sudoku, réseaux.
 // Inscription dans un panneau qui monte du bas, puis « Création de votre carte… » et « Votre carte est prête » (+ Wallet).
 const X = {
-  fr: { start: "Commencer à cumuler des tampons", startS: "{n} tampons = {r}", towards: "{a} / {b} tampons avant : {r}", showQr: "Montrer mon QR code", review: "Laisser un avis Google",
+  fr: { start: "Commencer à cumuler des tampons", startS: "{n} tampons = {r}", towards: "{a} / {b} tampons avant : {r}", showQr: "Montrer mon QR code", ask: "Demander mon tampon", askWait: "Demande envoyée", askWaitS: "{shop} valide sur son téléphone. Gardez cette page ouverte.", askOk: "Tampon ajouté !", askOkS: "Plus que {n} passage(s) avant : {r}", askWon: "Bravo, votre cadeau est prêt !", askNo: "Demande refusée", askNoS: "Demandez au comptoir si besoin.", askExp: "Demande expirée", askExpS: "Le commerce n'a pas répondu. Vous pouvez redemander.", askDaily: "Déjà un tampon aujourd'hui", askDailyS: "À votre prochain passage !", askCancel: "Annuler la demande", askAgain: "Redemander", review: "Laisser un avis Google",
     menu: "Voir le menu", wifi: "Se connecter au Wi-Fi", ideas: "Boîte à idées", sudoku: "Jouer au Sudoku", invite: "Inviter un ami", inviteS: "Vous gagnez {n} tampon(s)",
     demoReset: "Recommencer la démo", already: "Déjà une carte ? Tapez le même prénom et le même téléphone : on la retrouve.", open: "Ouvrir", clipS: "Votre carte de fidélité", done: "Terminé", earnT: "Cumulez des récompenses", earnS: "Collectez {n} tampons pour : {r}", bdayL: "Votre anniversaire, pour recevoir un cadeau ce jour-là", month: "Mois", day: "Jour",
     privacy: "{shop} utilise votre prénom et votre téléphone pour gérer votre carte. Rien d'autre.", get: "Obtenir ma carte", building: "Création de votre carte…", ready: "Votre carte est prête",
@@ -241,7 +241,7 @@ const X = {
     days: ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."], daysL: ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"],
     gift: "Votre cadeau vous attend !", giftS: "Montrez votre QR code au comptoir.", follow: "Suivez-nous", keep: "Gardez cette page : votre carte est toujours ici.",
     months: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"] },
-  he: { start: "להתחיל לצבור חותמות", startS: "{n} חותמות = {r}", towards: "{a} / {b} חותמות עד: {r}", showQr: "להציג את קוד ה-QR שלי", review: "להשאיר ביקורת בגוגל",
+  he: { start: "להתחיל לצבור חותמות", startS: "{n} חותמות = {r}", towards: "{a} / {b} חותמות עד: {r}", showQr: "להציג את קוד ה-QR שלי", ask: "לבקש חותמת", askWait: "הבקשה נשלחה", askWaitS: "{shop} מאשרים בטלפון. השאירו את הדף פתוח.", askOk: "החותמת נוספה!", askOkS: "עוד {n} ביקורים עד: {r}", askWon: "כל הכבוד, המתנה מחכה לך!", askNo: "הבקשה נדחתה", askNoS: "אפשר לשאול בקופה.", askExp: "הבקשה פגה", askExpS: "העסק לא ענה. אפשר לבקש שוב.", askDaily: "כבר קיבלתם חותמת היום", askDailyS: "נתראה בביקור הבא!", askCancel: "לבטל את הבקשה", askAgain: "לבקש שוב", review: "להשאיר ביקורת בגוגל",
     menu: "לראות את התפריט", wifi: "להתחבר ל-Wi-Fi", ideas: "תיבת הצעות", sudoku: "לשחק סודוקו", invite: "להזמין חבר", inviteS: "מרוויחים {n} חותמות",
     demoReset: "להתחיל את ההדגמה מחדש", already: "כבר יש לכם כרטיס? כתבו את אותו שם ואותו טלפון: נמצא אותו.", open: "לפתוח", clipS: "כרטיס המועדון שלכם", done: "סיום", earnT: "צוברים מתנות", earnS: "אוספים {n} חותמות ומקבלים: {r}", bdayL: "יום ההולדת שלכם, כדי לקבל מתנה ביום הזה", month: "חודש", day: "יום",
     privacy: "{shop} משתמש בשם ובטלפון שלכם רק כדי לנהל את הכרטיס.", get: "לקבל את הכרטיס", building: "יוצרים את הכרטיס שלכם…", ready: "הכרטיס שלכם מוכן",
@@ -295,6 +295,7 @@ async function pageCard() {
   let token = q.get("c") || (q.get("demo") && C.demo), data = null, shop = null, cover = null, menu = null, sheet = null, popIdx, sdk = null, fbPhoto = null, building = false;
   // Petite carte d'ouverture (comme une « mini-appli » sur iPhone) : à chaque scan du QR code du comptoir, une fois par visite
   let bk = null, myb = null;   // réservation en cours, mes rendez-vous
+  let rq = null, rqT = null;   // demande de tampon (validée par le commerçant)
   let intro = !!code0 && !q.get("c") && !q.get("noclip"); try { if (sessionStorage.getItem("fc.intro." + code0)) intro = false; } catch (e) { /* bloqué */ }
   const KEY = c => "fc.card." + c;
   if (!token && code0) { try { token = localStorage.getItem(KEY(code0)); } catch (e) { /* bloqué */ } }
@@ -309,12 +310,13 @@ async function pageCard() {
     if (!s) { root.innerHTML = `<div class="top"><span class="brandmini">${MARK}</span><button class="chip" data-lang>${esc(t("lang"))}</button></div><div class="box" style="margin-top:30px"><b>${esc(t("unknown"))}</b></div>`; return; }
     const c = card(), n = s.stamps_needed, demo = s.code === "HOPDEMO" || q.get("demo") || q.get("ex");
     const tag = (L === "he" ? s.tagline_he || s.tagline : s.tagline || s.tagline_he) || "";
+    const askBtn = c && s.self_stamp ? `<button class="btn orange big" style="margin-top:14px" data-ask>${sv(P.stamp, 18, "#fff")}${esc(x("ask"))}</button>` : "";
     const reward = c ? (c.rewards_ready > 0
       ? `<div class="lcard"><div class="line-act"><span class="lic" style="background:var(--p-yellow)">${sv(P.gift)}</span><span class="grow"><b>${esc(x("gift"))}</b><small>${esc(x("giftS"))}</small></span></div>
-         <button class="btn dark big" style="margin-top:14px" data-sh="qr">${sv(P.qr, 18, "#fff")}${esc(x("showQr"))}</button></div>`
+         ${askBtn}<button class="btn dark big" style="margin-top:${askBtn ? 10 : 14}px" data-sh="qr">${sv(P.qr, 18, "#fff")}${esc(x("showQr"))}</button></div>`
       : `<div class="lcard"><div class="line-act"><span class="lic" style="background:var(--p-pink)">${sv(PX.heartF, 20, "#D6336C")}</span><span class="grow"><b>${esc(x("towards", { a: c.stamps, b: n, r: rewardOf(s) }))}</b></span></div>
          <div class="dots big">${Array.from({ length: n }, (_, i) => `<i class="dot${i < c.stamps ? " on" : ""}${i === popIdx ? " stp" : ""}"></i>`).join("")}</div>
-         <button class="btn dark big" style="margin-top:14px" data-sh="qr">${sv(P.qr, 18, "#fff")}${esc(x("showQr"))}</button></div>`)
+         ${askBtn}<button class="btn dark big" style="margin-top:${askBtn ? 10 : 14}px" data-sh="qr">${sv(P.qr, 18, "#fff")}${esc(x("showQr"))}</button></div>`)
       : rowHtml('data-sh="join"', sv(PX.heartF, 20, "#D6336C"), "var(--p-pink)", x("start"), x("startS", { n, r: rewardOf(s) }));
     const rows = [reward];
     if (s.review_url) rows.push(`<a class="lrow" target="_blank" rel="noopener" href="${esc(s.review_url)}"><span class="lic" style="background:var(--soft)">${SOC.g}</span><span class="grow"><b>${esc(x("review"))}</b></span>${sv(PX.chev, 18, "#9AA1AB", 2)}</a>`);
@@ -355,6 +357,19 @@ async function pageCard() {
   }
   function sheetHtml() {
     const s = S(), c = card(), n = s.stamps_needed, head = (title, close = true) => `<div class="sh-grab"></div><div class="sh-head"><b><bdi>${esc(title || "")}</bdi></b>${close ? `<button class="chip" data-close>${esc(x("done"))}</button>` : ""}</div>`;
+    if (sheet === "ask") {
+      const st0 = rq ? rq.status : "sending", shopN = "\u2068" + shopName(s) + "\u2069";
+      if (st0 === "sending" || st0 === "pending") return head("", false) + `<div class="sh-body ask-b"><span class="ask-ring">${sv(P.stamp, 34, "#0F1F3D", 1.8)}</span>
+        <h2 class="h2">${esc(x("askWait"))}</h2><p class="muted">${esc(x("askWaitS", { shop: shopN }))}</p>
+        <button class="btn big" style="margin-top:18px" data-askcancel>${esc(x("askCancel"))}</button></div>`;
+      if (st0 === "ok") { const left = c ? n - c.stamps : 0, won = c && c.rewards_ready > 0;
+        return head("") + `<div class="sh-body ask-b"><span class="ask-ic ok">${sv(P.check, 38, "#fff", 2.6)}</span><h2 class="h2">${esc(won ? x("askWon") : x("askOk"))}</h2>
+          ${c && !won ? `<p class="muted">${esc(x("askOkS", { n: left, r: rewardOf(s) }))}</p><div class="dots big" style="justify-content:center">${Array.from({ length: n }, (_, i) => `<i class="dot${i < c.stamps ? " on" : ""}${i === c.stamps - 1 ? " stp" : ""}"></i>`).join("")}</div>` : ""}
+          <button class="btn dark big" style="margin-top:18px" data-close>${esc(x("done"))}</button></div>`; }
+      const k2 = st0 === "refused" ? ["askNo", "askNoS"] : st0 === "daily" ? ["askDaily", "askDailyS"] : ["askExp", "askExpS"];
+      return head("") + `<div class="sh-body ask-b"><span class="ask-ic">${sv(st0 === "daily" ? P.check : "M6 6l12 12M18 6L6 18", 34, "#5A6270", 2.2)}</span><h2 class="h2">${esc(x(k2[0]))}</h2><p class="muted">${esc(x(k2[1]))}</p>
+        ${st0 === "expired" ? `<button class="btn orange big" style="margin-top:18px" data-ask>${esc(x("askAgain"))}</button>` : ""}<button class="btn big" style="margin-top:10px" data-close>${esc(x("done"))}</button></div>`;
+    }
     if (sheet === "join") {
       const gift = giftOf(s);
       return head("") + `<form id="join" novalidate class="sh-body" style="text-align:center">
@@ -480,6 +495,22 @@ async function pageCard() {
     }
     if (k === "menu" && !menu) rpc("fid_menu", { p_code: S().code }).then(m => { menu = m || []; if (sheet === "menu") redrawSheet(); }).catch(() => { menu = []; if (sheet === "menu") redrawSheet(); });
   }
+  // Demande de tampon : le client demande, le commerçant accepte ou refuse sur son téléphone ; on regarde la réponse toutes les 2,5 s
+  async function askStart() {
+    clearInterval(rqT); rq = { status: "sending" };
+    if (sheet === "ask") redrawSheet(); else open("ask");
+    try { const r = await rpc("fid_request_stamp", { p_card: card().token }); rq = { id: r.id, status: r.status }; }
+    catch (y) { rq = { status: /self_daily/.test(y.message) ? "daily" : "expired" }; return redrawSheet(); }
+    redrawSheet();
+    rqT = setInterval(async () => {
+      try { const r = await rpc("fid_request_status", { p_card: card().token, p_id: rq.id });
+        if (r.status === "pending") return;
+        clearInterval(rqT); rq.status = r.status; if (r.card) data.card = r.card;
+        if (sheet !== "ask") open("ask"); else redrawSheet();
+        if (r.status === "ok") { confetti(); if (navigator.vibrate) navigator.vibrate(120); }
+      } catch (y) { /* réseau : on réessaie */ }
+    }, 2500);
+  }
   function close() {
     const el = document.getElementById("sheet"), bg = root.querySelector(".sheet-bg");
     if (el) { el.classList.remove("on"); bg.classList.remove("on"); }
@@ -502,6 +533,8 @@ async function pageCard() {
     if (b.dataset.introclose != null) { intro = false; try { sessionStorage.setItem("fc.intro." + S().code, "1"); } catch (y) { /* bloqué */ }
       const cl = root.querySelector(".clip"), bg = root.querySelector(".clip-bg"); if (cl) { cl.classList.add("out"); bg.classList.add("out"); }
       setTimeout(() => { draw(); }, 330); return; }
+    if (b.dataset.ask != null) return askStart();
+    if (b.dataset.askcancel != null) { clearInterval(rqT); if (rq && rq.id) rpc("fid_request_cancel", { p_card: card().token, p_id: rq.id }).catch(() => {}); rq = null; return close(); }
     if (b.dataset.close != null) return close();
     if (b.dataset.bksvc) { bk.service = b.dataset.bksvc; return bkGo(bk.info.staff.length ? "staff" : "when"); }
     if (b.dataset.bkstaff != null) { bk.staff = b.dataset.bkstaff; return bkGo("when"); }
@@ -599,7 +632,7 @@ async function pagePro() {
   const root = document.getElementById("app"), q = new URLSearchParams(location.search);
   let k = q.get("k");
   if (!k) { try { k = localStorage.getItem("fc.pro"); } catch (e) { /* bloqué */ } if (k) history.replaceState(null, "", "pro.html?k=" + k); }
-  const S = { d: null, tab: "stamp", found: null, note: "", draft: null, theme: "cafe" };
+  const S = { d: null, tab: "stamp", found: null, note: "", draft: null, theme: "cafe", rq: [] };
   const top = () => `<div class="top"><span class="brandmini">${MARK}${S.d ? `<bdi>${esc(shopName(S.d.shop))}</bdi>` : `<span>${esc(t("powered0"))}</span>`}</span><button class="chip" data-lang>${esc(t("lang"))}</button></div>`;
   if (!/^[0-9a-f-]{36}$/i.test(k || "")) return signup();
 
@@ -619,10 +652,44 @@ async function pagePro() {
     if (!S.d.shop.configured && !S.draft) S.tab = "card";
     S.w = await walletStatus();
     try { S.x = await rpc("fid_pro_extra", { p_token: k }); } catch (e) { S.x = { menu: [], unseen: 0 }; }
+    pollRq();
     if (S.d.shop.cover && !S.cover) rpc("fid_cover", { p_code: S.d.shop.code }).then(c => { S.cover = c; if (S.tab === "card") preview(); }).catch(() => {});
     draw();
   }
   const fmtD = d => new Date(d).toLocaleDateString(L === "he" ? "he-IL" : "fr-FR");
+  // Demandes de tampon des clients (option « tampon en libre-service ») : on regarde toutes les 4 s, petit son à chaque nouvelle demande
+  function beep() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; o.connect(g); g.connect(a.destination);
+    g.gain.setValueAtTime(0.0001, a.currentTime); g.gain.exponentialRampToValueAtTime(0.3, a.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 0.35); o.start(); o.stop(a.currentTime + 0.4); } catch (e) { /* pas de son */ }
+    if (navigator.vibrate) navigator.vibrate([120, 80, 120]); }
+  async function pollRq() {
+    clearTimeout(window.__rqT);
+    if (!S.d || !S.d.shop.self_stamp) { S.rq = []; return; }
+    try { const r = await rpc("fid_pro_requests", { p_token: k }) || [], old = new Set(S.rq.map(x => x.id)), fresh = r.some(x => !old.has(x.id));
+      const changed = r.length !== S.rq.length || fresh; S.rq = r;
+      if (fresh) beep();
+      if (changed && S.tab === "stamp") draw();
+      document.title = (r.length ? `(${r.length}) ` : "") + document.title.replace(/^\(\d+\) /, "");
+    } catch (e) { /* réseau */ }
+    window.__rqT = setTimeout(pollRq, 4000);
+  }
+  function rqHtml() {
+    const s = S.d.shop, he = L === "he";
+    if (!s.self_stamp) return "";
+    const ago = d => { const m = Math.max(0, Math.round((Date.now() - new Date(d)) / 60000)); return m < 1 ? (he ? "עכשיו" : "à l'instant") : (he ? `לפני ${m} דק׳` : `il y a ${m} min`); };
+    return `<div class="box rq-box"><div class="row" style="margin-bottom:4px"><span class="lic" style="background:var(--p-peach)">${sv(P.bell, 20, "#B4580F")}</span>
+        <div class="grow"><div class="h2" style="margin:0">${he ? "בקשות ממתינות" : "Demandes en attente"}</div><small class="muted">${S.rq.length ? (he ? `${S.rq.length} ממתינות לאישור` : `${S.rq.length} à valider`) : (he ? "אין בקשות כרגע" : "Aucune demande pour l'instant")}</small></div></div>
+      ${S.rq.map(r => `<div class="mem rq" data-rqcard="${esc(r.token)}"><span class="av">${esc((r.name || "?").trim().charAt(0).toUpperCase())}</span>
+        <div class="grow"><b>${esc(r.name || "—")}</b> <span class="muted small">${ltr("···" + String(r.phone || "").slice(-4))}</span><small>${esc(ago(r.at))} · ${ltr(r.stamps + "/" + s.stamps_needed)}</small></div>
+        <button class="btn rq-no" data-rqno="${r.id}" aria-label="${he ? "לדחות" : "Refuser"}">${sv("M6 6l12 12M18 6L6 18", 20, "#C92A2A", 2.4)}</button>
+        <button class="btn rq-ok" data-rqok="${r.id}" aria-label="${he ? "לאשר" : "Accepter"}">${sv(P.check, 22, "#fff", 2.6)}</button></div>`).join("")}</div>`;
+  }
+  function selfHtml() {
+    const s = S.d.shop, he = L === "he";
+    return `<div class="box"><label class="row" style="gap:12px;cursor:pointer;align-items:flex-start"><input type="checkbox" data-selfon${s.self_stamp ? " checked" : ""} style="width:22px;height:22px;margin-top:2px;accent-color:#0F1F3D">
+      <span class="grow"><b>${he ? "חותמת בשירות עצמי" : "Tampon en libre-service"}</b><small class="muted" style="display:block;margin-top:2px">${he ? "הלקוח סורק את קוד ה-QR בקופה ולוחץ «לבקש חותמת». אתם מאשרים או דוחים כאן, בלחיצה." : "Le client scanne le QR code du comptoir et appuie sur « Demander mon tampon ». Vous acceptez ou refusez ici, en un geste."}</small></span></label>
+      ${s.self_stamp ? `<label class="row" style="gap:10px;margin-top:12px"><span class="grow small">${he ? "מקסימום חותמות ללקוח ביום" : "Tampons maximum par client et par jour"}</span>
+        <select class="in" data-selfdaily style="width:90px">${[1, 2, 3].map(n => `<option${n === (s.self_stamp_daily || 1) ? " selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}</div>`;
+  }
   function memRow(c, actions) {
     const s = S.d.shop;
     return `<div class="mem" data-card="${esc(c.token)}"><span class="av">${esc((c.name || "?").trim().charAt(0).toUpperCase())}</span><div class="grow"><b>${esc(c.name || "—")}</b> <span class="muted small">${ltr("···" + String(c.phone || "").slice(-4))}</span>
@@ -636,7 +703,7 @@ async function pagePro() {
     const s = S.d.shop, st = S.d.stats || {};
     const tabs = [["stamp", t("tabStamp"), P.stamp], ["agenda", (L === "he" ? "יומן" : "Agenda") + (S.bkd && S.bkd.upcoming ? ` (${S.bkd.upcoming})` : ""), PX.cal], ["clients", t("tabClients"), P.users], ["card", t("tabCard"), P.card], ["share", t("tabShare"), P.qr], ["ideas", (L === "he" ? "הצעות" : "Idées") + (S.x && S.x.unseen ? ` (${S.x.unseen})` : ""), P.send]];
     let body = "";
-    if (S.tab === "stamp") body = `
+    if (S.tab === "stamp") body = rqHtml() + `
       <div class="box"><div class="h2">${esc(t("tabStamp"))}</div>
         <form class="row" id="find"><input class="in grow" name="q" placeholder="${esc(t("findPh"))}" autocomplete="off"><button class="btn orange" type="submit">${esc(t("find"))}</button></form>
         <button class="btn big dark" style="margin-top:12px" data-scan>${sv(P.cam, 20, "#fff")}${esc(t("scan"))}</button><video class="scan hidden" id="vid" playsinline muted></video>
@@ -644,7 +711,7 @@ async function pagePro() {
         <div>${S.found ? (S.found.length ? S.found.map(c => memRow(c, true)).join("") : `<p class="muted">${esc(t("none"))}</p>`) : ""}</div></div>
       <div class="box"><div class="stats">
         <div class="stat"><b>${st.cards || 0}</b><small>${esc(t("sCards"))}</small></div><div class="stat"><b>${st.stamps_month || 0}</b><small>${esc(t("sStamps"))}</small></div>
-        <div class="stat"><b>${st.rewards_month || 0}</b><small>${esc(t("sGifts"))}</small></div></div></div>`;
+        <div class="stat"><b>${st.rewards_month || 0}</b><small>${esc(t("sGifts"))}</small></div></div></div>` + selfHtml();
     if (S.tab === "clients") {
       const sl = (S.d.members || []).filter(m => m.sleeping);
       body = `
@@ -859,6 +926,11 @@ async function pagePro() {
   root.addEventListener("change", async e => {
     if (e.target.dataset.bh != null && S.bset) { const i = e.target.dataset.bh; if (e.target.checked) S.bset.hours[i] = [[root.querySelector(`[data-bho="${i}"]`).value || "09:00", root.querySelector(`[data-bhc="${i}"]`).value || "19:00"]]; else delete S.bset.hours[i]; document.activeElement.blur(); return draw(); }
     if (e.target.dataset.bnum && S.bset) { S.bset[e.target.dataset.bnum] = +e.target.value; return; }
+    if (e.target.dataset.selfon != null || e.target.dataset.selfdaily != null) {
+      const on = e.target.dataset.selfon != null ? e.target.checked : S.d.shop.self_stamp, daily = e.target.dataset.selfdaily != null ? +e.target.value : (S.d.shop.self_stamp_daily || 1);
+      try { const r = await rpc("fid_pro_self_stamp", { p_token: k, p_on: on, p_daily: daily }); S.d.shop.self_stamp = r.self_stamp; S.d.shop.self_stamp_daily = r.self_stamp_daily; } catch (x) { alert(t("errGen")); }
+      document.activeElement.blur(); draw(); pollRq(); return;
+    }
     if (e.target.dataset.kb && S.draft) { S.draft[e.target.dataset.kb] = e.target.checked; return; }
     if (e.target.id === "coverIn" && e.target.files[0]) {
       try { let c = await shrinkCover(e.target.files[0], 1200, 0.74); if (c.length > 310000) c = await shrinkCover(e.target.files[0], 900, 0.62); if (c.length > 310000) { alert(t("coverBig")); c = null; } S.draft._cover = c; } catch (x) { alert(t("errGen")); }
@@ -957,6 +1029,14 @@ async function pagePro() {
       try { await rpc("fid_pro_save", { p_token: k, p }); await rpc("fid_pro_save_v2", { p_token: k, p: p2 }); if (d._cover) S.cover = d._cover; S.draft = null; b.textContent = t("saved"); await load(); }
       catch (x) { err.textContent = /bad_link/.test(x.message) ? t("badLink") : /logo/.test(x.message) ? t("logoBig") : t("errGen"); err.classList.remove("hidden"); b.disabled = false; }
       return;
+    }
+    if (b.dataset.rqok || b.dataset.rqno) {
+      const ok = !!b.dataset.rqok, id = +(b.dataset.rqok || b.dataset.rqno), tok = b.closest("[data-rqcard]").dataset.rqcard; b.disabled = true;
+      try { const c = await rpc("fid_pro_request_decide", { p_token: k, p_id: id, p_ok: ok });
+        S.note = !ok ? (L === "he" ? "הבקשה נדחתה" : "Demande refusée") : c.won ? t("won", { r: rewardOf(S.d.shop) }) : t("stamped");
+        if (ok) { if (c.won) confetti(); wallet({ action: "sync", token: tok, won: !!c.won }).catch(() => {}); }
+      } catch (x) { S.note = L === "he" ? "הבקשה כבר טופלה" : "Demande déjà traitée"; }
+      S.rq = S.rq.filter(r => r.id !== id); const d = await rpc("fid_pro_get", { p_token: k }).catch(() => null); if (d) S.d = d; draw(); return;
     }
     const row = b.closest("[data-card]");
     if (!row) return;

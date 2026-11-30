@@ -408,3 +408,19 @@ html, body { overflow-x: clip; }
 .hx-tr { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 360px; margin: 16px auto 0; position: relative; z-index: 3; }
 .hx-tr button { font: inherit; font-size: 13px; font-weight: 700; color: rgba(255,255,255,.8); background: transparent; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 5px 11px; cursor: pointer; }
 .hx-tr button.on { background: #fff; color: var(--navy); border-color: #fff; }
+/* Demande de tampon (client) */
+.ask-b { text-align: center; padding-top: 6px; }
+.ask-b .h2 { font-size: 22px; margin: 16px 0 6px; }
+.ask-ring { width: 84px; height: 84px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--soft); position: relative; }
+.ask-ring::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--navy); animation: askspin 1s linear infinite; }
+@keyframes askspin { to { transform: rotate(360deg); } }
+.ask-ic { width: 84px; height: 84px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--soft); }
+.ask-ic.ok { background: #1E7A46; animation: askpop .45s cubic-bezier(.34,1.45,.64,1); }
+@keyframes askpop { from { transform: scale(.4); opacity: 0; } }
+/* Demandes en attente (commerçant) */
+.rq-box { border: 2px solid var(--navy); }
+.mem.rq { align-items: center; }
+.mem.rq .btn { width: 48px; height: 48px; padding: 0; border-radius: 14px; flex: none; display: grid; place-items: center; }
+.rq-no { background: #FFF5F5; border-color: #FFC9C9; }
+.rq-ok { background: #1E7A46; border-color: #1E7A46; margin-inline-start: 8px; }
+@media (prefers-reduced-motion: reduce) { .ask-ring::after { animation: none; } }
