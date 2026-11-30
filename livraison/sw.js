@@ -52,7 +52,7 @@ self.addEventListener("push", e => {
   }));
   function show(quiet) {
     return self.registration.showNotification(d.title || "HOP!", {
-      body: d.body || "", tag: d.tag || undefined, renotify: !!d.tag && !quiet, icon: "icon-192.png", badge: "badge-96.png",
+      body: d.body || "", tag: d.tag || undefined, image: d.image || undefined, renotify: !!d.tag && !quiet, icon: "icon-192.png", badge: "badge-96.png",
       requireInteraction: course && !quiet, silent: !!quiet, actions: Array.isArray(d.actions) ? d.actions.slice(0, 2) : [],
       vibrate: quiet ? [] : course ? [900, 300, 900, 300, 900, 300, 900] : [250, 120, 250], data: { url: d.url || self.registration.scope, ack: d.ack || null }
     });
