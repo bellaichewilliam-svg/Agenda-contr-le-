@@ -1158,8 +1158,12 @@ async function nearestShop(kind, at) {
   if (!window.Enseignes || !at || at.lat == null || !NEAR_CAT[kind]) return null;
   try {
     const items = await Promise.race([Enseignes.list(NEAR_CAT[kind], { lat: at.lat, lon: at.lon }, I18N.lang), new Promise(r => setTimeout(() => r([]), 6000))]);
-    const best = (items || []).filter(x => x.lat != null).map(x => Object.assign({}, x, { km: Places.km(at, x) })).sort((a, b) => a.km - b.km)[0];
-    return best && best.km <= 3 ? best : null;
+    // (patron, 30/11 : « en ville, on a des magasins de travaux ») le client n'a pas choisi de magasin : on prend d'abord un
+    // magasin en ville ; la zone industrielle (Home Center…) seulement s'il n'y a rien en ville à moins de 3 km
+    const city = (at && (at.cityId || at.city)) || cityOf("to") || CONFIG.homeCity;
+    const all = (items || []).filter(x => x.lat != null).map(x => Object.assign({}, x, { km: Places.km(at, x) })).filter(x => x.km <= 3).sort((a, b) => a.km - b.km);
+    const inZone = x => { try { return !!Pricing.areaOf(CONFIG, city, { lat: x.lat, lon: x.lon }); } catch (e) { return false; } };
+    return all.find(x => !inZone(x)) || all[0] || null;
   } catch (e) { return null; }
 }
 const NEAR_FR = { pharm: "Pharmacie", tabac: "Kiosque / tabac", bakery: "Boulangerie", shop: "Makolet / supermarché", baby: "Magasin bébé ou pharmacie", pets: "Animalerie", home: "Quincaillerie / bazar", gift: "Fleuriste" };
