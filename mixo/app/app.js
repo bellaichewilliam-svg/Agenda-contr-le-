@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.24';
+const VERSION = '1.25';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -373,7 +373,7 @@ function vHome() {
       pls.map(p => `<a class="card" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><b>${esc(p.name)}</b><span>${esc(t('tracks', p.count))}</span></a>`).join('') + `</div>`;
   }
   $('#view').innerHTML = h;
-  $('#flow-go').onclick = startFlow;
+  $('#flow-go').onclick = () => startFlow(false);
   $('#view').querySelectorAll('[data-fm]').forEach(b => b.onclick = () => { LS.set('flowMode', b.dataset.fm); $('#view').querySelectorAll('[data-fm]').forEach(x => x.classList.toggle('on', x === b)); });
   const hm = $('#h-mix'); if (hm) hm.onclick = e => { const c = e.target.closest('[data-i]'); if (c) { const a = tops[+c.dataset.i]; startMix(a.tr, false, t('mixName', a.artist)); } };
   $('#h-moods').onclick = e => { const b = e.target.closest('[data-k]'); if (b) openMood(b.dataset.k); };
@@ -471,24 +471,95 @@ function pool() {
   return out;
 }
 // Mon Flow : Connu = vos titres mélangés ; Équilibré = mix de votre titre le plus écouté ; Nouveau = mix d'un titre au hasard
-function startFlow() {
+// Mon Flow varié : plusieurs artistes à la fois, jamais deux fois le même d'affilée, sans lives ni titres passés.
+// Les découvertes viennent des mix YouTube de 3 de vos titres (3 artistes différents), lus par un petit lecteur caché sans son.
+let HP = null, hpReady = null;
+function helperPlayer() {
+  if (hpReady) return hpReady;
+  hpReady = new Promise((res, rej) => {
+    if (!window.YT || !YT.Player) return rej(new Error('noyt'));
+    const d = document.createElement('div'); d.id = 'ythelp';
+    d.style.cssText = 'position:fixed;width:2px;height:2px;left:-20px;top:-20px;opacity:0;pointer-events:none';
+    document.body.appendChild(d);
+    HP = new YT.Player('ythelp', { width: 2, height: 2, playerVars: { autoplay: 0, mute: 1, controls: 0 }, events: { onReady: () => res(HP) } });
+    setTimeout(() => rej(new Error('timeout')), 8000);
+  });
+  hpReady.catch(() => { hpReady = null; });
+  return hpReady;
+}
+async function mixIds(vid) {
+  const hp = await helperPlayer();
+  let before = ''; try { before = (hp.getPlaylist() || []).join(); } catch (e) {}
+  hp.cuePlaylist({ list: 'RD' + vid, listType: 'playlist', index: 0 });
+  for (let k = 0; k < 20; k++) {
+    await new Promise(r => setTimeout(r, 300));
+    let ids = []; try { ids = hp.getPlaylist() || []; } catch (e) {}
+    if (ids.length && ids.join() !== before) return ids;
+  }
+  return [];
+}
+async function detailsOf(ids) {
+  const out = [];
+  for (let k = 0; k < ids.length; k += 50) {
+    const j = await yt('videos', { part: 'snippet,contentDetails', id: ids.slice(k, k + 50).join(',') });
+    (j.items || []).forEach(x => out.push(mkTrack(x.id, x.snippet.title, x.snippet.channelTitle, thumb(x.snippet), { added: 0, pos: 0, ch: x.snippet.channelId, dur: iso(x.contentDetails.duration) })));
+  }
+  return out;
+}
+const okForFlow = x => x && x.vid && !isBanned(x) && !(avoidLive() && isLive(x)) && !(x.dur && (x.dur > 600 || x.dur < 60)) && (() => { const tv = tasteOf(x).v; return !(tv[0] >= 3 && tv[0] > tv[1] * 2); })();
+// assemble une série : alterne les sources, pas deux fois le même artiste à moins de 4 titres, 3 fois maximum
+function diverse(sources, ratio, max) {
+  const out = [], seen = new Set(), count = new Map(), recent = [];
+  const take = src => {
+    for (let k = 0; k < src.length; k++) {
+      const x = src[k], a = norm(x.artist || x.vid);
+      if (seen.has(x.vid) || recent.includes(a) || (count.get(a) || 0) >= 3) continue;
+      src.splice(k, 1); seen.add(x.vid); count.set(a, (count.get(a) || 0) + 1);
+      recent.push(a); if (recent.length > 4) recent.shift(); out.push(x); return true;
+    }
+    return false;
+  };
+  let guard = 0;
+  while (out.length < max && guard++ < max * 4) {
+    let moved = false;
+    for (let s = 0; s < sources.length; s++) for (let r = 0; r < ratio[s]; r++) moved = take(sources[s]) || moved;
+    if (!moved) break;
+  }
+  return out;
+}
+let flowBusy = false;
+async function startFlow(again) {
   const mode = LS.get('flowMode', 'mid'), all = pool(), name = t('flow');
   if (!all.length) return toast(t('flowEmpty'));
-  if (mode === 'known') { const l = shuffleArr(all.slice()); return playList(l, 0, { type: 'flow', name }); }
-  const plays = LS.get('plays', {});
-  let seed;
-  const hAdded = new Map(LS.get('hist', []).map(x => [x.vid, x.added]));
-  const val = x => { const tv = tasteOf(x).v; return ((plays[x.vid] || 0) + 2 * tv[1] - 3 * tv[0] + (S.likedSet.has(x.vid) ? 1 : 0)) * (0.3 + recency(hAdded.get(x.vid))); };
-  if (mode === 'mid') seed = all.slice().sort((a, b) => val(b) - val(a))[Math.floor(Math.random() * Math.min(5, all.length))];
-  else { const tops = new Set(topArtists(5).map(a => norm(a.artist))); const far = all.filter(x => !tops.has(norm(x.artist))); seed = (far.length ? far : all)[Math.floor(Math.random() * (far.length || all.length))]; }
-  startMix(seed, false, name);
+  const last = again && P.q[P.i];
+  const plays = LS.get('plays', {}), hAdded = new Map(LS.get('hist', []).map(x => [x.vid, x.added]));
+  const val = x => { const tv = tasteOf(x).v; return ((plays[x.vid] || 0) + 2 * tv[1] - 3 * tv[0] + (S.likedSet.has(x.vid) ? 1.5 : 0)) * (0.3 + recency(hAdded.get(x.vid))) + Math.random() * 0.8; };
+  const known = all.filter(x => okForFlow(x) && (!last || x.vid !== last.vid));
+  if (mode === 'known' || DEMO || !P.ready) {
+    const list = diverse([shuffleArr(known.slice())], [1], 60);
+    return playList(list.length ? list : shuffleArr(known.slice()), 0, { type: 'flow', name });
+  }
+  if (flowBusy) return; flowBusy = true;
+  if (!again) toast(t('flowPrep'));
+  try {
+    // 3 titres de départ, de 3 artistes différents
+    const tops = new Set(topArtists(6).map(a => norm(a.artist)));
+    const cand = mode === 'mid' ? known.slice().sort((a, b) => val(b) - val(a)) : shuffleArr(known.filter(x => !tops.has(norm(x.artist))).concat(known.slice(0, 5)));
+    const seeds = [], used = new Set();
+    for (const x of cand) { const a = norm(x.artist); if (!used.has(a)) { used.add(a); seeds.push(x); } if (seeds.length >= 3) break; }
+    let ids = [];
+    for (const sd of seeds) { try { ids = ids.concat(await mixIds(sd.vid)); } catch (e) { break; } }
+    const knownSet = new Set(all.map(x => x.vid));
+    const disc = ids.length ? (await detailsOf([...new Set(ids)].filter(id => !knownSet.has(id)).slice(0, 150))).filter(okForFlow) : [];
+    const knownPart = known.slice().sort((a, b) => val(b) - val(a)).slice(0, 80);
+    const list = mode === 'mid' ? diverse([shuffleArr(knownPart), shuffleArr(disc)], [1, 1], 40) : diverse([shuffleArr(disc), shuffleArr(knownPart)], [3, 1], 40);
+    playList(list.length ? list : shuffleArr(known.slice()), 0, { type: 'flow', name });
+  } catch (e) {
+    if (e.message !== 'auth' && e.message !== 'quota') playList(diverse([shuffleArr(known.slice())], [1], 60), 0, { type: 'flow', name });
+  } finally { flowBusy = false; }
 }
-// Mon Flow « Connu » ne s'arrête jamais : arrivé au bout, on remélange (sans rejouer tout de suite le dernier titre)
-function flowAgain() {
-  const last = P.q[P.i], l = shuffleArr(pool().filter(x => !last || x.vid !== last.vid));
-  if (!l.length) return;
-  playList(l, 0, { type: 'flow', name: t('flow') });
-}
+// Mon Flow ne s'arrête jamais : arrivé au bout, une nouvelle série variée
+function flowAgain() { startFlow(true); }
 // Ambiances : une liste YouTube choisie par thème (gardée 7 jours sur le téléphone)
 const MOODS = [['calme', '#3E6E8E'], ['blues', '#2F4A7A'], ['fete', '#A0306A'], ['sport', '#B4462B'], ['jazz', '#7A5A2E'], ['rock', '#5A5A62'], ['soul', '#6B3E8E'], ['y80', '#2E7A6A'], ['y90', '#8E6A2E'], ['y2000', '#3E5A8E'], ['fr', '#2E5E8E'], ['he', '#2E6E5A'], ['orient', '#8E4A2E']];
 const MOODQ = { calme: 'chill relaxing music playlist', blues: 'best blues songs playlist', fete: 'party hits playlist', sport: 'workout music playlist', jazz: 'jazz classics playlist', rock: 'classic rock hits playlist', soul: 'rnb soul classics playlist', y80: '80s greatest hits playlist', y90: '90s greatest hits playlist', y2000: '2000s hits playlist', fr: 'chanson française classiques playlist', he: 'שירים ישראליים להיטים פלייליסט', orient: 'musique orientale playlist' };
@@ -1296,7 +1367,7 @@ function onYTState(e) {
     if (idx !== P.i && P.rep === 'one' && !P.skip && P.prevI >= 0) { P.skip = true; P.yt.playVideoAt(P.prevI - P.chunk); return; }
     P.skip = false; P.i = idx; P.prevI = idx; P.playing = true; P.want = false; $('.art').classList.remove('needtap');
     const tr = P.q[P.i];
-    if (tr && autoCtx() && (isBanned(tr) || (avoidLive() && isLive(tr))) && (P.liveSkips || 0) < 8 && P.i + 1 < P.q.length) {
+    if (tr && autoCtx() && (isBanned(tr) || (avoidLive() && isLive(tr))) && (P.liveSkips || 0) < 25 && P.i + 1 < P.q.length) {
       P.liveSkips = (P.liveSkips || 0) + 1; if (P.liveSkips === 1 && isLive(tr)) toast(t('liveSkipped'));
       P.skip = true; P.yt.nextVideo(); return;
     }
