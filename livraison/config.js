@@ -168,7 +168,7 @@ window.CONFIG = {
     // Fleuriste (rayon « gift ») : faire composer un bouquet = petit achat (+5 ₪, 5 min comprises, puis l'attente) ;
     // bouquet déjà commandé et prêt = simple retrait au prix de la livraison (bouton « déjà prête » du devis).
     purchaseShop: 5, purchaseShopMinutes: 8,   // (patron, 30/11) achat en boutique : 5 ₪ comme le petit achat (8 min sur place gardées)
-    purchaseSmall: ["shop", "tabac", "gift"],
+    purchaseSmall: ["shop", "tabac", "tabacMix", "gift"],   // tabacMix : cigarettes + autre chose (patron, 30/11) = petit achat +5 ₪
     // (patron, 12/11) Rayons sans supplément d'achat : makolet (boisson, lait…) et tabac = le prix de la livraison seul
     purchaseFree: ["shop", "tabac"],
     // Articles cochés dans les rayons (pharmacie, makolet, boulangerie, tabac & alcool) : 10 compris dans le prix,

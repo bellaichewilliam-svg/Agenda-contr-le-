@@ -795,7 +795,18 @@ function hopExtraUnits() {
 function purchaseKind() {
   if (val("service") !== "achat") return null;
   const r = rayonOn();
+  // (patron, 30/11) cigarettes seules : la livraison seule (25 ₪ en ville) ; dès qu'il y a autre chose à acheter
+  // (bière, vin, apéro, briquet…) : l'achat est compté en plus (30 ₪ en ville)
+  if (r && r.kind === "tabac" && !rayonTobaccoOnly(r)) return "tabacMix";
   return r ? r.kind : tobaccoOnly() ? "tabac" : null;
+}
+function rayonTobaccoOnly(r) {
+  const picked = rayonPicked(r);
+  const extra = val("shopping_list").trim();
+  if (!picked.length && !extra) return true;
+  const allCig = picked.every(([k]) => { const e = rayonEntry(r, k); return !!(e && e.x && e.x.adult === "tabac"); });
+  const extraCig = !extra || extra.split(/[\n,;+]|\bet\b/).map(x => x.trim()).filter(Boolean).every(x => TOBACCO_RE.test(x));
+  return allCig && extraCig;
 }
 const boutiqueBuy = () => val("service") === "achat" && !proShopOn() && Pricing.purchaseTier(CONFIG, { purchaseKind: purchaseKind() }) === "boutique";
 // Seulement des cigarettes (« 2 Marlboro ») : achat express, pas de temps d'achats compté
