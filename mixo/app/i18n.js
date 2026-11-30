@@ -1,6 +1,7 @@
 // Mixo : textes de l'appli en français, hébreu et russe.
 window.I18N = {
   fr: {
+    needConsent: 'Google doit confirmer l\'accès une fois.',
     qAdd: 'Ajouter', qArt: 'Artiste',
     upNext: 'À suivre',
     savedList: 'Liste enregistrée', newList: 'Nouvelle liste', listName: 'Nom de la liste', create: 'Créer', created: 'Liste créée',
@@ -43,6 +44,7 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' h ' : '') + m + ' min'
   },
   he: {
+    needConsent: 'גוגל צריך לאשר את הגישה פעם אחת.',
     qAdd: 'הוספה', qArt: 'אמן',
     upNext: 'הבא בתור',
     savedList: 'רשימה שמורה', newList: 'רשימה חדשה', listName: 'שם הרשימה', create: 'יצירה', created: 'הרשימה נוצרה',
@@ -85,6 +87,7 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' שע׳ ' : '') + m + ' דק׳'
   },
   ru: {
+    needConsent: 'Google нужно один раз подтвердить доступ.',
     qAdd: 'Добавить', qArt: 'Артист',
     upNext: 'Далее',
     savedList: 'Сохранённый плейлист', newList: 'Новый плейлист', listName: 'Название плейлиста', create: 'Создать', created: 'Плейлист создан',

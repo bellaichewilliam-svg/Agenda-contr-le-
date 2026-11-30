@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube email';
-const VERSION = '1.3';
+const VERSION = '1.4';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -58,30 +58,55 @@ function loadGIS() {
   });
   return gisReady;
 }
-function signIn() {
-  return loadGIS().then(() => new Promise((res, rej) => {
-    tokenClient.callback = r => {
-      if (r.error) return rej(r);
-      S.token = r.access_token; S.exp = Date.now() + (r.expires_in - 60) * 1000;
-      LS.set('tok', { t: S.token, e: S.exp }); res();
-    };
+// Connexion. Avec le serveur Mixo (S.server) : Google donne un code, le serveur garde la connexion
+// des mois et redonne un jeton toutes les heures sans rien demander. Sinon : ancienne connexion d'1 heure.
+function setToken(tok, sec) {
+  S.token = tok; S.exp = Date.now() + ((sec || 3600) - 60) * 1000;
+  LS.set('tok', { t: S.token, e: S.exp });
+}
+function signIn(consent) {
+  const em = (S.me && S.me.email) || LS.get('email', '');
+  if (!S.server) return loadGIS().then(() => new Promise((res, rej) => {
+    tokenClient.callback = r => { if (r.error) return rej(r); setToken(r.access_token, r.expires_in); res(); };
     tokenClient.error_callback = rej;
-    const em = (S.me && S.me.email) || LS.get('email', '');
     tokenClient.requestAccessToken(Object.assign({ prompt: '' }, em ? { hint: em, login_hint: em } : {}));
   }));
+  return loadGIS().then(() => new Promise((res, rej) => {
+    const cfg = { client_id: CLIENT_ID, scope: SCOPE, ux_mode: 'popup', callback: r => r.error ? rej(r) : res(r.code), error_callback: rej };
+    if (consent) cfg.prompt = 'consent'; else if (!LS.get('hadSession', false)) cfg.prompt = 'consent select_account';
+    if (em) cfg.hint = em;
+    google.accounts.oauth2.initCodeClient(cfg).requestCode();
+  })).then(async code => {
+    const r = await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }), credentials: 'same-origin' });
+    const j = await r.json().catch(() => ({}));
+    if (j.error === 'need_consent') return new Promise((res, rej) => toast(t('needConsent'), t('reconnect'), () => signIn(true).then(res, rej)));
+    if (!r.ok || !j.access_token) throw new Error('auth ' + (j.error || r.status));
+    LS.set('hadSession', true); setToken(j.access_token, j.expires_in);
+  });
+}
+// nouveau jeton sans rien demander (connexion gardée par le serveur)
+let refreshing = null;
+function refreshToken() {
+  if (!S.server) return Promise.resolve(false);
+  if (refreshing) return refreshing;
+  refreshing = fetch('/api/token', { method: 'POST', credentials: 'same-origin' }).then(r => r.ok ? r.json() : null)
+    .then(j => { if (j && j.access_token) { setToken(j.access_token, j.expires_in); return true; } return false; })
+    .catch(() => false).finally(() => { refreshing = null; });
+  return refreshing;
 }
 function reconnect() {
   signIn().then(() => { S.err = null; bootData(); route(true); }).catch(() => toast(t('errLoad')));
 }
 function logout() {
   try { if (S.token && window.google) google.accounts.oauth2.revoke(S.token, () => {}); } catch (e) {}
-  LS.del('tok'); LS.del('me'); location.hash = ''; location.reload();
+  const done = () => { LS.del('tok'); LS.del('me'); LS.del('hadSession'); location.hash = ''; location.reload(); };
+  fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {}).finally(done);
 }
 
 /* ---------- API YouTube ---------- */
 async function yt(path, params = {}, opt = {}) {
   if (DEMO) return demoApi(path, params, opt);
-  if (!S.token || Date.now() > S.exp) { expired(); throw new Error('auth'); }
+  if ((!S.token || Date.now() > S.exp) && !(await refreshToken())) { expired(); throw new Error('auth'); }
   const u = new URL('https://www.googleapis.com/youtube/v3/' + path);
   Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null) u.searchParams.set(k, v); });
   const r = await fetch(u, {
@@ -89,7 +114,10 @@ async function yt(path, params = {}, opt = {}) {
     headers: Object.assign({ Authorization: 'Bearer ' + S.token }, opt.body ? { 'Content-Type': 'application/json' } : {}),
     body: opt.body ? JSON.stringify(opt.body) : undefined
   });
-  if (r.status === 401) { expired(); throw new Error('auth'); }
+  if (r.status === 401) {
+    if (!opt.retried && await refreshToken()) return yt(path, params, Object.assign({}, opt, { retried: true }));
+    expired(); throw new Error('auth');
+  }
   if (!r.ok) {
     const j = await r.json().catch(() => ({}));
     if (/quota/i.test(JSON.stringify(j))) { toast(t('quota')); throw new Error('quota'); }
@@ -1059,6 +1087,8 @@ if ('serviceWorker' in navigator && !DEMO && location.protocol === 'https:') nav
 (function init() {
   if (DEMO) { S.token = 'demo'; S.exp = Infinity; startApp(); return; }
   const tk = LS.get('tok', null);
-  if (tk && tk.e > Date.now()) { S.token = tk.t; S.exp = tk.e; startApp(); loadGIS().catch(() => {}); }
-  else showLogin();
+  // le serveur garde-t-il la connexion ? (réponse rapide, sans compte)
+  const check = fetch('/api/token', { cache: 'no-store' }).then(r => r.json()).then(j => { S.server = !!j.configured; }).catch(() => { S.server = false; });
+  if (tk && tk.e > Date.now()) { S.token = tk.t; S.exp = tk.e; startApp(); check; loadGIS().catch(() => {}); return; }
+  check.then(() => refreshToken()).then(ok => ok ? startApp() : showLogin());
 })();
