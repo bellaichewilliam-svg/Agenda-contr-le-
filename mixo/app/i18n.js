@@ -1,6 +1,8 @@
 // Mixo : textes de l'appli en français, hébreu et russe.
 window.I18N = {
   fr: {
+    errScope: 'Mixo n\'a pas reçu l\'accès à YouTube. Reconnectez-vous et cochez bien la case YouTube.', noChannel: 'Ce compte n\'a pas encore de chaîne YouTube, donc pas de listes. Cherchez un titre et ajoutez-le à une nouvelle liste pour commencer.',
+    dragHint: 'Gardez le doigt sur ⠿ et glissez la liste à sa place.',
     tapVideo: 'Appuyez sur ▶ dans la vidéo pour lancer la musique.',
     plCustomSub: 'Glissez vos listes dans l\'ordre que vous voulez',
     setBraveOpen: 'Toujours ouvrir Mixo dans Brave', setBraveSub: 'Même si l\'icône a été ajoutée depuis un autre navigateur', gateText: 'Mixo s\'ouvre dans Brave pour que la musique continue écran éteint.', openInBrave: 'Ouvrir dans Brave', stayHere: 'Rester dans ce navigateur',
@@ -47,6 +49,8 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' h ' : '') + m + ' min'
   },
   he: {
+    errScope: 'Mixo לא קיבל גישה ליוטיוב. התחברו שוב וסמנו את תיבת יוטיוב.', noChannel: 'לחשבון הזה עדיין אין ערוץ יוטיוב, ולכן אין רשימות. חפשו שיר והוסיפו אותו לרשימה חדשה כדי להתחיל.',
+    dragHint: 'החזיקו את האצבע על ⠿ וגררו את הרשימה למקומה.',
     tapVideo: 'לחצו על ▶ בתוך הסרטון כדי להתחיל את המוזיקה.',
     plCustomSub: 'גררו את הרשימות לסדר שתרצו',
     setBraveOpen: 'תמיד לפתוח את Mixo ב־Brave', setBraveSub: 'גם אם הסמל נוסף מדפדפן אחר', gateText: 'Mixo נפתח ב־Brave כדי שהמוזיקה תמשיך גם כשהמסך כבוי.', openInBrave: 'פתיחה ב־Brave', stayHere: 'להישאר בדפדפן הזה',
@@ -93,6 +97,8 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' שע׳ ' : '') + m + ' דק׳'
   },
   ru: {
+    errScope: 'Mixo не получил доступ к YouTube. Войдите снова и отметьте пункт YouTube.', noChannel: 'У этого аккаунта ещё нет канала YouTube, поэтому нет плейлистов. Найдите трек и добавьте его в новый плейлист.',
+    dragHint: 'Удерживайте ⠿ и перетащите плейлист на место.',
     tapVideo: 'Нажмите ▶ в самом видео, чтобы включить музыку.',
     plCustomSub: 'Перетаскивайте плейлисты в нужном порядке',
     setBraveOpen: 'Всегда открывать Mixo в Brave', setBraveSub: 'Даже если значок добавлен из другого браузера', gateText: 'Mixo открывается в Brave, чтобы музыка играла с выключенным экраном.', openInBrave: 'Открыть в Brave', stayHere: 'Остаться в этом браузере',

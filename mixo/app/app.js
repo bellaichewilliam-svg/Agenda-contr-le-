@@ -3,8 +3,8 @@
    Étape 1 : connexion Google, bibliothèque, listes avec tous les tris, J'aime, recherche, lecteur. */
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
-const SCOPE = 'https://www.googleapis.com/auth/youtube email';
-const VERSION = '1.8';
+const SCOPE = 'https://www.googleapis.com/auth/youtube';
+const VERSION = '1.10';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -105,14 +105,17 @@ async function yt(path, params = {}, opt = {}) {
     headers: Object.assign({ Authorization: 'Bearer ' + S.token }, opt.body ? { 'Content-Type': 'application/json' } : {}),
     body: opt.body ? JSON.stringify(opt.body) : undefined
   });
-  if (r.status === 401) {
-    if (!opt.retried && await refreshToken()) return yt(path, params, Object.assign({}, opt, { retried: true }));
-    expired(); throw new Error('auth');
-  }
   if (!r.ok) {
     const j = await r.json().catch(() => ({}));
-    if (/quota/i.test(JSON.stringify(j))) { toast(t('quota')); throw new Error('quota'); }
-    throw new Error('http ' + r.status);
+    const reason = (((j.error || {}).errors || [])[0] || {}).reason || '';
+    if (/youtubeSignupRequired|channelNotFound/.test(reason)) throw new Error('nochannel');
+    if (/insufficientPermissions|ACCESS_TOKEN_SCOPE_INSUFFICIENT/.test(reason + JSON.stringify(j))) throw new Error('scope');
+    if (r.status === 401) {
+      if (!opt.retried && await refreshToken()) return yt(path, params, Object.assign({}, opt, { retried: true }));
+      expired(); throw new Error('auth');
+    }
+    if (/quota/i.test(reason + JSON.stringify(j))) { toast(t('quota')); throw new Error('quota'); }
+    throw new Error(reason || ('http ' + r.status));
   }
   return r.status === 204 ? {} : r.json();
 }
@@ -204,13 +207,16 @@ async function fillDurations(id, list) {
 }
 function bootData() {
   if (S.busy.boot) return; S.busy.boot = true;
-  const after = () => { S.busy.boot = false; };
-  Promise.all([
-    loadMe().then(() => refresh(['home', 'library', 'settings'])),
-    loadPlaylists().then(() => refresh(['home', 'library']))
-  ]).then(() => loadLiked()).then(() => refresh(['home', 'library', 'pl'])).catch(e => {
-    if (e.message !== 'auth' && e.message !== 'quota') { S.err = true; refresh(['home', 'library']); }
-  }).finally(after);
+  const soft = e => { if (e.message === 'nochannel') { S.noChannel = true; return true; } return false; };
+  const fail = e => { if (e.message !== 'auth' && e.message !== 'quota') { S.err = e.message || 'err'; refresh(['home', 'library']); } };
+  (async () => {
+    try { await loadMe(); } catch (e) { if (!soft(e)) return fail(e); }
+    refresh(['home', 'library', 'settings']);
+    try { await loadPlaylists(); } catch (e) { if (!soft(e)) return fail(e); S.playlists = []; }
+    refresh(['home', 'library']);
+    try { await loadLiked(); } catch (e) { if (!soft(e)) return fail(e); S.liked = []; S.likedSet = new Set(); }
+    refresh(['home', 'library', 'pl']);
+  })().finally(() => { S.busy.boot = false; });
 }
 
 /* ---------- préférences (gardées sur l'appareil) ---------- */
@@ -309,7 +315,12 @@ function markRows() {
   });
 }
 function loadingBox() { return `<div class="center"><div class="spin"></div></div>`; }
-function errorBox() { return `<div class="center">${esc(t('errLoad'))}<button onclick="S.err=null;bootData();route(true)">${esc(t('retry'))}</button></div>`; }
+function errorBox() {
+  if (S.err === 'scope') return `<div class="center">${esc(t('errScope'))}<button onclick="logoutTo()">${esc(t('reconnect'))}</button></div>`;
+  return `<div class="center">${esc(t('errLoad'))}<button onclick="S.err=null;bootData();route(true)">${esc(t('retry'))}</button><small class="code">${esc(S.err === true ? '' : S.err || '')}</small></div>`;
+}
+// reconnexion propre en redemandant l'autorisation YouTube
+function logoutTo() { fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {}).finally(() => { LS.del('tok'); location.href = '/api/login?c=1'; }); }
 
 /* ---------- Accueil ---------- */
 function vHome() {
@@ -333,7 +344,11 @@ function vHome() {
   }
   h += `<div class="soon">${icon('auto_awesome')}<span>${esc(t('soon'))}</span></div>`;
   $('#view').innerHTML = h;
-  const hs = $('#h-sort'); if (hs) hs.onclick = () => libSortSheet(() => route(true));
+  const hs = $('#h-sort'); if (hs) hs.onclick = () => libSortSheet(() => {
+    // Mon ordre se range dans la Bibliothèque, avec les poignées pour glisser
+    if (LS.get('libSort', 'played') === 'custom') afterNav(() => { location.hash = '#/library'; setTimeout(() => toast(t('dragHint')), 400); });
+    else route(true);
+  });
   const hh = $('#h-hist');
   if (hh) hh.onclick = e => { const c = e.target.closest('.card'); if (c) playList(hist, +c.dataset.i, { type: 'hist', name: t('recent') }); };
 }
@@ -372,7 +387,7 @@ function vLibrary() {
   else {
     const L = libSorted(k);
     h += `<div id="lib-rows">` + L.map(p => `<a class="li" data-id="${esc(p.id)}" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><div class="t"><b>${esc(p.name)}</b><span>${esc(t(p.own ? 'list' : 'savedList'))} · ${esc(t('tracks', p.count))}</span></div>${k === 'custom' ? `<span class="ibtn drag">${icon('drag_indicator')}</span>` : ''}</a>`).join('') + `</div>`;
-    if (!L.length) h += `<div class="soon">${icon('info')}<span>${esc(t('noPl'))}</span></div>`;
+    if (!L.length) h += `<div class="soon">${icon('info')}<span>${esc(t(S.noChannel ? 'noChannel' : 'noPl'))}</span></div>`;
     h += `<button class="li" id="lib-new"><span class="lk addc">${icon('add')}</span><div class="t"><b>${esc(t('newList'))}</b></div></button>` +
       `<button class="li" id="lib-link"><span class="lk addc">${icon('link')}</span><div class="t"><b>${esc(t('addByLink'))}</b><span>${esc(t('addByLinkSub'))}</span></div></button>`;
   }

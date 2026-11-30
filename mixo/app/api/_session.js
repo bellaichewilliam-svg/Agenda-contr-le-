@@ -51,7 +51,7 @@ function sameOrigin(req) {
 }
 
 const REDIRECT = 'https://mixo-app.vercel.app/api/callback';
-const SCOPE = 'https://www.googleapis.com/auth/youtube email';
+const SCOPE = 'https://www.googleapis.com/auth/youtube';
 function getCookie(req, name) { const m = (req.headers.cookie || '').match(new RegExp('(?:^|;\\s*)' + name + '=([^;]+)')); return m ? m[1] : null; }
 function redirect(res, url, cookies) {
   if (cookies) res.setHeader('Set-Cookie', cookies);
