@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.27';
+const VERSION = '1.28';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -172,7 +172,6 @@ function trackVisit() {
   fetch('/api/track', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + S.token }, body: JSON.stringify({ type: 'visit', lang: S.lang }) })
     .then(r => r.json()).then(j => {
       if (j && j.owner) { S.owner = true; LS.set('owner', true); refresh(['settings']); }
-      if (j && j.ok && j.allowed === false) return inviteGate(j.name);
       if (j && j.ok) { LS.del('blocked'); pullTaste(); }
     }).catch(() => {});
 }
