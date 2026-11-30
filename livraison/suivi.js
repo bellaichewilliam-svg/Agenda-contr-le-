@@ -73,7 +73,9 @@ function cityLabel(id) { return CONFIG.cities.some(c => c.id === id) ? I18N.city
 function initMap() {
   if (!window.L) { $("#map").classList.add("hidden"); return; }
   const home = Pricing.cityById(CONFIG, CONFIG.homeCity);
-  map = L.map("map", { zoomControl: false, attributionControl: true }).setView([home.lat, home.lon], 12);
+  // (patron, 30/11 : un client « n'arrivait plus à revenir ») la petite carte ne bouge pas sous le doigt : le doigt fait défiler
+  // la page. On la touche pour l'ouvrir en grand ; en grand, elle se déplace et se zoome normalement.
+  map = L.map("map", { zoomControl: false, attributionControl: true, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, tap: false }).setView([home.lat, home.lon], 12);
   UI.mapTiles(map, true);
   // Toucher la carte l'ouvre en grand (la pastille du temps reste en haut)
   map.on("click", () => { if (!document.body.classList.contains("map-full")) setMapFull(true); });
@@ -399,14 +401,20 @@ function fitOpts(maxZoom) {
   const full = document.body.classList.contains("map-full");
   return { maxZoom, paddingTopLeft: [30, full ? 100 : 80], paddingBottomRight: [30, full ? 110 : 150] };
 }
-function setMapFull(on) {
+function setMapFull(on, fromBack) {
+  const was = document.body.classList.contains("map-full");
   document.body.classList.toggle("map-full", on);
+  // Le bouton « retour » du téléphone referme la carte en grand (au lieu de quitter le suivi)
+  if (on && !was) { try { history.pushState({ hopMapFull: 1 }, "", location.href); } catch (e) { /* ignore */ } }
+  if (!on && was && !fromBack && history.state && history.state.hopMapFull) { try { history.back(); } catch (e) { /* ignore */ } }
+  if (map) { const act = on ? "enable" : "disable"; [map.dragging, map.touchZoom, map.doubleClickZoom].forEach(h => { try { h && h[act](); } catch (e) { /* ignore */ } }); }
   if (on) window.scrollTo(0, 0);
   $("#trkFull").textContent = on ? "⤡" : "⤢";
   $("#trkFull").setAttribute("aria-label", on ? t("tkSmall") : t("tkFull"));
   if (map) setTimeout(() => { map.invalidateSize(); const pts = Object.values(markers).map(m => m.getLatLng()); if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.25), fitOpts(16)); }, 60);
 }
 $("#trkFull").addEventListener("click", () => setMapFull(!document.body.classList.contains("map-full")));
+window.addEventListener("popstate", () => { if (document.body.classList.contains("map-full")) setMapFull(false, true); });
 $("#trkCard").addEventListener("click", e => { if (e.target.closest("[data-trk-chat]")) { if (document.body.classList.contains("map-full")) setMapFull(false); $("#chatBtn").click(); } });
 // Boutique HOP! : le livreur fait les courses → en direct « 🛒 7/10 dans le panier », et ce qui manque (retiré, pas payé)
 function renderBuyLive(o) {
