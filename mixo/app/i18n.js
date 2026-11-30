@@ -1,6 +1,7 @@
 // Mixo : textes de l'appli en français, hébreu et russe.
 window.I18N = {
   fr: {
+    listening: 'Écoute', avoidLive: 'Éviter les versions live', avoidLiveSub: 'Dans les mix, Mon Flow, les ambiances et la recherche. Vos listes ne sont pas touchées.', liveSkipped: 'Version live passée',
     inList: 'Déjà dans la liste',
     dupHidden: n => n + (n > 1 ? ' doublons masqués.' : ' doublon masqué.'), dupRemove: 'Retirer les doublons', dupConfirm: (n, l) => 'Retirer ' + n + (n > 1 ? ' doublons' : ' doublon') + ' de « ' + l + ' » ?', dupConfirmSub: 'Ils sont retirés de la liste sur YouTube. Le titre reste une fois.', dupDone: n => n + (n > 1 ? ' doublons retirés' : ' doublon retiré'), already: n => 'Déjà dans « ' + n + ' »', cancel: 'Annuler',
     setCover: 'Mettre en image de la liste', coverSet: 'Nouvelle image de la liste', resetCover: 'Remettre l\'image d\'origine',
@@ -58,6 +59,7 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' h ' : '') + m + ' min'
   },
   he: {
+    listening: 'האזנה', avoidLive: 'להימנע מהופעות חיות', avoidLiveSub: 'במיקסים, בפלואו, באווירות ובחיפוש. הרשימות שלכם לא משתנות.', liveSkipped: 'דילגנו על הופעה חיה',
     inList: 'כבר ברשימה',
     dupHidden: n => n + ' כפילויות הוסתרו.', dupRemove: 'הסרת כפילויות', dupConfirm: (n, l) => 'להסיר ' + n + ' כפילויות מ„' + l + '"?', dupConfirmSub: 'הן יוסרו מהרשימה ביוטיוב. השיר יישאר פעם אחת.', dupDone: n => n + ' כפילויות הוסרו', already: n => 'כבר נמצא ב„' + n + '"', cancel: 'ביטול',
     setCover: 'להגדיר כתמונת הרשימה', coverSet: 'תמונה חדשה לרשימה', resetCover: 'להחזיר את התמונה המקורית',
@@ -115,6 +117,7 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' שע׳ ' : '') + m + ' דק׳'
   },
   ru: {
+    listening: 'Прослушивание', avoidLive: 'Без концертных версий', avoidLiveSub: 'В миксах, Flow, настроениях и поиске. Ваши плейлисты не меняются.', liveSkipped: 'Концертная версия пропущена',
     inList: 'Уже в плейлисте',
     dupHidden: n => 'Скрыто дубликатов: ' + n, dupRemove: 'Убрать дубликаты', dupConfirm: (n, l) => 'Убрать дубликаты (' + n + ') из «' + l + '»?', dupConfirmSub: 'Они будут удалены из плейлиста на YouTube. Трек останется один раз.', dupDone: n => 'Убрано дубликатов: ' + n, already: n => 'Уже есть в «' + n + '»', cancel: 'Отмена',
     setCover: 'Сделать обложкой плейлиста', coverSet: 'Новая обложка плейлиста', resetCover: 'Вернуть исходную обложку',
