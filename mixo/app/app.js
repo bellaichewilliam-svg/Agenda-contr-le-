@@ -3,8 +3,8 @@
    Étape 1 : connexion Google, bibliothèque, listes avec tous les tris, J'aime, recherche, lecteur. */
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
-const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.0';
+const SCOPE = 'https://www.googleapis.com/auth/youtube email';
+const VERSION = '1.2';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -27,7 +27,7 @@ const standalone = matchMedia('(display-mode: standalone)').matches || navigator
 const S = {
   lang: LS.get('lang', null) || (/^he|^iw/.test(navigator.language) ? 'he' : /^ru/.test(navigator.language) ? 'ru' : 'fr'),
   token: null, exp: 0, me: LS.get('me', null),
-  playlists: null, liked: null, likedSet: new Set(), items: {}, hidden: {}, busy: {}, err: null
+  playlists: null, plMeta: {}, liked: null, likedSet: new Set(), items: {}, hidden: {}, busy: {}, err: null
 };
 const t = (k, ...a) => { const v = (I18N[S.lang] || I18N.fr)[k]; return typeof v === 'function' ? v(...a) : (v == null ? k : v); };
 
@@ -66,7 +66,8 @@ function signIn() {
       LS.set('tok', { t: S.token, e: S.exp }); res();
     };
     tokenClient.error_callback = rej;
-    tokenClient.requestAccessToken({ prompt: '', hint: S.me && S.me.email || undefined });
+    const em = (S.me && S.me.email) || LS.get('email', '');
+    tokenClient.requestAccessToken(Object.assign({ prompt: '' }, em ? { hint: em, login_hint: em } : {}));
   }));
 }
 function reconnect() {
@@ -131,16 +132,28 @@ async function loadMe() {
   const j = await yt('channels', { part: 'snippet', mine: true });
   const c = j.items && j.items[0];
   S.me = c ? { id: c.id, name: c.snippet.title, av: thumb(c.snippet) } : { id: '', name: '', av: '' };
+  if (!DEMO) {
+    try { const u = await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + S.token } })).json(); if (u.email) { S.me.email = u.email; LS.set('email', u.email); } } catch (e) {}
+  }
   LS.set('me', S.me);
 }
 async function loadPlaylists() {
   const it = await all('playlists', { part: 'snippet,contentDetails', mine: true });
-  S.playlists = it.map((p, i) => ({ id: p.id, name: p.snippet.title, th: thumb(p.snippet), count: p.contentDetails.itemCount, pos: i }));
+  S.playlists = it.map((p, i) => ({ id: p.id, name: p.snippet.title, th: thumb(p.snippet), count: p.contentDetails.itemCount, pos: i, own: true }));
+}
+// listes des autres (albums, listes YouTube Music…) ajoutées par lien : gardées sur l'appareil
+const savedPls = () => LS.get('savedPl', []).map((p, i) => Object.assign({ pos: 10000 + i, own: false }, p));
+const allPls = () => (S.playlists || []).concat(savedPls().filter(p => !(S.playlists || []).some(q => q.id === p.id)));
+async function plMeta(id) {
+  if (S.plMeta[id]) return S.plMeta[id];
+  const j = await yt('playlists', { part: 'snippet,contentDetails', id });
+  const p = j.items && j.items[0];
+  return S.plMeta[id] = p ? { id, name: p.snippet.title, th: thumb(p.snippet), count: p.contentDetails.itemCount, chName: p.snippet.channelTitle, own: false } : { id, name: '', th: '', own: false };
 }
 async function loadLiked() {
   const it = await all('videos', { part: 'snippet,contentDetails', myRating: 'like' }, 1500);
   const n = it.length;
-  S.liked = it.map((v, i) => mkTrack(v.id, v.snippet.title, v.snippet.channelTitle, thumb(v.snippet), { added: n - i, pos: i, dur: iso(v.contentDetails.duration) }));
+  S.liked = it.map((v, i) => mkTrack(v.id, v.snippet.title, v.snippet.channelTitle, thumb(v.snippet), { added: n - i, pos: i, dur: iso(v.contentDetails.duration), ch: v.snippet.channelId }));
   S.likedSet = new Set(S.liked.map(x => x.vid));
 }
 async function loadItems(id) {
@@ -151,7 +164,7 @@ async function loadItems(id) {
   it.forEach(x => {
     const sn = x.snippet;
     if (!sn.videoOwnerChannelTitle) { hidden++; return; }
-    out.push(mkTrack(x.contentDetails.videoId, sn.title, sn.videoOwnerChannelTitle, thumb(sn), { added: Date.parse(sn.publishedAt) || 0, pos: sn.position, itemId: x.id }));
+    out.push(mkTrack(x.contentDetails.videoId, sn.title, sn.videoOwnerChannelTitle, thumb(sn), { added: Date.parse(sn.publishedAt) || 0, pos: sn.position, itemId: x.id, ch: sn.videoOwnerChannelId }));
   });
   S.items[id] = out; S.hidden[id] = hidden;
   fillDurations(id, out);
@@ -215,7 +228,8 @@ function route(keep) {
   closeSheet(true);
   const y = window.scrollY;
   curView = a === 'pl' ? 'pl' : a || 'home';
-  if (a === 'search') vSearch();
+  if (a === 'artist') vArtist(b, decodeURIComponent(h[3] || ''));
+  else if (a === 'search') vSearch();
   else if (a === 'library') vLibrary();
   else if (a === 'pl') vPlaylist(b);
   else if (a === 'settings') vSettings();
@@ -226,18 +240,18 @@ function route(keep) {
 function refresh(views) { if (views.includes(curView)) route(true); }
 window.addEventListener('hashchange', () => route(false));
 function renderNav() {
-  const n = $('#nav'), cv = curView === 'pl' ? 'library' : curView;
+  const n = $('#nav'), cv = curView === 'pl' ? 'library' : curView === 'artist' ? 'search' : curView;
   n.innerHTML = [['home', '#/', 'home'], ['search', '#/search', 'search'], ['library', '#/library', 'library_music']]
     .map(([k, h, ic]) => `<a href="${h}" class="${cv === k ? 'on' : ''}">${icon(ic)}${esc(t(k))}</a>`).join('');
 }
 
 /* ---------- morceaux d'écran ---------- */
 const likedCover = (cls = '') => `<span class="lk ${cls}">${icon('favorite', 1)}</span>`;
-function topBar(title) {
+function topBar(title, extra) {
   const av = S.me && S.me.av ? `<img src="${esc(S.me.av)}" alt="">` : '';
   return `<div class="top"><a class="avatar" href="#/settings">${av}</a>` +
     (title ? `<h1>${esc(title)}</h1>` : `<div class="logo">mix<i>o</i></div><div class="sp"></div>`) +
-    `<a class="ibtn" href="#/settings">${icon('settings')}</a></div>`;
+    (extra || `<a class="ibtn" href="#/settings">${icon('settings')}</a>`) + `</div>`;
 }
 function trackRow(tr, i, opts = {}) {
   const liked = S.likedSet.has(tr.vid);
@@ -255,7 +269,7 @@ function bindRows(box, list, from) {
     const tr = list[+row.dataset.i]; if (!tr) return;
     const act = e.target.closest('[data-act]');
     if (act && act.dataset.act === 'like') { e.stopPropagation(); toggleLike(tr); return; }
-    if (act && act.dataset.act === 'more') { e.stopPropagation(); trackSheet(tr); return; }
+    if (act && act.dataset.act === 'more') { e.stopPropagation(); trackSheet(tr, from); return; }
     if (e.target.closest('.drag')) return;
     playList(list, +row.dataset.i, from);
   };
@@ -294,7 +308,7 @@ function vHome() {
     h += `<h2 class="sec">${esc(t('recent'))}</h2><div class="row" id="h-hist">` +
       hist.slice(0, 20).map((x, i) => `<button class="card" data-i="${i}"><img loading="lazy" src="${esc(x.th)}" alt=""><b>${esc(x.title)}</b><span>${esc(x.artist)}</span></button>`).join('') + `</div>`;
   }
-  if (S.playlists && S.playlists.length) {
+  if (S.playlists && pls.length) {
     h += `<h2 class="sec">${esc(t('yourLists'))}</h2><div class="row">` +
       pls.map(p => `<a class="card" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><b>${esc(p.name)}</b><span>${esc(t('tracks', p.count))}</span></a>`).join('') + `</div>`;
   }
@@ -306,7 +320,7 @@ function vHome() {
 
 /* ---------- Bibliothèque ---------- */
 function libSorted(k) {
-  const pls = (S.playlists || []).slice();
+  const pls = allPls();
   const coll = new Intl.Collator(S.lang, { sensitivity: 'base', numeric: true });
   const played = LS.get('plPlayed', {});
   if (k === 'played') pls.sort((a, b) => (played[b.id] || 0) - (played[a.id] || 0) || a.pos - b.pos);
@@ -319,13 +333,22 @@ const LIBSORTS = [['played', 'schedule', 'l_played'], ['az', 'sort_by_alpha', 'l
 function vLibrary() {
   const k = LS.get('libSort', 'played');
   const lab = (LIBSORTS.find(x => x[0] === k) || LIBSORTS[0])[2];
-  let h = topBar(t('library')) +
+  let h = topBar(t('library'), `<button class="ibtn" id="lib-add">${icon('add')}</button>`) +
     `<div class="lib-sort"><button id="lib-sort">${icon('swap_vert')}${esc(t(lab))}</button></div>` +
     `<a class="li" href="#/pl/LIKED">${likedCover()}<div class="t"><b>${esc(t('liked'))}</b><span>${icon('push_pin', 1).replace('class="ms f"', 'class="ms f pin"')}${esc(t('list'))}${S.liked ? ' · ' + esc(t('tracks', S.liked.length)) : ''}</span></div></a>`;
   if (S.err && !S.playlists) h += errorBox();
   else if (!S.playlists) h += loadingBox();
-  else h += libSorted(k).map(p => `<a class="li" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><div class="t"><b>${esc(p.name)}</b><span>${esc(t('list'))} · ${esc(t('tracks', p.count))}</span></div></a>`).join('');
+  else {
+    const L = libSorted(k);
+    h += L.map(p => `<a class="li" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><div class="t"><b>${esc(p.name)}</b><span>${esc(t(p.own ? 'list' : 'savedList'))} · ${esc(t('tracks', p.count))}</span></div></a>`).join('');
+    if (!L.length) h += `<div class="soon">${icon('info')}<span>${esc(t('noPl'))}</span></div>`;
+    h += `<button class="li" id="lib-new"><span class="lk addc">${icon('add')}</span><div class="t"><b>${esc(t('newList'))}</b></div></button>` +
+      `<button class="li" id="lib-link"><span class="lk addc">${icon('link')}</span><div class="t"><b>${esc(t('addByLink'))}</b><span>${esc(t('addByLinkSub'))}</span></div></button>`;
+  }
   $('#view').innerHTML = h;
+  $('#lib-add').onclick = addMenu;
+  const ln = $('#lib-new'); if (ln) ln.onclick = () => newListSheet();
+  const ll = $('#lib-link'); if (ll) ll.onclick = linkSheet;
   $('#lib-sort').onclick = () => sheet(`<h4>${esc(t('libSort'))}</h4>` + LIBSORTS.map(([key, ic, l]) =>
     `<button class="opt${key === k ? ' on' : ''}" data-k="${key}">${icon(ic)}<span class="lb">${esc(t(l))}</span>${key === k ? icon('check') : ''}</button>`).join(''),
     e => { const b = e.target.closest('[data-k]'); if (b) { LS.set('libSort', b.dataset.k); closeSheet(); vLibrary(); } });
@@ -333,8 +356,8 @@ function vLibrary() {
 
 /* ---------- Une liste ---------- */
 function plInfo(id) {
-  if (id === 'LIKED') return { id, name: t('liked'), th: '', liked: true };
-  return (S.playlists || []).find(p => p.id === id) || { id, name: '', th: '' };
+  if (id === 'LIKED') return { id, name: t('liked'), th: '', liked: true, own: true };
+  return allPls().find(p => p.id === id) || S.plMeta[id] || { id, name: '', th: '', own: false, unknown: true };
 }
 function metaText(id, list) {
   const tot = list.reduce((s, x) => s + (x.dur || 0), 0);
@@ -343,8 +366,9 @@ function metaText(id, list) {
   return m;
 }
 async function vPlaylist(id) {
-  const info = plInfo(id);
+  let info = plInfo(id);
   const v = $('#view');
+  if (info.unknown) { v.innerHTML = loadingBox(); try { await plMeta(id); } catch (e) {} info = plInfo(id); }
   const head = (cover) => `<div class="plv"><div class="phead" id="phead"></div>` +
     `<div class="pl-top"><button class="ibtn" onclick="history.length>1?history.back():location.hash='#/library'">${icon('arrow_back')}</button>` +
     `<button class="ibtn" id="pl-more">${icon('more_vert')}</button></div>` +
@@ -362,8 +386,9 @@ async function vPlaylist(id) {
   const kl = k === 'custom' ? 's_custom' : k === 'yt' ? 's_yt' : 's_' + k;
   const av = S.me && S.me.av ? `<img src="${esc(S.me.av)}" alt="">` : '';
   let h = head(cover) +
-    `<div class="pinfo"><h1>${esc(info.name)}</h1><div class="own">${av}${esc(t('yourList'))}</div><div class="meta" id="pl-meta" data-id="${esc(id)}">${esc(metaText(id, all))}</div></div>` +
-    `<div class="pact">${id !== 'LIKED' ? `<button class="ibtn" id="pl-share">${icon('share')}</button>` : ''}<span class="sp"></span>` +
+    `<div class="pinfo"><h1>${esc(info.name)}</h1><div class="own">${info.own ? av + esc(t('yourList')) : esc(info.chName || t('savedList'))}</div><div class="meta" id="pl-meta" data-id="${esc(id)}">${esc(metaText(id, all))}</div></div>` +
+    `<div class="pact">${id !== 'LIKED' ? `<button class="ibtn" id="pl-share">${icon('share')}</button>` : ''}` +
+    (!info.own ? `<button class="ibtn${savedPls().some(p => p.id === id) ? ' on' : ''}" id="pl-save">${icon(savedPls().some(p => p.id === id) ? 'library_add_check' : 'library_add')}</button>` : '') + `<span class="sp"></span>` +
     `<button class="ibtn" id="pl-shuf">${icon('shuffle')}</button><button class="btnplay" id="pl-play">${icon('play_arrow', 1)}</button></div>` +
     `<div class="sortbar"><button class="sortbtn" id="pl-sort">${icon(k === 'custom' ? 'drag_indicator' : 'swap_vert')}<span class="l">${esc(t(kl))}</span></button>` +
     `<label class="findin">${icon('search')}<input id="pl-find" type="search" placeholder="${esc(t('findIn'))}" autocomplete="off"></label></div>` +
@@ -392,6 +417,7 @@ async function vPlaylist(id) {
     (id !== 'LIKED' ? `<button class="opt" data-k="yt">${icon('smart_display')}<span class="lb">${esc(t('openYT'))}</span></button>` : '') +
     `<button class="opt" data-k="sort">${icon('swap_vert')}<span class="lb">${esc(t('sortTitle'))}</span></button>`,
     e => { const b = e.target.closest('[data-k]'); if (!b) return; closeSheet(); if (b.dataset.k === 'yt') window.open('https://www.youtube.com/playlist?list=' + id, '_blank'); else sortSheet(id, info.name); });
+  const sv = $('#pl-save'); if (sv) sv.onclick = () => { toggleSaved(Object.assign({}, info, { count: all.length, th: info.th || (all[0] && all[0].th) })); route(true); };
   const sh = $('#pl-share'); if (sh) sh.onclick = () => share(info.name, 'https://www.youtube.com/playlist?list=' + id);
 }
 function sortSheet(id, name) {
@@ -475,12 +501,21 @@ function vSearch() {
     for (const x of pool) { if (seen.has(x.vid)) continue; if (norm(x.title + ' ' + x.artist).includes(ns)) { seen.add(x.vid); loc.push(x); if (loc.length >= 30) break; } }
     const pls = (S.playlists || []).filter(p => norm(p.name).includes(ns)).slice(0, 4);
     let h = '';
+    const searched = lastSearch.q === s;
+    if (!searched) h += `<div id="s-sug">${sugHTML(s, sugCache[norm(s)] || localSug(s))}</div>`;
     if (pls.length || loc.length) {
       h += `<h2 class="sec">${esc(t('inLibrary'))}</h2>` + pls.map(p => `<a class="li" href="#/pl/${encodeURIComponent(p.id)}"><img src="${esc(p.th)}" alt=""><div class="t"><b>${esc(p.name)}</b><span>${esc(t('list'))} · ${esc(t('tracks', p.count))}</span></div></a>`).join('') + `<div id="s-loc"></div>`;
     }
     const ytl = lastSearch.q === s && lastSearch.yt;
     h += `<h2 class="sec">${esc(t('onYouTube'))}</h2><div id="s-yt">${ytl ? '' : `<div class="note">${esc(t('searchHint'))}</div>`}</div>`;
-    res.innerHTML = h; res.onclick = null;
+    res.innerHTML = h;
+    res.onclick = e => {
+      const fill = e.target.closest('[data-fill]');
+      if (fill) { e.stopPropagation(); q.value = fill.dataset.fill + ' '; q.focus(); draw(); return; }
+      const sg = e.target.closest('[data-sug]');
+      if (sg) { q.value = sg.dataset.sug; runYT(); }
+    };
+    if (!searched) loadSug(s);
     const sl = $('#s-loc'); if (sl) { sl.innerHTML = loc.map((x, i) => trackRow(x, i)).join(''); bindRows(sl, loc, { type: 'search', name: s }); }
     if (ytl) { const sy = $('#s-yt'); sy.innerHTML = ytl.length ? ytl.map((x, i) => trackRow(x, i)).join('') : `<div class="note">${esc(t('noResult'))}</div>`; bindRows(sy, ytl, { type: 'search', name: s }); }
   };
@@ -492,14 +527,62 @@ function vSearch() {
     const sy = $('#s-yt'); if (sy) sy.innerHTML = loadingBox();
     try {
       const j = await yt('search', { part: 'snippet', type: 'video', videoCategoryId: '10', maxResults: 25, q: s });
-      lastSearch.yt = (j.items || []).map((x, i) => mkTrack(x.id.videoId, decodeHTML(x.snippet.title), x.snippet.channelTitle, thumb(x.snippet), { added: 0, pos: i }));
+      lastSearch.yt = (j.items || []).map((x, i) => mkTrack(x.id.videoId, decodeHTML(x.snippet.title), x.snippet.channelTitle, thumb(x.snippet), { added: 0, pos: i, ch: x.snippet.channelId }));
     } catch (e) { lastSearch.yt = []; }
     if (curView === 'search') draw();
+  };
+  // suggestions pendant la frappe (gratuites : elles ne comptent pas dans la limite YouTube)
+  let sugTimer = 0;
+  const loadSug = s => {
+    const k = norm(s); if (sugCache[k]) return;
+    clearTimeout(sugTimer);
+    sugTimer = setTimeout(() => ytSuggest(s).then(list => {
+      sugCache[k] = mergeSug(s, list);
+      const box = $('#s-sug'); if (box && q.value.trim() === s) box.innerHTML = sugHTML(s, sugCache[k]);
+    }), 140);
   };
   q.oninput = draw;
   $('#s-form').onsubmit = e => { e.preventDefault(); runYT(); };
   $('#s-x').onclick = () => { q.value = ''; lastSearch = { q: '', yt: null }; draw(); q.focus(); };
   draw();
+}
+const sugCache = {};
+function localSug(s) {
+  const ns = norm(s), seen = new Set(), out = [];
+  const pool = [].concat(S.liked || [], ...Object.values(S.items));
+  for (const x of pool) {
+    for (const v of [x.artist, x.title]) {
+      const nv = norm(v); if (!nv.startsWith(ns) || seen.has(nv)) continue;
+      seen.add(nv); out.push(v); if (out.length >= 3) return out;
+    }
+  }
+  return out;
+}
+function mergeSug(s, list) {
+  const out = localSug(s), seen = new Set(out.map(norm));
+  for (const v of list) { const nv = norm(v); if (!seen.has(nv)) { seen.add(nv); out.push(v); } if (out.length >= 8) break; }
+  return out;
+}
+function sugHTML(s, list) {
+  const ns = norm(s);
+  return list.map(v => {
+    const nv = norm(v);
+    const lab = nv.startsWith(ns) ? `${esc(v.slice(0, s.length))}<b>${esc(v.slice(s.length))}</b>` : `<b>${esc(v)}</b>`;
+    return `<div class="sug" data-sug="${esc(v)}" role="button">${icon('search')}<span class="l">${lab}</span><button class="ibtn" data-fill="${esc(v)}" aria-label="↖">${icon('north_west')}</button></div>`;
+  }).join('');
+}
+function ytSuggest(q) {
+  return new Promise(res => {
+    if (DEMO) return res(['stromae alors on danse', 'stromae papaoutai', 'stromae santé', 'stromae formidable'].filter(x => x.startsWith(norm(q))));
+    const cb = 'mxs' + Date.now() + (Math.random() * 1e6 | 0);
+    const sc = document.createElement('script');
+    const done = v => { res(v); delete window[cb]; sc.remove(); };
+    window[cb] = d => done(((d && d[1]) || []).map(x => Array.isArray(x) ? x[0] : x).filter(x => typeof x === 'string'));
+    sc.src = `https://suggestqueries.google.com/complete/search?client=youtube&ds=yt&hl=${S.lang}&oe=utf-8&q=${encodeURIComponent(q)}&callback=${cb}`;
+    sc.onerror = () => done([]);
+    document.head.appendChild(sc);
+    setTimeout(() => window[cb] && done([]), 3000);
+  });
 }
 function decodeHTML(s) { const d = document.createElement('textarea'); d.innerHTML = s; return d.value; }
 
@@ -534,19 +617,144 @@ function closeSheet(silent) {
   s.remove(); d && d.remove();
   if (!silent && history.state && history.state.sheet) history.back();
 }
-function trackSheet(tr) {
+// attend que le menu soit bien refermé (retour arrière) avant d'ouvrir autre chose
+function afterNav(fn) {
+  let done = false;
+  const h = () => { if (done) return; done = true; removeEventListener('popstate', h); setTimeout(fn, 0); };
+  addEventListener('popstate', h); setTimeout(h, 350);
+}
+function trackSheet(tr, from) {
   const liked = S.likedSet.has(tr.vid);
+  const inOwn = from && from.type === 'pl' && from.id !== 'LIKED' && tr.itemId && (S.playlists || []).some(p => p.id === from.id);
   sheet(`<div class="head"><img src="${esc(tr.th)}" alt=""><div><b>${esc(tr.title)}</b><span>${esc(tr.artist)}</span></div></div>` +
     `<button class="opt" data-k="like">${icon('favorite', liked)}<span class="lb">${esc(t(liked ? 'unlike' : 'like'))}</span></button>` +
+    `<button class="opt" data-k="add">${icon('playlist_add')}<span class="lb">${esc(t('addTo'))}</span></button>` +
+    (inOwn ? `<button class="opt" data-k="rm">${icon('playlist_remove')}<span class="lb">${esc(t('removeFrom'))}</span></button>` : '') +
+    (tr.ch ? `<button class="opt" data-k="artist">${icon('person')}<span class="lb">${esc(t('artistGo'))}</span></button>` : '') +
     `<button class="opt" data-k="share">${icon('share')}<span class="lb">${esc(t('share'))}</span></button>` +
     `<button class="opt" data-k="yt">${icon('smart_display')}<span class="lb">${esc(t('openYT'))}</span></button>`,
     e => {
       const b = e.target.closest('[data-k]'); if (!b) return; closeSheet();
       if (b.dataset.k === 'like') toggleLike(tr);
+      else if (b.dataset.k === 'add') afterNav(() => addToSheet(tr));
+      else if (b.dataset.k === 'rm') removeFrom(tr, from.id);
+      else if (b.dataset.k === 'artist') afterNav(() => goArtist(tr));
       else if (b.dataset.k === 'share') share(tr.title + ' · ' + tr.artist, 'https://youtu.be/' + tr.vid);
       else window.open('https://www.youtube.com/watch?v=' + tr.vid, '_blank');
     });
 }
+/* ---------- Gérer les listes ---------- */
+function addMenu() {
+  sheet(`<button class="opt" data-k="new">${icon('add')}<span class="lb">${esc(t('newList'))}</span></button>` +
+    `<button class="opt" data-k="link">${icon('link')}<span class="lb">${esc(t('addByLink'))}<small>${esc(t('addByLinkSub'))}</small></span></button>`,
+    e => { const b = e.target.closest('[data-k]'); if (!b) return; closeSheet(); afterNav(() => b.dataset.k === 'new' ? newListSheet() : linkSheet()); });
+}
+function inputSheet(title, ph, okLabel, onOk) {
+  sheet(`<h4>${esc(title)}</h4><form class="inform" id="in-form"><input id="in-v" placeholder="${esc(ph)}" autocomplete="off"><button class="okbtn">${esc(okLabel)}</button></form>`);
+  const v = $('#in-v'); setTimeout(() => v.focus(), 80);
+  $('#in-form').onsubmit = e => { e.preventDefault(); const x = v.value.trim(); if (x) onOk(x); };
+}
+function newListSheet(thenAdd) {
+  inputSheet(t('newList'), t('listName'), t('create'), async name => {
+    closeSheet();
+    try {
+      const j = await yt('playlists', { part: 'snippet,status' }, { method: 'POST', body: { snippet: { title: name }, status: { privacyStatus: 'private' } } });
+      const p = { id: j.id, name, th: '', count: 0, pos: -1, own: true };
+      (S.playlists = S.playlists || []).unshift(p); S.items[p.id] = []; S.hidden[p.id] = 0;
+      toast(t('created'));
+      if (thenAdd) await addTo(thenAdd, p); else location.hash = '#/pl/' + encodeURIComponent(p.id);
+    } catch (e) { if (e.message !== 'auth' && e.message !== 'quota') toast(t('errLoad')); }
+  });
+}
+function addToSheet(tr) {
+  const mine = (S.playlists || []).slice().sort((a, b) => (LS.get('plPlayed', {})[b.id] || 0) - (LS.get('plPlayed', {})[a.id] || 0));
+  sheet(`<h4>${esc(t('addTo'))}</h4>` +
+    `<button class="opt" data-k="new"><span class="lk addc sm">${icon('add')}</span><span class="lb">${esc(t('newList'))}</span></button>` +
+    mine.map(p => `<button class="opt" data-id="${esc(p.id)}">${p.th ? `<img class="oimg" src="${esc(p.th)}" alt="">` : `<span class="lk addc sm">${icon('queue_music')}</span>`}<span class="lb">${esc(p.name)}<small>${esc(t('tracks', p.count))}</small></span></button>`).join(''),
+    e => {
+      const b = e.target.closest('[data-k],[data-id]'); if (!b) return; closeSheet();
+      if (b.dataset.k === 'new') afterNav(() => newListSheet(tr));
+      else addTo(tr, mine.find(p => p.id === b.dataset.id));
+    });
+}
+async function addTo(tr, p) {
+  try {
+    const j = await yt('playlistItems', { part: 'snippet' }, { method: 'POST', body: { snippet: { playlistId: p.id, resourceId: { kind: 'youtube#video', videoId: tr.vid } } } });
+    p.count = (p.count || 0) + 1; if (!p.th) p.th = tr.th;
+    if (S.items[p.id]) S.items[p.id].push(Object.assign({}, tr, { added: Date.now(), pos: S.items[p.id].length, itemId: j.id }));
+    toast(t('addedTo', p.name));
+  } catch (e) { if (e.message !== 'auth' && e.message !== 'quota') toast(t('errLoad')); }
+}
+async function removeFrom(tr, plId) {
+  try {
+    await yt('playlistItems', { id: tr.itemId }, { method: 'DELETE' });
+    if (S.items[plId]) S.items[plId] = S.items[plId].filter(x => x.itemId !== tr.itemId);
+    const p = (S.playlists || []).find(x => x.id === plId); if (p) p.count = Math.max(0, p.count - 1);
+    toast(t('removed')); route(true);
+  } catch (e) { if (e.message !== 'auth' && e.message !== 'quota') toast(t('errLoad')); }
+}
+function toggleSaved(p) {
+  let L = LS.get('savedPl', []);
+  if (L.some(x => x.id === p.id)) { L = L.filter(x => x.id !== p.id); toast(t('unsaved')); }
+  else { L.unshift({ id: p.id, name: p.name, th: p.th, count: p.count, chName: p.chName || '' }); toast(t('savedToLib')); }
+  LS.set('savedPl', L);
+}
+function linkSheet() {
+  inputSheet(t('addByLink'), t('linkPh'), t('add'), async v => {
+    const m = v.match(/[?&]list=([\w-]+)/) || v.match(/^(PL[\w-]{10,}|OLAK[\w-]{10,}|RD[\w-]{10,}|VL[\w-]+)$/);
+    if (!m) { toast(t('linkBad')); return; }
+    closeSheet();
+    const id = m[1].replace(/^VL/, '');
+    try {
+      const p = await plMeta(id);
+      if (!p.name) { toast(t('linkBad')); return; }
+      if (!savedPls().some(x => x.id === id)) toggleSaved(p);
+      location.hash = '#/pl/' + encodeURIComponent(id);
+    } catch (e) { if (e.message !== 'auth' && e.message !== 'quota') toast(t('linkBad')); }
+  });
+}
+
+/* ---------- Page artiste ---------- */
+function goArtist(tr) { closePlayer(true); location.hash = '#/artist/' + encodeURIComponent(tr.ch) + '/' + encodeURIComponent(tr.artist); }
+const artistCache = {};
+async function vArtist(ch, name) {
+  const v = $('#view');
+  const back = `<div class="pl-top art-top"><button class="ibtn" onclick="history.length>1?history.back():location.hash='#/'">${icon('arrow_back')}</button></div>`;
+  const mine = [].concat(S.liked || [], ...Object.values(S.items)).filter((x, i, a) => (x.ch === ch || norm(x.artist) === norm(name)) && a.findIndex(y => y.vid === x.vid) === i);
+  if (!artistCache[ch]) {
+    v.innerHTML = back + `<div class="ahead"><h1>${esc(name)}</h1></div>` + loadingBox();
+    try {
+      const j = await yt('channels', { part: 'snippet,contentDetails,statistics', id: ch });
+      const c = j.items && j.items[0]; if (!c) throw new Error('none');
+      const a = { name: c.snippet.title.replace(/ - Topic$/, ''), av: (c.snippet.thumbnails.high || c.snippet.thumbnails.medium || {}).url, subs: +c.statistics.subscriberCount || 0, uploads: c.contentDetails.relatedPlaylists.uploads, tracks: [], albums: [] };
+      const [u, pl] = await Promise.all([
+        yt('playlistItems', { part: 'snippet,contentDetails', playlistId: a.uploads, maxResults: 50 }).catch(() => ({ items: [] })),
+        yt('playlists', { part: 'snippet,contentDetails', channelId: ch, maxResults: 25 }).catch(() => ({ items: [] }))
+      ]);
+      a.tracks = (u.items || []).filter(x => x.snippet.videoOwnerChannelTitle).map((x, i) => mkTrack(x.contentDetails.videoId, x.snippet.title, x.snippet.videoOwnerChannelTitle, thumb(x.snippet), { added: Date.parse(x.snippet.publishedAt) || 0, pos: i, ch }));
+      a.albums = (pl.items || []).map(p => ({ id: p.id, name: p.snippet.title, th: thumb(p.snippet), count: p.contentDetails.itemCount, chName: a.name, own: false }));
+      a.albums.forEach(p => S.plMeta[p.id] = p);
+      artistCache[ch] = a;
+    } catch (e) { if (e.message === 'auth') return; artistCache[ch] = { name, av: '', subs: 0, tracks: [], albums: [] }; }
+    if (!location.hash.startsWith('#/artist/' + encodeURIComponent(ch))) return;
+  }
+  const a = artistCache[ch];
+  const from = { type: 'artist', name: a.name };
+  let h = back + `<div class="ahead">${a.av ? `<img src="${esc(a.av)}" alt="">` : ''}<h1>${esc(a.name)}</h1>${a.subs ? `<span>${esc(t('subs', fmtN(a.subs)))}</span>` : ''}</div>` +
+    `<div class="pact"><span class="sp"></span><button class="ibtn" id="ar-shuf">${icon('shuffle')}</button><button class="btnplay" id="ar-play">${icon('play_arrow', 1)}</button></div>`;
+  if (mine.length) h += `<h2 class="sec">${esc(t('inYourLib'))}</h2><div id="ar-mine"></div>`;
+  if (a.tracks.length) h += `<h2 class="sec">${esc(t('artistTitles'))}</h2><div id="ar-tr"></div>`;
+  if (a.albums.length) h += `<h2 class="sec">${esc(t('albums'))}</h2><div class="row">` + a.albums.map(p => `<a class="card" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><b>${esc(p.name)}</b><span>${esc(t('tracks', p.count))}</span></a>`).join('') + `</div>`;
+  if (!mine.length && !a.tracks.length && !a.albums.length) h += `<div class="center">${esc(t('noResult'))}</div>`;
+  v.innerHTML = h;
+  const bm = $('#ar-mine'); if (bm) { bm.innerHTML = mine.map((x, i) => trackRow(x, i)).join(''); bindRows(bm, mine, from); }
+  const bt = $('#ar-tr'); if (bt) { bt.innerHTML = a.tracks.slice(0, 30).map((x, i) => trackRow(x, i)).join(''); bindRows(bt, a.tracks.slice(0, 30), from); }
+  const playable = mine.concat(a.tracks.filter(x => !mine.some(y => y.vid === x.vid)));
+  $('#ar-play').onclick = () => playList(playable, 0, from);
+  $('#ar-shuf').onclick = () => playList(playable, Math.floor(Math.random() * playable.length), from, true);
+}
+const fmtN = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.', ',') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(n);
+
 function share(title, url) {
   if (navigator.share) navigator.share({ title, url }).catch(() => {});
   else { navigator.clipboard && navigator.clipboard.writeText(url); toast(t('copied')); }
@@ -735,13 +943,15 @@ function bindPlayer() {
     openPlayer();
   };
   $('#p-close').onclick = () => closePlayer();
+  $('#p-artist').onclick = () => { const tr = P.q[P.i]; if (tr && tr.ch) goArtist(tr); };
   $('#p-play').onclick = toggle; $('#p-next').onclick = next; $('#p-prev').onclick = prev;
   $('#p-shuf').onclick = toggleShuffle; $('#p-rep').onclick = cycleRepeat;
   $('#p-like').onclick = () => P.q[P.i] && toggleLike(P.q[P.i]);
-  $('#p-more').onclick = () => P.q[P.i] && trackSheet(P.q[P.i]);
+  $('#p-more').onclick = () => P.q[P.i] && trackSheet(P.q[P.i], P.from);
   $('#p-share').onclick = () => { const tr = P.q[P.i]; tr && share(tr.title + ' · ' + tr.artist, 'https://youtu.be/' + tr.vid); };
   $('#p-yt').onclick = () => { const tr = P.q[P.i]; if (tr) { P.ready && P.yt.pauseVideo(); window.open('https://www.youtube.com/watch?v=' + tr.vid, '_blank'); } };
-  $('#p-tap').onclick = toggle;
+  swipe($('#p-tap'), $('.art'), toggle);
+  swipe($('#mini'), null, null);
   const bar = $('#p-bar');
   const seek = e => { if (!P.ready) return; const r = bar.getBoundingClientRect(); const f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); P.yt.seekTo(f * (P.yt.getDuration() || 0), true); paintProg(f); };
   bar.onpointerdown = e => { bar.setPointerCapture(e.pointerId); seek(e); bar.onpointermove = seek; };
@@ -763,6 +973,39 @@ function bindPlayer() {
     const d = P.yt.getDuration() || 0, c = P.yt.getCurrentTime() || 0;
     paintProg(d ? c / d : 0, c, d);
   }, 500);
+}
+// glisser vers la gauche = titre suivant, vers la droite = précédent (inversé en hébreu)
+function swipe(zone, moving, onTap) {
+  let x0 = null, y0 = 0, dx = 0, horiz = false, moved = false;
+  zone.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; horiz = false; moved = false; }, { passive: true });
+  zone.addEventListener('touchmove', e => {
+    if (x0 == null) return;
+    dx = e.touches[0].clientX - x0; const dy = e.touches[0].clientY - y0;
+    if (!horiz && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) horiz = true;
+    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) moved = true;
+    if (horiz && moving) { moving.style.transition = 'none'; moving.style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)`; }
+  }, { passive: true });
+  zone.addEventListener('touchend', () => {
+    if (x0 == null) return;
+    const rtl = document.documentElement.dir === 'rtl';
+    const go = horiz && Math.abs(dx) > 70 ? ((dx < 0) !== rtl ? 'next' : 'prev') : null;
+    if (moving) {
+      moving.style.transition = 'transform .28s cubic-bezier(.2,.8,.2,1), opacity .28s';
+      if (go) {
+        moving.style.transform = `translateX(${dx < 0 ? -120 : 120}%)`; moving.style.opacity = '0';
+        setTimeout(() => {
+          moving.style.transition = 'none'; moving.style.transform = `translateX(${dx < 0 ? 60 : -60}%)`;
+          requestAnimationFrame(() => { moving.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1), opacity .3s'; moving.style.transform = ''; moving.style.opacity = ''; });
+        }, 200);
+      } else moving.style.transform = '';
+    }
+    if (go === 'next') next(); else if (go === 'prev') { P.skip = true; if (P.i > 0) { if (P.ready && P.i - 1 >= P.chunk) P.yt.previousVideo(); else loadChunk(P.i - 1, 0); P.i--; updateNow(); } }
+    else if (!moved && onTap) onTap();
+    if (horiz) zone.dataset.swiped = '1';
+    x0 = null;
+  });
+  zone.addEventListener('click', e => { if (zone.dataset.swiped) { e.stopPropagation(); e.preventDefault(); delete zone.dataset.swiped; } }, true);
+  if (onTap) zone.addEventListener('click', e => { if (!('ontouchstart' in window)) onTap(); });
 }
 function paintProg(f, c, d) {
   const pct = (f * 100).toFixed(2) + '%';

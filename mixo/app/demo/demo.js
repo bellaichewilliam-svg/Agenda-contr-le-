@@ -19,13 +19,20 @@
     ['PLru', 'Classiques russes', 'c-vinyles', [12, 14]],
     ['PLsport', 'Sport', 'c-laser', [7, 5, 8, 1]]
   ];
-  const sn = (title, ch, th) => ({ title, channelTitle: ch, videoOwnerChannelTitle: ch, thumbnails: { medium: { url: img(th) } } });
-  window.demoApi = async function (path, p) {
+  const sn = (title, ch, th) => ({ title, channelTitle: ch, videoOwnerChannelTitle: ch, channelId: 'UC' + ch.replace(/\W/g, ''), videoOwnerChannelId: 'UC' + ch.replace(/\W/g, ''), thumbnails: { medium: { url: img(th) } } });
+  window.demoApi = async function (path, p, opt) {
     await new Promise(r => setTimeout(r, 60));
+    opt = opt || {};
+    if (opt.method === 'POST' && path === 'playlists') return { id: 'PLnew' + Date.now() };
+    if (opt.method === 'POST' && path === 'playlistItems') return { id: 'itnew' + Date.now() };
+    if (opt.method) return {};
+    if (path === 'channels' && p.id) return { items: [{ id: p.id, snippet: { title: 'Stromae', thumbnails: { high: { url: img('art3') } } }, statistics: { subscriberCount: '6400000' }, contentDetails: { relatedPlaylists: { uploads: 'PLroute' } } }] };
+    if (path === 'playlists' && p.channelId) return { items: lists.slice(2, 5).map(l => ({ id: l[0] + 'x', snippet: { title: 'Album · ' + l[1], channelTitle: 'Stromae', thumbnails: { medium: { url: img(l[2]) } } }, contentDetails: { itemCount: l[3].length } })) };
+    if (path === 'playlists' && p.id) { const l = lists[3]; return { items: [{ id: p.id, snippet: { title: 'Racine carrée', channelTitle: 'Stromae', thumbnails: { medium: { url: img(l[2]) } } }, contentDetails: { itemCount: 4 } }] }; }
     if (path === 'channels') return { items: [{ id: 'UCdemo', snippet: { title: 'Will', thumbnails: { medium: { url: img('art3') } } } }] };
     if (path === 'playlists') return { items: lists.map(l => ({ id: l[0], snippet: { title: l[1], thumbnails: { medium: { url: img(l[2]) } } }, contentDetails: { itemCount: l[3].length } })) };
     if (path === 'playlistItems') {
-      const l = lists.find(x => x[0] === p.playlistId) || lists[0];
+      const l = lists.find(x => x[0] === p.playlistId) || lists.find(x => x[0] + 'x' === p.playlistId) || lists[3];
       return { items: l[3].map((k, i) => { const s = songs[k]; return { id: 'it' + i, snippet: Object.assign(sn(s[0], s[1], s[2]), { publishedAt: new Date(now - (i * 3 + 1) * day).toISOString(), position: i }), contentDetails: { videoId: 'v' + k } }; }) };
     }
     if (path === 'videos' && p.myRating) return { items: [0, 2, 4, 7, 11, 5, 9].map(k => { const s = songs[k]; return { id: 'v' + k, snippet: sn(s[0], s[1], s[2]), contentDetails: { duration: 'PT' + Math.floor(s[3] / 60) + 'M' + (s[3] % 60) + 'S' } }; }) };

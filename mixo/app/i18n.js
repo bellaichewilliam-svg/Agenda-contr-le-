@@ -1,6 +1,12 @@
 // Mixo : textes de l'appli en français, hébreu et russe.
 window.I18N = {
   fr: {
+    savedList: 'Liste enregistrée', newList: 'Nouvelle liste', listName: 'Nom de la liste', create: 'Créer', created: 'Liste créée',
+    addByLink: 'Ajouter une liste par lien', addByLinkSub: 'Un album ou une liste YouTube Music', linkPh: 'Collez le lien de la liste', linkBad: 'Ce lien n\'est pas une liste YouTube.', add: 'Ajouter',
+    addTo: 'Ajouter à une liste', addedTo: n => 'Ajouté à « ' + n + ' »', removeFrom: 'Retirer de cette liste', removed: 'Retiré de la liste',
+    artistGo: 'Voir l\'artiste', inYourLib: 'Dans votre bibliothèque', artistTitles: 'Titres', albums: 'Albums et listes', subs: n => n + ' abonnés',
+    savedToLib: 'Ajoutée à votre bibliothèque', unsaved: 'Retirée de votre bibliothèque',
+    noPl: 'YouTube ne nous a donné aucune liste créée par vous. Les listes que vous avez seulement enregistrées (albums, listes des autres) ne sont pas partagées par YouTube : ajoutez-les avec leur lien ci-dessous.',
     dir: 'ltr', name: 'Français',
     tagline: 'Votre musique YouTube, enfin rangée comme vous voulez.',
     login: 'Se connecter avec Google',
@@ -31,10 +37,16 @@ window.I18N = {
     unavailable: 'Ce titre ne peut pas être lu ici. On passe au suivant.',
     queueEnd: 'Fin de la liste', artist: 'Artiste', video: 'Titre',
     shuffle: 'Aléatoire', play: 'Lecture', copied: 'Lien copié',
-    soon: 'Bientôt : Mon Flow, vos mix du jour, pages artiste et album.',
+    soon: 'Bientôt : Mon Flow et vos mix du jour.',
     hours: (h, m) => (h ? h + ' h ' : '') + m + ' min'
   },
   he: {
+    savedList: 'רשימה שמורה', newList: 'רשימה חדשה', listName: 'שם הרשימה', create: 'יצירה', created: 'הרשימה נוצרה',
+    addByLink: 'הוספת רשימה מקישור', addByLinkSub: 'אלבום או רשימה מ־YouTube Music', linkPh: 'הדביקו את קישור הרשימה', linkBad: 'הקישור הזה אינו רשימה של יוטיוב.', add: 'הוספה',
+    addTo: 'הוספה לרשימה', addedTo: n => 'נוסף ל„' + n + '"', removeFrom: 'הסרה מהרשימה', removed: 'הוסר מהרשימה',
+    artistGo: 'מעבר לאמן', inYourLib: 'בספרייה שלכם', artistTitles: 'שירים', albums: 'אלבומים ורשימות', subs: n => n + ' מנויים',
+    savedToLib: 'נוספה לספרייה', unsaved: 'הוסרה מהספרייה',
+    noPl: 'יוטיוב לא החזיר רשימות שיצרתם. רשימות ששמרתם בלבד (אלבומים, רשימות של אחרים) יוטיוב לא משתף: הוסיפו אותן עם הקישור שלהן למטה.',
     dir: 'rtl', name: 'עברית',
     tagline: 'המוזיקה שלכם מיוטיוב, מסודרת בדיוק כמו שאתם רוצים.',
     login: 'התחברות עם Google',
@@ -65,10 +77,16 @@ window.I18N = {
     unavailable: 'אי אפשר לנגן את השיר כאן. עוברים לבא.',
     queueEnd: 'סוף הרשימה', artist: 'אמן', video: 'שיר',
     shuffle: 'ערבוב', play: 'ניגון', copied: 'הקישור הועתק',
-    soon: 'בקרוב: הפלואו שלי, מיקסים יומיים, דפי אמן ואלבום.',
+    soon: 'בקרוב: הפלואו שלי ומיקסים יומיים.',
     hours: (h, m) => (h ? h + ' שע׳ ' : '') + m + ' דק׳'
   },
   ru: {
+    savedList: 'Сохранённый плейлист', newList: 'Новый плейлист', listName: 'Название плейлиста', create: 'Создать', created: 'Плейлист создан',
+    addByLink: 'Добавить плейлист по ссылке', addByLinkSub: 'Альбом или плейлист YouTube Music', linkPh: 'Вставьте ссылку на плейлист', linkBad: 'Это не ссылка на плейлист YouTube.', add: 'Добавить',
+    addTo: 'Добавить в плейлист', addedTo: n => 'Добавлено в «' + n + '»', removeFrom: 'Убрать из плейлиста', removed: 'Убрано из плейлиста',
+    artistGo: 'К исполнителю', inYourLib: 'В вашей медиатеке', artistTitles: 'Треки', albums: 'Альбомы и плейлисты', subs: n => n + ' подписчиков',
+    savedToLib: 'Добавлен в медиатеку', unsaved: 'Убран из медиатеки',
+    noPl: 'YouTube не вернул ни одного созданного вами плейлиста. Сохранённые чужие плейлисты и альбомы YouTube не передаёт: добавьте их по ссылке ниже.',
     dir: 'ltr', name: 'Русский',
     tagline: 'Ваша музыка с YouTube, наконец-то так, как вам удобно.',
     login: 'Войти через Google',
@@ -99,7 +117,7 @@ window.I18N = {
     unavailable: 'Этот трек нельзя воспроизвести здесь. Следующий.',
     queueEnd: 'Конец плейлиста', artist: 'Исполнитель', video: 'Трек',
     shuffle: 'Перемешать', play: 'Слушать', copied: 'Ссылка скопирована',
-    soon: 'Скоро: Мой Flow, ежедневные миксы, страницы исполнителей и альбомов.',
+    soon: 'Скоро: Мой Flow и ежедневные миксы.',
     hours: (h, m) => (h ? h + ' ч ' : '') + m + ' мин'
   }
 };
