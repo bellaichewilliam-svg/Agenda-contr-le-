@@ -50,4 +50,13 @@ function sameOrigin(req) {
   return !o || /^https:\/\/mixo-app\.vercel\.app$/.test(o) || /^https:\/\/mixo-app-[\w-]+\.vercel\.app$/.test(o);
 }
 
-module.exports = { secret, readCookie, setCookie, clearCookie, google, json, sameOrigin };
+const REDIRECT = 'https://mixo-app.vercel.app/api/callback';
+const SCOPE = 'https://www.googleapis.com/auth/youtube email';
+function getCookie(req, name) { const m = (req.headers.cookie || '').match(new RegExp('(?:^|;\\s*)' + name + '=([^;]+)')); return m ? m[1] : null; }
+function redirect(res, url, cookies) {
+  if (cookies) res.setHeader('Set-Cookie', cookies);
+  res.setHeader('Cache-Control', 'no-store');
+  res.statusCode = 302; res.setHeader('Location', url); res.end();
+}
+
+module.exports = { CLIENT_ID, REDIRECT, SCOPE, COOKIE, seal, secret, readCookie, setCookie, clearCookie, google, json, sameOrigin, getCookie, redirect };

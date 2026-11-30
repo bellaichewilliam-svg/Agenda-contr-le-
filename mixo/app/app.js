@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube email';
-const VERSION = '1.4';
+const VERSION = '1.5';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -71,18 +71,9 @@ function signIn(consent) {
     tokenClient.error_callback = rej;
     tokenClient.requestAccessToken(Object.assign({ prompt: '' }, em ? { hint: em, login_hint: em } : {}));
   }));
-  return loadGIS().then(() => new Promise((res, rej) => {
-    const cfg = { client_id: CLIENT_ID, scope: SCOPE, ux_mode: 'popup', callback: r => r.error ? rej(r) : res(r.code), error_callback: rej };
-    if (consent) cfg.prompt = 'consent'; else if (!LS.get('hadSession', false)) cfg.prompt = 'consent select_account';
-    if (em) cfg.hint = em;
-    google.accounts.oauth2.initCodeClient(cfg).requestCode();
-  })).then(async code => {
-    const r = await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }), credentials: 'same-origin' });
-    const j = await r.json().catch(() => ({}));
-    if (j.error === 'need_consent') return new Promise((res, rej) => toast(t('needConsent'), t('reconnect'), () => signIn(true).then(res, rej)));
-    if (!r.ok || !j.access_token) throw new Error('auth ' + (j.error || r.status));
-    LS.set('hadSession', true); setToken(j.access_token, j.expires_in);
-  });
+  // comme YouTube : la page de Google s'ouvre en entier et propose le compte déjà connecté dans le navigateur
+  location.href = '/api/login' + (consent ? '?c=1' : em ? '?h=' + encodeURIComponent(em) : '');
+  return new Promise(() => {});
 }
 // nouveau jeton sans rien demander (connexion gardée par le serveur)
 let refreshing = null;
@@ -1090,5 +1081,11 @@ if ('serviceWorker' in navigator && !DEMO && location.protocol === 'https:') nav
   // le serveur garde-t-il la connexion ? (réponse rapide, sans compte)
   const check = fetch('/api/token', { cache: 'no-store' }).then(r => r.json()).then(j => { S.server = !!j.configured; }).catch(() => { S.server = false; });
   if (tk && tk.e > Date.now()) { S.token = tk.t; S.exp = tk.e; startApp(); check; loadGIS().catch(() => {}); return; }
-  check.then(() => refreshToken()).then(ok => ok ? startApp() : showLogin());
+  const back = (location.search.match(/[?&]login=(\w+)/) || [])[1];
+  if (back) history.replaceState(null, '', location.pathname + location.hash);
+  check.then(() => refreshToken()).then(ok => {
+    if (ok) return startApp();
+    showLogin();
+    if (back && back !== 'ok') toast(t('errLoad'));
+  });
 })();
