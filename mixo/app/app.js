@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.14';
+const VERSION = '1.15';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -995,7 +995,7 @@ function colorOf(url) {
 function shade(rgb, f) { const m = rgb.match(/\d+/g) || [40, 40, 48]; return `rgb(${m[0] * f | 0},${m[1] * f | 0},${m[2] * f | 0})`; }
 
 /* ---------- Lecteur ---------- */
-const P = { q: [], orig: null, i: -1, from: null, chunk: 0, clen: 0, ready: false, yt: null, playing: false, pending: null, counted: '', rep: LS.get('rep', 'off'), shuf: false, skip: false, prevI: -1 };
+const P = { tick: 0, cued: false, restoreT: 0, q: [], orig: null, i: -1, from: null, chunk: 0, clen: 0, ready: false, yt: null, playing: false, pending: null, counted: '', rep: LS.get('rep', 'off'), shuf: false, skip: false, prevI: -1 };
 const CH = 150;
 function loadYT() {
   if (DEMO) return;
@@ -1013,7 +1013,24 @@ function loadYT() {
   const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
 }
 function shuffleArr(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; }
+// Reprise : la lecture en cours (titre, position, suite de la liste) est gardée sur le téléphone
+function saveNow(pos) {
+  if (!P.q.length || P.i < 0) return;
+  const a = Math.max(0, P.i - 20), q = P.q.slice(a, P.i + 180).map(x => ({ vid: x.vid, title: x.title, artist: x.artist, th: x.th, ch: x.ch, chName: x.chName, dur: x.dur }));
+  LS.set('now', { q, i: P.i - a, from: P.from, t: pos != null ? pos : (P.ready && !P.cued && P.yt.getCurrentTime ? P.yt.getCurrentTime() : P.cued ? P.restoreT : ((LS.get('now', {}) || {}).t || 0)), shuf: P.shuf });
+}
+function restoreNow() {
+  const n = LS.get('now', null);
+  if (!n || !n.q || !n.q.length || P.q.length) return;
+  P.q = n.q; P.orig = n.q.slice(); P.i = Math.min(n.i, n.q.length - 1); P.from = n.from; P.shuf = !!n.shuf;
+  P.restoreT = Math.max(0, (n.t || 0) - 2); P.cued = true; P.playing = false;
+  updateNow(); markRows();
+  const tr = P.q[P.i]; if (tr && tr.dur) paintProg(P.restoreT / tr.dur, P.restoreT, tr.dur); else $('#p-cur').textContent = fmt(P.restoreT);
+}
+addEventListener('pagehide', () => saveNow());
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
 function playList(list, idx, from, shuffle) {
+  P.cued = false;
   if (!list || !list.length) return;
   let q = list.slice(); P.orig = q.slice();
   P.shuf = !!shuffle;
@@ -1024,6 +1041,7 @@ function playList(list, idx, from, shuffle) {
   P.playing = true; updateNow(); markRows(); watchStart();
 }
 function loadChunk(i, start) {
+  P.cued = false;
   if (!P.ready) { P.pending = () => loadChunk(i, start); return; }
   P.chunk = Math.max(0, i - 20);
   const ids = P.q.slice(P.chunk, P.chunk + CH).map(x => x.vid);
@@ -1039,7 +1057,7 @@ function onYTState(e) {
     P.skip = false; P.i = idx; P.prevI = idx; P.playing = true; P.want = false; $('.art').classList.remove('needtap');
     const tr = P.q[P.i];
     if (tr && P.counted !== P.i + tr.vid) { P.counted = P.i + tr.vid; countPlay(tr); }
-    updateNow(); markRows();
+    updateNow(); markRows(); saveNow();
   } else if (st === 2) { P.playing = false; updatePlayBtns(); markRows(); }
   else if (st === 0) {
     const last = P.yt.getPlaylistIndex() === P.clen - 1;
@@ -1069,6 +1087,7 @@ function prev() {
 }
 function toggle() {
   if (!P.ready || !P.q.length) return;
+  if (P.cued) { P.playing = true; loadChunk(P.i, P.restoreT || 0); updatePlayBtns(); watchStart(); return; }
   if (P.yt.getPlayerState() === 1) { P.want = false; P.yt.pauseVideo(); } else { P.yt.playVideo(); watchStart(); }
 }
 // Certains navigateurs bloquent le son lancé depuis l'appli : si rien ne démarre,
@@ -1202,9 +1221,10 @@ function bindPlayer() {
     try { ms.setActionHandler('seekto', d => P.ready && P.yt.seekTo(d.seekTime, true)); } catch (e) {}
   }
   setInterval(() => {
-    if (!P.ready || !P.q.length || !P.yt.getDuration) return;
+    if (!P.ready || !P.q.length || !P.yt.getDuration || P.cued) return;
     const d = P.yt.getDuration() || 0, c = P.yt.getCurrentTime() || 0;
     paintProg(d ? c / d : 0, c, d);
+    if (++P.tick % 10 === 0 && P.playing) saveNow(c);
   }, 500);
 }
 // glisser vers la gauche = titre suivant, vers la droite = précédent (inversé en hébreu)
@@ -1263,7 +1283,7 @@ let started = false;
 function startApp() {
   $('#login').hidden = true; $('#app').hidden = false; $('#nav').hidden = false;
   const pend = LS.get('pending', ''); if (pend) { LS.del('pending'); if (!/^#\/(t|pl)\//.test(location.hash)) history.replaceState(null, '', location.pathname + pend); }
-  if (!started) { started = true; loadYT(); bindPlayer(); }
+  if (!started) { started = true; loadYT(); bindPlayer(); restoreNow(); }
   route(false); bootData();
 }
 
