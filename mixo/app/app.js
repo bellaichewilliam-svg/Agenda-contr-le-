@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.26';
+const VERSION = '1.27';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -170,7 +170,23 @@ async function loadMe() {
 function trackVisit() {
   if (DEMO || !S.server || !S.token) return;
   fetch('/api/track', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + S.token }, body: JSON.stringify({ type: 'visit', lang: S.lang }) })
-    .then(r => r.json()).then(j => { if (j && j.owner) { S.owner = true; LS.set('owner', true); refresh(['settings']); } if (j && j.ok) pullTaste(); }).catch(() => {});
+    .then(r => r.json()).then(j => {
+      if (j && j.owner) { S.owner = true; LS.set('owner', true); refresh(['settings']); }
+      if (j && j.ok && j.allowed === false) return inviteGate(j.name);
+      if (j && j.ok) { LS.del('blocked'); pullTaste(); }
+    }).catch(() => {});
+}
+// Mixo est sur invitation : tant que le patron n'a pas autorisé la personne, l'appli reste fermée
+function inviteGate(name) {
+  LS.set('blocked', true);
+  try { P.ready && P.yt.pauseVideo(); } catch (e) {}
+  let g = $('#invite-gate'); if (g) g.remove();
+  g = document.createElement('div'); g.id = 'invite-gate';
+  g.innerHTML = `<div class="biglogo">mix<i>o</i></div><h2>${esc(t('inviteTitle'))}</h2><p class="tag">${esc(t('inviteText', name || ''))}</p>` +
+    `<button class="gbtn bravebtn" id="inv-retry">${icon('refresh')}<span>${esc(t('retry'))}</span></button><button class="stay" id="inv-out">${esc(t('logout'))}</button>`;
+  document.body.appendChild(g);
+  $('#inv-retry').onclick = () => { g.remove(); trackVisit(); };
+  $('#inv-out').onclick = logout;
 }
 function trackPlay(tr) {
   if (DEMO || !S.server) return;

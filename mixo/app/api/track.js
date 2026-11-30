@@ -17,12 +17,13 @@ module.exports = async (req, res) => {
       const c = j.items && j.items[0];
       if (!c) return S.json(res, 200, { ok: false, nochannel: true });
       const th = c.snippet.thumbnails || {};
-      await DB.rpc('mixo_visit', {
+      const allowed = await DB.rpc('mixo_visit2', {
         p_cid: c.id, p_name: String(c.snippet.title || '').slice(0, 120), p_avatar: (th.medium || th.default || {}).url || '',
         p_lang: String(b.lang || '').slice(0, 5), p_device: String(req.headers['user-agent'] || '').slice(0, 200)
       });
       res.setHeader('Set-Cookie', `${CID}=${S.seal(c.id)}; Path=/api; HttpOnly; Secure; SameSite=Lax; Max-Age=31536000`);
-      return S.json(res, 200, { ok: true, owner: c.id === process.env.MIXO_OWNER });
+      const owner = c.id === process.env.MIXO_OWNER;
+      return S.json(res, 200, { ok: true, owner, allowed: owner || allowed === true, name: c.snippet.title });
     }
     if (b.type === 'play') {
       const m = (req.headers.cookie || '').match(/(?:^|;\s*)mixo_cid=([^;]+)/);

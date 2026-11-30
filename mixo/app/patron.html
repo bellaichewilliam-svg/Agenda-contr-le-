@@ -36,6 +36,9 @@ h2 small{font-size:12.5px;color:var(--tx2);font-weight:400}
 .u .t span{font-size:12px;color:var(--tx2)}
 .u .n{text-align:right;font-size:12px;color:var(--tx2);white-space:nowrap}
 .u .n b{display:block;font-size:15px;color:var(--tx);font-variant-numeric:tabular-nums}
+.al{display:block;margin:6px 0 0 auto;height:28px;padding:0 12px;border-radius:14px;border:0;background:var(--s2);color:var(--tx);font:inherit;font-size:12px;font-weight:600}
+.al.go{background:var(--ac);color:#0B0B0E}
+.wait{display:block;color:var(--ac);font-weight:600;font-size:12.5px}
 .badge{display:inline-block;font-size:10.5px;font-weight:700;background:var(--ac);color:#0B0B0E;border-radius:5px;padding:1px 5px;margin-inline-start:6px;vertical-align:2px}
 .row{display:flex;justify-content:space-between;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);font-size:14px}
 .row span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -65,7 +68,7 @@ function draw(j) {
   const days = j.per_day || [], max = Math.max(1, ...days.map(x => x.active || 0));
   let h = `<h1>Espace patron</h1><div class="sub">Mis à jour ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div>
   <div class="kpis">
-    <div class="k main"><b>${j.total || 0}</b><span>inscrits au total</span></div>
+    <div class="k main"><b>${j.total || 0}</b><span>inscrits autorisés${j.pending ? ` · <a href="#us" style="color:#C6F432">${j.pending} en attente</a>` : ''}</span></div>
     <div class="k"><b>${j.new_today || 0}</b><span>nouveaux aujourd'hui</span></div>
     <div class="k"><b>${j.new7 || 0}</b><span>nouveaux sur 7 jours</span></div>
     <div class="k"><b>${j.active_today || 0}</b><span>actifs aujourd'hui</span></div>
@@ -80,8 +83,15 @@ function draw(j) {
   $('#v').innerHTML = h;
   const users = j.users || [];
   const list = q => { q = (q || '').toLowerCase(); $('#us').innerHTML = users.filter(u => !q || (u.name || '').toLowerCase().includes(q)).map(u =>
-    `<div class="u">${u.avatar ? `<img src="${esc(u.avatar)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<div class="t"><b>${esc(u.name || 'Sans nom')}${(Date.now() - new Date(u.first_seen)) < 864e5 ? '<span class="badge">NOUVEAU</span>' : ''}</b><span>Inscrit le ${d(u.first_seen)} · ${esc(LANG[u.lang] || u.lang || '')}</span></div><div class="n"><b>${u.plays || 0}</b>écoutes · ${ago(u.last_seen)}</div></div>`).join(''); };
+    `<div class="u">${u.avatar ? `<img src="${esc(u.avatar)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<div class="t"><b>${esc(u.name || 'Sans nom')}${(Date.now() - new Date(u.first_seen)) < 864e5 ? '<span class="badge">NOUVEAU</span>' : ''}</b><span>Inscrit le ${d(u.first_seen)} · ${esc(LANG[u.lang] || u.lang || '')}</span></div><div class="n">${u.allowed ? `<b>${u.plays || 0}</b>écoutes · ${ago(u.last_seen)}` : `<span class="wait">En attente</span>`}${u.cid === j.me ? '' : `<button class="al${u.allowed ? '' : ' go'}" data-cid="${esc(u.cid)}" data-a="${u.allowed ? 0 : 1}">${u.allowed ? 'Retirer' : 'Autoriser'}</button>`}</div></div>`).join(''); };
   list(''); $('#q').oninput = e => list(e.target.value);
+  $('#us').onclick = async e => {
+    const b = e.target.closest('.al'); if (!b) return;
+    if (b.dataset.a === '0' && !confirm('Retirer l\'accès à Mixo pour cette personne ?')) return;
+    b.disabled = true;
+    const r = await fetch('/api/admin', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'allow', cid: b.dataset.cid, allowed: b.dataset.a === '1' }) }).catch(() => null);
+    if (r && r.ok) { const u = users.find(x => x.cid === b.dataset.cid); if (u) u.allowed = b.dataset.a === '1'; list($('#q').value); } else { b.disabled = false; alert('Impossible, réessayez.'); }
+  };
 }
 </script>
 </body>

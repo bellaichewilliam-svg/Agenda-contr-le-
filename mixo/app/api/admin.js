@@ -8,6 +8,13 @@ module.exports = async (req, res) => {
   const cid = m ? S.open(m[1]) : null;
   if (!cid || !process.env.MIXO_OWNER || cid !== process.env.MIXO_OWNER) return S.json(res, 403, { error: 'owner', you: cid ? 'known' : 'unknown' });
   if (!DB.ready()) return S.json(res, 503, { error: 'db_off' });
-  try { S.json(res, 200, await DB.rpc('mixo_admin', {})); }
+  try {
+    if (req.method === 'POST') {
+      const b = req.body || {};
+      if (b.action === 'allow' && typeof b.cid === 'string') { await DB.rpc('mixo_allow', { p_cid: b.cid, p_allowed: !!b.allowed }); return S.json(res, 200, { ok: true }); }
+      return S.json(res, 400, { error: 'action' });
+    }
+    S.json(res, 200, Object.assign(await DB.rpc('mixo_admin', {}), { me: cid }));
+  }
   catch (e) { S.json(res, 500, { error: 'db' }); }
 };

@@ -1,6 +1,7 @@
 // Mixo : textes de l'appli en français, hébreu et russe.
 window.I18N = {
   fr: {
+    inviteTitle: 'Mixo est sur invitation', inviteText: n => (n ? n + ', votre' : 'Votre') + ' demande est envoyée. Vous pourrez entrer dès qu\'elle sera acceptée.',
     backExit: 'Appuyez encore sur retour pour quitter Mixo',
     flowPrep: 'Votre Flow se prépare…',
     banT: 'Ne plus proposer ce titre', banA: a => 'Ne plus proposer ' + a, bannedT: 'Ce titre ne sera plus proposé', bannedA: 'Cet artiste ne sera plus proposé', bannedList: 'Ne plus proposer', unban: 'Rétablir',
@@ -62,6 +63,7 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' h ' : '') + m + ' min'
   },
   he: {
+    inviteTitle: 'Mixo בהזמנה בלבד', inviteText: n => (n ? n + ', ' : '') + 'הבקשה שלכם נשלחה. תוכלו להיכנס ברגע שהיא תאושר.',
     backExit: 'לחצו שוב על חזרה כדי לצאת מ־Mixo',
     flowPrep: 'הפלואו שלכם מתכונן…',
     banT: 'לא להציע יותר את השיר', banA: a => 'לא להציע יותר את ' + a, bannedT: 'השיר לא יוצע יותר', bannedA: 'האמן לא יוצע יותר', bannedList: 'לא להציע', unban: 'להחזיר',
@@ -123,6 +125,7 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' שע׳ ' : '') + m + ' דק׳'
   },
   ru: {
+    inviteTitle: 'Mixo — только по приглашению', inviteText: n => (n ? n + ', ваш' : 'Ваш') + ' запрос отправлен. Вы сможете войти, как только его примут.',
     backExit: 'Нажмите «назад» ещё раз, чтобы выйти из Mixo',
     flowPrep: 'Готовим ваш Flow…',
     banT: 'Больше не предлагать трек', banA: a => 'Больше не предлагать: ' + a, bannedT: 'Трек больше не будет предлагаться', bannedA: 'Исполнитель больше не будет предлагаться', bannedList: 'Не предлагать', unban: 'Вернуть',
