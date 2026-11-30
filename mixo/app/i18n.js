@@ -1,6 +1,7 @@
 // Mixo : textes de l'appli en français, hébreu et russe.
 window.I18N = {
   fr: {
+    setCover: 'Mettre en image de la liste', coverSet: 'Nouvelle image de la liste', resetCover: 'Remettre l\'image d\'origine',
     flow: 'Mon Flow', flowSub: 'Vos titres préférés et des découvertes, sans fin.', fKnown: 'Connu', fMid: 'Équilibré', fNew: 'Nouveau', flowEmpty: 'Écoutez ou aimez quelques titres pour lancer votre Flow.', dailyMixes: 'Vos mix du jour', mixWith: s => s ? 'Avec ' + s : 'Votre mix', moods: 'Ambiances',
     m_calme: 'Calme', m_blues: 'Blues', m_fete: 'Fête', m_sport: 'Sport', m_jazz: 'Jazz', m_rock: 'Rock', m_soul: 'Soul & R&B', m_y80: 'Années 80', m_y90: 'Années 90', m_y2000: 'Années 2000', m_fr: 'Chanson française', m_he: 'Hébreu', m_orient: 'Oriental',
     mixGo: 'Mix à partir de ce titre', qMix: 'Mix', mixName: n => 'Mix · ' + n, mixStarted: 'Mix lancé : des titres qui ressemblent, sans fin.',
@@ -55,6 +56,7 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' h ' : '') + m + ' min'
   },
   he: {
+    setCover: 'להגדיר כתמונת הרשימה', coverSet: 'תמונה חדשה לרשימה', resetCover: 'להחזיר את התמונה המקורית',
     flow: 'הפלואו שלי', flowSub: 'השירים שאתם אוהבים ותגליות, בלי סוף.', fKnown: 'מוכר', fMid: 'מאוזן', fNew: 'חדש', flowEmpty: 'האזינו או סמנו לייק לכמה שירים כדי להתחיל את הפלואו.', dailyMixes: 'המיקסים שלכם להיום', mixWith: s => s ? 'עם ' + s : 'המיקס שלכם', moods: 'אווירות',
     m_calme: 'רגוע', m_blues: 'בלוז', m_fete: 'מסיבה', m_sport: 'ספורט', m_jazz: 'ג׳אז', m_rock: 'רוק', m_soul: 'סול ו־R&B', m_y80: 'שנות ה־80', m_y90: 'שנות ה־90', m_y2000: 'שנות ה־2000', m_fr: 'שאנסון צרפתי', m_he: 'עברית', m_orient: 'מזרחית',
     mixGo: 'מיקס מהשיר הזה', qMix: 'מיקס', mixName: n => 'מיקס · ' + n, mixStarted: 'המיקס התחיל: שירים דומים, בלי סוף.',
@@ -109,6 +111,7 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' שע׳ ' : '') + m + ' דק׳'
   },
   ru: {
+    setCover: 'Сделать обложкой плейлиста', coverSet: 'Новая обложка плейлиста', resetCover: 'Вернуть исходную обложку',
     flow: 'Мой Flow', flowSub: 'Ваши любимые треки и новое, без конца.', fKnown: 'Знакомое', fMid: 'Баланс', fNew: 'Новое', flowEmpty: 'Послушайте или лайкните несколько треков, чтобы запустить Flow.', dailyMixes: 'Ваши миксы дня', mixWith: s => s ? 'С ' + s : 'Ваш микс', moods: 'Настроения',
     m_calme: 'Спокойное', m_blues: 'Блюз', m_fete: 'Вечеринка', m_sport: 'Спорт', m_jazz: 'Джаз', m_rock: 'Рок', m_soul: 'Соул и R&B', m_y80: '80-е', m_y90: '90-е', m_y2000: '2000-е', m_fr: 'Французский шансон', m_he: 'Иврит', m_orient: 'Восточная',
     mixGo: 'Микс на основе трека', qMix: 'Микс', mixName: n => 'Микс · ' + n, mixStarted: 'Микс запущен: похожие треки без конца.',

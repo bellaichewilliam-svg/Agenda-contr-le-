@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.17';
+const VERSION = '1.18';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -176,7 +176,9 @@ async function loadPlaylists() {
 }
 // listes des autres (albums, listes YouTube Music…) ajoutées par lien : gardées sur l'appareil
 const savedPls = () => LS.get('savedPl', []).map((p, i) => Object.assign({ pos: 10000 + i, own: false }, p));
-const allPls = () => (S.playlists || []).concat(savedPls().filter(p => !(S.playlists || []).some(q => q.id === p.id)));
+// image de liste choisie par l'utilisateur (gardée sur le téléphone)
+const withCover = p => { const c = LS.get('covers', {})[p.id]; return c ? Object.assign({}, p, { th: c }) : p; };
+const allPls = () => (S.playlists || []).concat(savedPls().filter(p => !(S.playlists || []).some(q => q.id === p.id))).map(withCover);
 async function plMeta(id) {
   if (S.plMeta[id]) return S.plMeta[id];
   const j = await yt('playlists', { part: 'snippet,contentDetails', id });
@@ -559,8 +561,14 @@ async function vPlaylist(id) {
   $('#pl-sort').onclick = () => sortSheet(id, info.name);
   $('#pl-more').onclick = () => sheet(`<h4>${esc(info.name)}</h4>` +
     (id !== 'LIKED' ? `<button class="opt" data-k="yt">${icon('smart_display')}<span class="lb">${esc(t('openYT'))}</span></button>` : '') +
-    `<button class="opt" data-k="sort">${icon('swap_vert')}<span class="lb">${esc(t('sortTitle'))}</span></button>`,
-    e => { const b = e.target.closest('[data-k]'); if (!b) return; closeSheet(); if (b.dataset.k === 'yt') window.open('https://www.youtube.com/playlist?list=' + id, '_blank'); else sortSheet(id, info.name); });
+    `<button class="opt" data-k="sort">${icon('swap_vert')}<span class="lb">${esc(t('sortTitle'))}</span></button>` +
+    (LS.get('covers', {})[id] ? `<button class="opt" data-k="uncover">${icon('hide_image')}<span class="lb">${esc(t('resetCover'))}</span></button>` : ''),
+    e => {
+      const b = e.target.closest('[data-k]'); if (!b) return; closeSheet();
+      if (b.dataset.k === 'yt') window.open('https://www.youtube.com/playlist?list=' + id, '_blank');
+      else if (b.dataset.k === 'uncover') { const c = LS.get('covers', {}); delete c[id]; LS.set('covers', c); route(true); }
+      else sortSheet(id, info.name);
+    });
   const sv = $('#pl-save'); if (sv) sv.onclick = () => { toggleSaved(Object.assign({}, info, { count: all.length, th: info.th || (all[0] && all[0].th) })); route(true); };
   const sh = $('#pl-share'); if (sh) sh.onclick = () => share(info.name, location.origin + '/l/' + id);
 }
@@ -804,6 +812,7 @@ function trackSheet(tr, from) {
     (inOwn ? `<button class="opt" data-k="rm">${icon('playlist_remove')}<span class="lb">${esc(t('removeFrom'))}</span></button>` : '') +
     `<button class="opt" data-k="artist">${icon('person')}<span class="lb">${esc(t('artistGo'))}</span></button>` +
     `<button class="opt" data-k="mix">${icon('all_inclusive')}<span class="lb">${esc(t('mixGo'))}</span></button>` +
+    (from && from.type === 'pl' && from.id !== 'LIKED' ? `<button class="opt" data-k="cover">${icon('image')}<span class="lb">${esc(t('setCover'))}</span></button>` : '') +
     `<button class="opt" data-k="album">${icon('album')}<span class="lb">${esc(t('albumGo'))}</span></button>` +
     `<button class="opt" data-k="share">${icon('share')}<span class="lb">${esc(t('share'))}</span></button>` +
     `<button class="opt" data-k="yt">${icon('smart_display')}<span class="lb">${esc(t('openYT'))}</span></button>`,
@@ -815,6 +824,7 @@ function trackSheet(tr, from) {
       else if (b.dataset.k === 'artist') afterNav(() => goArtist(tr));
       else if (b.dataset.k === 'album') afterNav(() => goAlbum(tr));
       else if (b.dataset.k === 'mix') startMix(tr);
+      else if (b.dataset.k === 'cover') { const c = LS.get('covers', {}); c[from.id] = isTopic(tr) ? `https://i.ytimg.com/vi/${tr.vid}/hqdefault.jpg` : (tr.th || `https://i.ytimg.com/vi/${tr.vid}/mqdefault.jpg`); LS.set('covers', c); toast(t('coverSet')); route(true); }
       else if (b.dataset.k === 'share') share(tr.title + ' · ' + tr.artist, location.origin + '/s/' + tr.vid);
       else window.open('https://www.youtube.com/watch?v=' + tr.vid, '_blank');
     });
