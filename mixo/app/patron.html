@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B0B0E">
+<meta name="robots" content="noindex">
+<title>Mixo · Espace patron</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B0B0E;--s1:#16161B;--s2:#1F1F26;--tx:#F5F5F7;--tx2:#A1A1AB;--tx3:#6E6E78;--line:#26262E;--ac:#C6F432}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:Rubik,system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding:calc(14px + env(safe-area-inset-top)) 16px 40px;max-width:720px;margin:0 auto}
+a{color:inherit;text-decoration:none}
+.top{display:flex;align-items:center;gap:10px}
+.top a.back{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px}
+.logo{font-size:24px;font-weight:800;letter-spacing:-1px}.logo i{font-style:normal;color:var(--ac)}
+h1{font-size:22px;font-weight:700;margin:18px 0 4px}
+.sub{font-size:13px;color:var(--tx2)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.k{background:var(--s1);border-radius:14px;padding:14px}
+.k b{display:block;font-size:30px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.k span{font-size:12.5px;color:var(--tx2)}
+.k.main{grid-column:1/-1;display:flex;align-items:baseline;gap:12px}
+.k.main b{font-size:44px;color:var(--ac)}
+h2{font-size:17px;font-weight:700;margin:26px 0 10px;display:flex;justify-content:space-between;align-items:baseline}
+h2 small{font-size:12.5px;color:var(--tx2);font-weight:400}
+.bars{display:flex;align-items:flex-end;gap:4px;height:90px;background:var(--s1);border-radius:14px;padding:12px 12px 26px;position:relative}
+.bars div{flex:1;background:var(--ac);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.bars div span{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:9.5px;color:var(--tx3);white-space:nowrap}
+.search{width:100%;height:42px;border-radius:12px;border:0;background:var(--s2);color:var(--tx);padding:0 14px;font:inherit;font-size:14.5px;margin-bottom:6px;outline:0}
+.u{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.u img,.u .ph{width:42px;height:42px;border-radius:50%;flex:none;background:var(--s2);object-fit:cover}
+.u .t{flex:1;min-width:0}
+.u .t b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u .t span{font-size:12px;color:var(--tx2)}
+.u .n{text-align:right;font-size:12px;color:var(--tx2);white-space:nowrap}
+.u .n b{display:block;font-size:15px;color:var(--tx);font-variant-numeric:tabular-nums}
+.badge{display:inline-block;font-size:10.5px;font-weight:700;background:var(--ac);color:#0B0B0E;border-radius:5px;padding:1px 5px;margin-inline-start:6px;vertical-align:2px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);font-size:14px}
+.row span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row span:last-child{color:var(--tx2);font-variant-numeric:tabular-nums}
+.center{padding:70px 20px;text-align:center;color:var(--tx2);line-height:1.5}
+.center a{display:inline-block;margin-top:16px;height:42px;line-height:42px;padding:0 18px;border-radius:21px;background:var(--ac);color:#0B0B0E;font-weight:700}
+.two{display:grid;grid-template-columns:1fr;gap:0 24px}
+@media(min-width:640px){.two{grid-template-columns:1fr 1fr}.kpis{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<div class="top"><a class="back" href="/#/settings" aria-label="Retour">←</a><div class="logo">mix<i>o</i></div></div>
+<div id="v"><div class="center">Chargement…</div></div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const d = x => x ? new Date(x).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '';
+const ago = x => { if (!x) return ''; const m = (Date.now() - new Date(x)) / 6e4; if (m < 2) return 'à l\'instant'; if (m < 60) return 'il y a ' + Math.round(m) + ' min'; if (m < 1440) return 'il y a ' + Math.round(m / 60) + ' h'; return d(x); };
+const LANG = { fr: 'Français', he: 'Hébreu', ru: 'Russe' };
+fetch('/api/admin', { credentials: 'same-origin', cache: 'no-store' }).then(async r => {
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 403) return $('#v').innerHTML = `<div class="center">Cet espace est réservé au patron de Mixo.<br>Ouvrez Mixo et connectez-vous avec votre compte, puis revenez ici.<br><a href="/">Ouvrir Mixo</a></div>`;
+  if (!r.ok) return $('#v').innerHTML = `<div class="center">La base des utilisateurs n'est pas encore branchée.</div>`;
+  draw(j);
+}).catch(() => $('#v').innerHTML = `<div class="center">Impossible de charger. Vérifiez la connexion.</div>`);
+function draw(j) {
+  const days = j.per_day || [], max = Math.max(1, ...days.map(x => x.active || 0));
+  let h = `<h1>Espace patron</h1><div class="sub">Mis à jour ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div>
+  <div class="kpis">
+    <div class="k main"><b>${j.total || 0}</b><span>inscrits au total</span></div>
+    <div class="k"><b>${j.new_today || 0}</b><span>nouveaux aujourd'hui</span></div>
+    <div class="k"><b>${j.new7 || 0}</b><span>nouveaux sur 7 jours</span></div>
+    <div class="k"><b>${j.active_today || 0}</b><span>actifs aujourd'hui</span></div>
+    <div class="k"><b>${j.plays_today || 0}</b><span>écoutes aujourd'hui</span></div>
+  </div>
+  <h2>Personnes actives <small>14 derniers jours</small></h2>
+  <div class="bars">${days.map(x => `<div style="height:${Math.round((x.active || 0) / max * 100)}%" title="${x.active} actifs"><span>${new Date(x.d).getDate()}</span></div>`).join('')}</div>
+  <div class="two"><div><h2>Artistes les plus écoutés <small>7 jours</small></h2>${(j.top_artists || []).map(a => `<div class="row"><span>${esc(a.artist)}</span><span>${a.n}</span></div>`).join('') || '<div class="sub">Pas encore d\'écoutes.</div>'}</div>
+  <div><h2>Titres les plus écoutés <small>7 jours</small></h2>${(j.top_titles || []).map(a => `<div class="row"><span>${esc(a.title)} · ${esc(a.artist)}</span><span>${a.n}</span></div>`).join('') || '<div class="sub">Pas encore d\'écoutes.</div>'}</div></div>
+  <h2>Inscrits <small>${(j.users || []).length} personnes</small></h2>
+  <input class="search" id="q" placeholder="Chercher un inscrit" autocomplete="off"><div id="us"></div>`;
+  $('#v').innerHTML = h;
+  const users = j.users || [];
+  const list = q => { q = (q || '').toLowerCase(); $('#us').innerHTML = users.filter(u => !q || (u.name || '').toLowerCase().includes(q)).map(u =>
+    `<div class="u">${u.avatar ? `<img src="${esc(u.avatar)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<div class="t"><b>${esc(u.name || 'Sans nom')}${(Date.now() - new Date(u.first_seen)) < 864e5 ? '<span class="badge">NOUVEAU</span>' : ''}</b><span>Inscrit le ${d(u.first_seen)} · ${esc(LANG[u.lang] || u.lang || '')}</span></div><div class="n"><b>${u.plays || 0}</b>écoutes · ${ago(u.last_seen)}</div></div>`).join(''); };
+  list(''); $('#q').oninput = e => list(e.target.value);
+}
+</script>
+</body>
+</html>

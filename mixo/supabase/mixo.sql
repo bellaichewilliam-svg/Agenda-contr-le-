@@ -1,0 +1,98 @@
+-- Mixo : base des utilisateurs pour l'espace patron.
+-- Tout est rangé dans le schéma « mixo » (séparé du reste). Seul le serveur Mixo peut écrire
+-- et lire, grâce à un mot de passe serveur gardé dans mixo.config (et dans Vercel : MIXO_DB_SECRET).
+-- Uniquement des « create … if not exists » / « create or replace » : rien n'est effacé.
+
+create schema if not exists mixo;
+
+create table if not exists mixo.users (
+  cid text primary key,              -- identifiant de la chaîne YouTube
+  name text,
+  avatar text,
+  lang text,
+  device text,
+  first_seen timestamptz not null default now(),
+  last_seen timestamptz not null default now(),
+  visits int not null default 1,
+  plays int not null default 0
+);
+
+create table if not exists mixo.plays (
+  id bigserial primary key,
+  cid text not null,
+  vid text,
+  title text,
+  artist text,
+  at timestamptz not null default now()
+);
+create index if not exists plays_at on mixo.plays (at);
+create index if not exists plays_cid on mixo.plays (cid);
+
+create table if not exists mixo.visits (
+  cid text not null,
+  day date not null default current_date,
+  primary key (cid, day)
+);
+
+create table if not exists mixo.config (k text primary key, v text not null);
+
+alter table mixo.users enable row level security;
+alter table mixo.plays enable row level security;
+alter table mixo.visits enable row level security;
+alter table mixo.config enable row level security;
+
+create or replace function mixo._ok(p_secret text) returns boolean
+language sql security definer set search_path = mixo as
+$$ select exists (select 1 from mixo.config where k = 'secret' and v = p_secret) $$;
+
+create or replace function public.mixo_visit(p_secret text, p_cid text, p_name text, p_avatar text, p_lang text, p_device text)
+returns void language plpgsql security definer set search_path = mixo as $$
+begin
+  if not mixo._ok(p_secret) then raise exception 'forbidden'; end if;
+  insert into mixo.users (cid, name, avatar, lang, device) values (p_cid, p_name, p_avatar, p_lang, p_device)
+  on conflict (cid) do update set name = excluded.name, avatar = excluded.avatar, lang = excluded.lang,
+    device = excluded.device, last_seen = now(), visits = mixo.users.visits + 1;
+  insert into mixo.visits (cid, day) values (p_cid, current_date) on conflict do nothing;
+end $$;
+
+create or replace function public.mixo_play(p_secret text, p_cid text, p_vid text, p_title text, p_artist text)
+returns void language plpgsql security definer set search_path = mixo as $$
+begin
+  if not mixo._ok(p_secret) then raise exception 'forbidden'; end if;
+  insert into mixo.plays (cid, vid, title, artist) values (p_cid, p_vid, p_title, p_artist);
+  update mixo.users set plays = plays + 1, last_seen = now() where cid = p_cid;
+  insert into mixo.visits (cid, day) values (p_cid, current_date) on conflict do nothing;
+end $$;
+
+create or replace function public.mixo_admin(p_secret text)
+returns json language plpgsql security definer set search_path = mixo as $$
+declare r json;
+begin
+  if not mixo._ok(p_secret) then raise exception 'forbidden'; end if;
+  select json_build_object(
+    'total', (select count(*) from mixo.users),
+    'new_today', (select count(*) from mixo.users where first_seen >= current_date),
+    'new7', (select count(*) from mixo.users where first_seen >= now() - interval '7 days'),
+    'active_today', (select count(*) from mixo.visits where day = current_date),
+    'plays_today', (select count(*) from mixo.plays where at >= current_date),
+    'per_day', (select coalesce(json_agg(x order by x.d), '[]') from (
+        select g::date as d, (select count(*) from mixo.visits v where v.day = g::date) as active
+        from generate_series(current_date - 13, current_date, interval '1 day') g) x),
+    'top_artists', (select coalesce(json_agg(x), '[]') from (
+        select artist, count(*) n from mixo.plays where at >= now() - interval '7 days' and coalesce(artist,'') <> ''
+        group by artist order by n desc limit 10) x),
+    'top_titles', (select coalesce(json_agg(x), '[]') from (
+        select title, artist, vid, count(*) n from mixo.plays where at >= now() - interval '7 days'
+        group by title, artist, vid order by n desc limit 10) x),
+    'users', (select coalesce(json_agg(x order by x.last_seen desc), '[]') from (
+        select cid, name, avatar, lang, first_seen, last_seen, visits, plays from mixo.users) x)
+  ) into r;
+  return r;
+end $$;
+
+revoke all on function mixo._ok(text) from public;
+grant execute on function public.mixo_visit(text, text, text, text, text, text) to anon;
+grant execute on function public.mixo_play(text, text, text, text, text) to anon;
+grant execute on function public.mixo_admin(text) to anon;
+-- Le mot de passe serveur est ajouté à part (jamais écrit dans ce fichier) :
+-- insert into mixo.config (k, v) values ('secret', '<MIXO_DB_SECRET>') on conflict (k) do nothing;

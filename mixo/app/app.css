@@ -297,3 +297,4 @@ h2.sec.hs button .ms{font-size:22px}
 .art.needtap .yt iframe{pointer-events:auto}
 .art.needtap{box-shadow:0 0 0 3px var(--ac),0 24px 50px rgba(0,0,0,.45)}
 .center small.code{font-size:11px;color:var(--tx3)}
+.plink{color:var(--tx2);text-decoration:underline;text-underline-offset:2px}

@@ -59,4 +59,4 @@ function redirect(res, url, cookies) {
   res.statusCode = 302; res.setHeader('Location', url); res.end();
 }
 
-module.exports = { CLIENT_ID, REDIRECT, SCOPE, COOKIE, seal, secret, readCookie, setCookie, clearCookie, google, json, sameOrigin, getCookie, redirect };
+module.exports = { CLIENT_ID, REDIRECT, SCOPE, COOKIE, seal, open, secret, readCookie, setCookie, clearCookie, google, json, sameOrigin, getCookie, redirect };

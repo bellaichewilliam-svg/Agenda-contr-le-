@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.11';
+const VERSION = '1.12';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -158,6 +158,17 @@ async function loadMe() {
     try { const u = await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + S.token } })).json(); if (u.email) { S.me.email = u.email; LS.set('email', u.email); } } catch (e) {}
   }
   LS.set('me', S.me);
+  trackVisit();
+}
+// statistiques pour l'espace patron (nom de la chaîne, langue, écoutes) : voir la page de confidentialité
+function trackVisit() {
+  if (DEMO || !S.server || !S.token) return;
+  fetch('/api/track', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + S.token }, body: JSON.stringify({ type: 'visit', lang: S.lang }) })
+    .then(r => r.json()).then(j => { if (j && j.owner) { S.owner = true; LS.set('owner', true); refresh(['settings']); } }).catch(() => {});
+}
+function trackPlay(tr) {
+  if (DEMO || !S.server) return;
+  fetch('/api/track', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'play', vid: tr.vid, title: tr.title, artist: tr.artist }) }).catch(() => {});
 }
 async function loadPlaylists() {
   const it = await all('playlists', { part: 'snippet,contentDetails', mine: true });
@@ -671,7 +682,9 @@ function vSettings() {
     `<div class="grp"><h3>${esc(t('braveTitle'))}</h3>` +
     (isAndroid ? `<button class="opt" id="set-brave"><span class="lb">${esc(t('setBraveOpen'))}<small>${esc(t('setBraveSub'))}</small></span><span class="sw${braveOn() ? ' on' : ''}"></span></button>` : '') +
     `<p>${esc(t('braveText'))}</p></div>` +
-    `<div class="grp"><button class="opt" id="logout">${icon('logout')}<span class="lb">${esc(t('logout'))}</span></button></div>` +
+    ((S.owner || LS.get('owner', false)) ? `<div class="grp"><a class="opt" href="/patron.html">${icon('insights')}<span class="lb">${esc(t('patron'))}</span>${icon('chevron_right')}</a></div>` : '') +
+    `<div class="grp"><button class="opt" id="logout">${icon('logout')}<span class="lb">${esc(t('logout'))}</span></button>` +
+    `<a class="opt" href="/confidentialite.html">${icon('shield')}<span class="lb">${esc(t('privacy'))}</span>${icon('chevron_right')}</a></div>` +
     `<div class="ver">Mixo ${VERSION}</div>`;
   $('#view').querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; LS.set('lang', S.lang); applyLang(); route(true); updateNow(); });
   $('#logout').onclick = logout;
@@ -1036,6 +1049,7 @@ function cycleRepeat() {
   LS.set('rep', P.rep); updateNow();
 }
 function countPlay(tr) {
+  trackPlay(tr);
   const p = LS.get('plays', {}); p[tr.vid] = (p[tr.vid] || 0) + 1; LS.set('plays', p);
   let h = LS.get('hist', []).filter(x => x.vid !== tr.vid);
   h.unshift({ vid: tr.vid, title: tr.title, artist: tr.artist, th: tr.th, added: Date.now(), pos: 0 });
@@ -1190,7 +1204,7 @@ const GLOGO = '<svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20
 function showLogin() {
   const l = $('#login'); l.hidden = false; $('#app').hidden = true; $('#nav').hidden = true;
   l.innerHTML = `<div class="biglogo">mix<i>o</i></div><p class="tag">${esc(t('tagline'))}</p>` +
-    `<button class="gbtn" id="g-in">${GLOGO}<span>${esc(t('login'))}</span></button><small>${esc(t('loginNote'))}</small>` +
+    `<button class="gbtn" id="g-in">${GLOGO}<span>${esc(t('login'))}</span></button><small>${esc(t('loginNote'))} <a class="plink" href="/confidentialite.html">${esc(t('privacy'))}</a></small>` +
     `<div class="langs">${Object.keys(I18N).map(k => `<button class="chip${k === S.lang ? ' on' : ''}" data-lang="${k}">${esc(I18N[k].name)}</button>`).join('')}</div>`;
   l.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; LS.set('lang', S.lang); applyLang(); showLogin(); });
   $('#g-in').onclick = () => signIn().then(startApp).catch(() => toast(t('errLoad')));

@@ -1,0 +1,36 @@
+// Enregistre une visite (avec le nom de la chaîne YouTube, vérifié auprès de YouTube) ou une écoute.
+const S = require('./_session');
+const DB = require('./_db');
+const CID = 'mixo_cid';
+
+module.exports = async (req, res) => {
+  if (req.method !== 'POST') return S.json(res, 405, { error: 'method' });
+  if (!S.sameOrigin(req)) return S.json(res, 403, { error: 'origin' });
+  if (!DB.ready()) return S.json(res, 200, { ok: false, off: true });
+  const b = req.body || {};
+  try {
+    if (b.type === 'visit') {
+      const tok = (req.headers.authorization || '').replace(/^Bearer /, '');
+      if (!tok) return S.json(res, 400, { error: 'token' });
+      const r = await fetch('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true', { headers: { Authorization: 'Bearer ' + tok } });
+      const j = await r.json().catch(() => ({}));
+      const c = j.items && j.items[0];
+      if (!c) return S.json(res, 200, { ok: false, nochannel: true });
+      const th = c.snippet.thumbnails || {};
+      await DB.rpc('mixo_visit', {
+        p_cid: c.id, p_name: String(c.snippet.title || '').slice(0, 120), p_avatar: (th.medium || th.default || {}).url || '',
+        p_lang: String(b.lang || '').slice(0, 5), p_device: String(req.headers['user-agent'] || '').slice(0, 200)
+      });
+      res.setHeader('Set-Cookie', `${CID}=${S.seal(c.id)}; Path=/api; HttpOnly; Secure; SameSite=Lax; Max-Age=31536000`);
+      return S.json(res, 200, { ok: true, owner: c.id === process.env.MIXO_OWNER });
+    }
+    if (b.type === 'play') {
+      const m = (req.headers.cookie || '').match(/(?:^|;\s*)mixo_cid=([^;]+)/);
+      const cid = m ? S.open(m[1]) : null;
+      if (!cid) return S.json(res, 200, { ok: false });
+      await DB.rpc('mixo_play', { p_cid: cid, p_vid: String(b.vid || '').slice(0, 20), p_title: String(b.title || '').slice(0, 200), p_artist: String(b.artist || '').slice(0, 120) });
+      return S.json(res, 200, { ok: true });
+    }
+    S.json(res, 400, { error: 'type' });
+  } catch (e) { S.json(res, 200, { ok: false }); }
+};
