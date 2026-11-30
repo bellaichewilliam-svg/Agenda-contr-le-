@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.18';
+const VERSION = '1.20';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -539,15 +539,18 @@ async function vPlaylist(id) {
     `<div class="sortbar"><button class="sortbtn" id="pl-sort">${icon(k === 'custom' ? 'drag_indicator' : 'swap_vert')}<span class="l">${esc(t(kl))}</span></button>` +
     `<label class="findin">${icon('search')}<input id="pl-find" type="search" placeholder="${esc(t('findIn'))}" autocomplete="off"></label></div>` +
     `<div id="pl-rows"></div>` +
-    (S.hidden[id] ? `<div class="note">${esc(t('hidden', S.hidden[id]))}</div>` : '') + `</div>`;
+    (S.hidden[id] ? `<div class="note">${esc(t('hidden', S.hidden[id]))}</div>` : '') +
+    `<div id="pl-dups"></div></div>`;
   v.innerHTML = h;
   tint(info);
   const from = { type: 'pl', id, name: info.name };
-  let shown = sortList(id, all);
+  // doublons : même vidéo, ou même titre du même artiste ; on garde le premier ajouté
+  const dup = findDupes(all);
+  let shown = sortList(id, all).filter(x => !dup.has(x));
   const rows = $('#pl-rows');
   const draw = (q) => {
     const qq = norm(q);
-    shown = sortList(id, all);
+    shown = sortList(id, all).filter(x => !dup.has(x));
     if (qq) shown = shown.filter(x => norm(x.title + ' ' + x.artist).includes(qq));
     const drag = k === 'custom' && !qq;
     rows.innerHTML = shown.length ? shown.map((x, i) => trackRow(x, i, { drag })).join('') : `<div class="center">${esc(all.length ? t('noResult') : t('empty'))}</div>`;
@@ -556,6 +559,11 @@ async function vPlaylist(id) {
   };
   draw('');
   $('#pl-find').oninput = e => draw(e.target.value);
+  if (dup.size) {
+    const own = info.own && id !== 'LIKED';
+    $('#pl-dups').innerHTML = `<div class="note dupn">${esc(t('dupHidden', dup.size))}${own ? ` <button id="dup-rm">${esc(t('dupRemove'))}</button>` : ''}</div>`;
+    const b = $('#dup-rm'); if (b) b.onclick = () => removeDupes(id, info.name, [...dup]);
+  }
   $('#pl-play').onclick = () => playList(shown, 0, from);
   $('#pl-shuf').onclick = () => playList(shown, Math.floor(Math.random() * shown.length), from, true);
   $('#pl-sort').onclick = () => sortSheet(id, info.name);
@@ -856,15 +864,41 @@ function addToSheet(tr) {
   const mine = (S.playlists || []).slice().sort((a, b) => (LS.get('plPlayed', {})[b.id] || 0) - (LS.get('plPlayed', {})[a.id] || 0));
   sheet(`<h4>${esc(t('addTo'))}</h4>` +
     `<button class="opt" data-k="new"><span class="lk addc sm">${icon('add')}</span><span class="lb">${esc(t('newList'))}</span></button>` +
-    mine.map(p => `<button class="opt" data-id="${esc(p.id)}">${p.th ? `<img class="oimg" src="${esc(p.th)}" alt="">` : `<span class="lk addc sm">${icon('queue_music')}</span>`}<span class="lb">${esc(p.name)}<small>${esc(t('tracks', p.count))}</small></span></button>`).join(''),
+    mine.map(p => { const has = (S.items[p.id] || []).some(x => x.vid === tr.vid || (tr.title && dupKey(x) === dupKey(tr)));
+      return `<button class="opt${has ? ' has' : ''}" data-id="${esc(p.id)}">${p.th ? `<img class="oimg" src="${esc(p.th)}" alt="">` : `<span class="lk addc sm">${icon('queue_music')}</span>`}<span class="lb">${esc(p.name)}<small>${esc(has ? t('inList') : t('tracks', p.count))}</small></span>${has ? icon('check_circle', 1) : ''}</button>`; }).join(''),
     e => {
       const b = e.target.closest('[data-k],[data-id]'); if (!b) return; closeSheet();
       if (b.dataset.k === 'new') afterNav(() => newListSheet(tr));
       else addTo(tr, mine.find(p => p.id === b.dataset.id));
     });
 }
+const dupKey = x => norm(x.artist) + '|' + norm(x.title).replace(/\s+/g, ' ').trim();
+function findDupes(list) {
+  const seen = new Set(), d = new Set();
+  list.slice().sort((a, b) => a.added - b.added).forEach(x => {
+    const k1 = 'v:' + x.vid, k2 = 't:' + dupKey(x);
+    if (seen.has(k1) || (x.title && seen.has(k2))) d.add(x); else { seen.add(k1); if (x.title) seen.add(k2); }
+  });
+  return d;
+}
+function removeDupes(id, name, list) {
+  sheet(`<h4>${esc(t('dupConfirm', list.length, name))}</h4><div class="sub">${esc(t('dupConfirmSub'))}</div>` +
+    `<button class="opt" data-k="ok">${icon('delete_sweep')}<span class="lb">${esc(t('dupRemove'))}</span></button>` +
+    `<button class="opt" data-k="no">${icon('close')}<span class="lb">${esc(t('cancel'))}</span></button>`,
+    async e => {
+      const b = e.target.closest('[data-k]'); if (!b) return; closeSheet();
+      if (b.dataset.k !== 'ok') return;
+      let n = 0;
+      for (const x of list) { if (!x.itemId) continue; try { await yt('playlistItems', { id: x.itemId }, { method: 'DELETE' }); n++; } catch (err) { if (err.message === 'quota' || err.message === 'auth') break; } }
+      if (S.items[id]) S.items[id] = S.items[id].filter(x => !list.includes(x));
+      const p = (S.playlists || []).find(x => x.id === id); if (p) p.count = Math.max(0, p.count - n);
+      toast(t('dupDone', n)); route(true);
+    });
+}
 async function addTo(tr, p) {
   try {
+    const cur = await loadItems(p.id).catch(() => null);
+    if (cur && cur.some(x => x.vid === tr.vid || (tr.title && dupKey(x) === dupKey(tr)))) return toast(t('already', p.name));
     const j = await yt('playlistItems', { part: 'snippet' }, { method: 'POST', body: { snippet: { playlistId: p.id, resourceId: { kind: 'youtube#video', videoId: tr.vid } } } });
     p.count = (p.count || 0) + 1; if (!p.th) p.th = tr.th;
     if (S.items[p.id]) S.items[p.id].push(Object.assign({}, tr, { added: Date.now(), pos: S.items[p.id].length, itemId: j.id }));

@@ -332,3 +332,7 @@ h2.sec.hs button .ms{font-size:22px}
 .mood:after{content:"";position:absolute;right:-18px;top:-18px;width:62px;height:62px;border-radius:50%;background:rgba(255,255,255,.12)}
 [dir=rtl] .mood:after{right:auto;left:-18px}
 .mood b{font-size:15px;font-weight:700;position:relative}
+.note.dupn{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.note.dupn button{height:30px;padding:0 12px;border-radius:15px;background:var(--s2);color:var(--tx);font-size:12.5px;font-weight:600}
+.opt.has small{color:var(--ac)}
+.opt.has .ms.f{color:var(--ac)}

@@ -17,7 +17,7 @@
     ['PLshab', 'Shabbat calme', 'c-piano', [2, 4, 11, 13]],
     ['PLvoy', 'Voyage voyage', 'c-falaise', [11, 14, 0, 6]],
     ['PLru', 'Classiques russes', 'c-vinyles', [12, 14]],
-    ['PLsport', 'Sport', 'c-laser', [7, 5, 8, 1]]
+    ['PLsport', 'Sport', 'c-laser', [7, 5, 8, 1, 7, 5]]
   ];
   const sn = (title, ch, th) => ({ title, channelTitle: ch, videoOwnerChannelTitle: ch, channelId: 'UC' + ch.replace(/\W/g, ''), videoOwnerChannelId: 'UC' + ch.replace(/\W/g, ''), thumbnails: { medium: { url: img(th) } } });
   window.demoApi = async function (path, p, opt) {
