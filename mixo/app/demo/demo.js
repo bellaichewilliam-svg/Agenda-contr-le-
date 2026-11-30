@@ -38,6 +38,8 @@
     if (path === 'videos' && p.myRating) return { items: [0, 2, 4, 7, 11, 5, 9].map(k => { const s = songs[k]; return { id: 'v' + k, snippet: sn(s[0], s[1], s[2]), contentDetails: { duration: 'PT' + Math.floor(s[3] / 60) + 'M' + (s[3] % 60) + 'S' } }; }) };
     if (path === 'videos' && p.part === 'snippet') return { items: [{ id: p.id, snippet: { description: 'Provided to YouTube by Demo\n\nSanté · Stromae\n\nAlbum · Shabbat calme\n\n℗ 2022' } }] };
     if (path === 'videos') return { items: p.id.split(',').map(id => { const s = songs[+id.slice(1)]; return { id, contentDetails: { duration: 'PT' + Math.floor(s[3] / 60) + 'M' + (s[3] % 60) + 'S' } }; }) };
+    if (path === 'search' && p.type === 'video') return { items: [{ id: { videoId: 'v0' }, snippet: Object.assign(sn('Santé', 'Stromae - Topic', 'c-micro2'), { channelId: 'UCStromaeTopic' }) }] };
+    if (path === 'search' && p.type === 'playlist') return { items: [{ id: { playlistId: 'PLshabx' }, snippet: { title: 'Album · Shabbat calme', channelId: 'UCStromaeTopic', thumbnails: { medium: { url: img('c-piano') } } } }] };
     if (path === 'search') return { items: songs.filter(s => (s[0] + s[1]).toLowerCase().includes(p.q.toLowerCase())).map((s, i) => ({ id: { videoId: 'v' + songs.indexOf(s) }, snippet: sn(s[0], s[1], s[2]) })) };
     return {};
   };

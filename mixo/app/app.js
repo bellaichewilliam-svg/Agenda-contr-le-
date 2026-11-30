@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.12';
+const VERSION = '1.13';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -148,7 +148,7 @@ function clean(raw, ch) {
   title = title.replace(/^["“«]\s*|\s*["”»]$/g, '');
   return { title: title || raw, artist };
 }
-function mkTrack(vid, raw, ch, th, extra) { const c = clean(raw, ch); return Object.assign({ vid, title: c.title, artist: c.artist, th }, extra); }
+function mkTrack(vid, raw, ch, th, extra) { const c = clean(raw, ch); return Object.assign({ vid, title: c.title, artist: c.artist, th, chName: String(ch || '') }, extra); }
 
 async function loadMe() {
   const j = await yt('channels', { part: 'snippet', mine: true });
@@ -744,7 +744,7 @@ function trackSheet(tr, from) {
     `<button class="opt" data-k="like">${icon('favorite', liked)}<span class="lb">${esc(t(liked ? 'unlike' : 'like'))}</span></button>` +
     `<button class="opt" data-k="add">${icon('playlist_add')}<span class="lb">${esc(t('addTo'))}</span></button>` +
     (inOwn ? `<button class="opt" data-k="rm">${icon('playlist_remove')}<span class="lb">${esc(t('removeFrom'))}</span></button>` : '') +
-    (tr.ch ? `<button class="opt" data-k="artist">${icon('person')}<span class="lb">${esc(t('artistGo'))}</span></button>` : '') +
+    `<button class="opt" data-k="artist">${icon('person')}<span class="lb">${esc(t('artistGo'))}</span></button>` +
     `<button class="opt" data-k="album">${icon('album')}<span class="lb">${esc(t('albumGo'))}</span></button>` +
     `<button class="opt" data-k="share">${icon('share')}<span class="lb">${esc(t('share'))}</span></button>` +
     `<button class="opt" data-k="yt">${icon('smart_display')}<span class="lb">${esc(t('openYT'))}</span></button>`,
@@ -834,23 +834,37 @@ function linkSheet() {
 // Album d'un titre : YouTube écrit le nom de l'album dans la fiche des titres « officiels » ;
 // on cherche d'abord dans les listes de l'artiste (gratuit), sinon une recherche YouTube.
 const albumCache = {};
+const isTopic = tr => / - Topic$/.test(tr.chName || '');
+async function resolveTopic(tr) {
+  if (isTopic(tr) && tr.ch) return { vid: tr.vid, ch: tr.ch };
+  const cache = LS.get('topic', {});
+  if (tr.vid in cache) return cache[tr.vid];
+  const sr = await yt('search', { part: 'snippet', type: 'video', maxResults: 8, q: tr.artist + ' ' + tr.title });
+  const nt = norm(tr.title).slice(0, 14), na = norm(tr.artist);
+  const items = (sr.items || []).filter(x => / - Topic$/.test(x.snippet.channelTitle || ''));
+  const p = items.find(x => norm(x.snippet.title).includes(nt) && norm(x.snippet.channelTitle).includes(na)) || items.find(x => norm(x.snippet.title).includes(nt)) || items[0];
+  const r = p ? { vid: p.id.videoId, ch: p.snippet.channelId } : null;
+  cache[tr.vid] = r; LS.set('topic', cache);
+  return r;
+}
 async function findAlbum(tr) {
   if (tr.vid in albumCache) return albumCache[tr.vid];
-  const j = await yt('videos', { part: 'snippet', id: tr.vid });
+  const tp = await resolveTopic(tr).catch(() => null);
+  if (!tp) return albumCache[tr.vid] = null;
+  const j = await yt('videos', { part: 'snippet', id: tp.vid });
   const d = (j.items && j.items[0] && j.items[0].snippet.description) || '';
   const m = d.match(/Provided to YouTube by[^\n]*\n\n[^\n]*·[^\n]*\n\n([^\n]+)\n/);
   const album = m ? m[1].trim() : '';
   if (!album) return albumCache[tr.vid] = null;
   const n = norm(album);
   let id = null;
-  if (tr.ch) {
-    const pl = await yt('playlists', { part: 'snippet', channelId: tr.ch, maxResults: 50 }).catch(() => ({ items: [] }));
-    const p = (pl.items || []).find(x => norm(x.snippet.title) === n) || (pl.items || []).find(x => norm(x.snippet.title).includes(n));
-    if (p) id = p.id;
-  }
+  const pl = await yt('playlists', { part: 'snippet', channelId: tp.ch, maxResults: 50 }).catch(() => ({ items: [] }));
+  let p = (pl.items || []).find(x => norm(x.snippet.title) === n) || (pl.items || []).find(x => norm(x.snippet.title).includes(n));
+  if (p) id = p.id;
   if (!id) {
-    const sr = await yt('search', { part: 'snippet', type: 'playlist', maxResults: 5, q: album + ' ' + tr.artist });
-    const p = (sr.items || []).find(x => norm(x.snippet.title).includes(n));
+    const sr = await yt('search', { part: 'snippet', type: 'playlist', maxResults: 10, q: album + ' ' + tr.artist });
+    const its = sr.items || [];
+    p = its.find(x => x.snippet.channelId === tp.ch && norm(x.snippet.title).includes(n)) || its.find(x => norm(x.snippet.title).includes(n));
     if (p) id = p.id.playlistId;
   }
   return albumCache[tr.vid] = id ? { id, name: album } : null;
@@ -863,7 +877,14 @@ async function goAlbum(tr) {
     closePlayer(true); location.hash = '#/pl/' + encodeURIComponent(a.id);
   } catch (e) { if (e.message !== 'auth' && e.message !== 'quota') toast(t('albumNone')); }
 }
-function goArtist(tr) { closePlayer(true); location.hash = '#/artist/' + encodeURIComponent(tr.ch) + '/' + encodeURIComponent(tr.artist); }
+async function goArtist(tr) {
+  // la vraie page de l'artiste (sa chaîne officielle « Topic », avec ses albums) plutôt que la chaîne du clip
+  let ch = isTopic(tr) ? tr.ch : null;
+  if (!ch) { toast(t('loading')); const tp = await resolveTopic(tr).catch(() => null); if (tp) ch = tp.ch; }
+  if (!ch) ch = tr.ch;
+  if (!ch) return toast(t('noResult'));
+  closePlayer(true); location.hash = '#/artist/' + encodeURIComponent(ch) + '/' + encodeURIComponent(tr.artist);
+}
 const artistCache = {};
 async function vArtist(ch, name) {
   const v = $('#view');
@@ -881,6 +902,10 @@ async function vArtist(ch, name) {
       ]);
       a.tracks = (u.items || []).filter(x => x.snippet.videoOwnerChannelTitle).map((x, i) => mkTrack(x.contentDetails.videoId, x.snippet.title, x.snippet.videoOwnerChannelTitle, thumb(x.snippet), { added: Date.parse(x.snippet.publishedAt) || 0, pos: i, ch }));
       a.albums = (pl.items || []).map(p => ({ id: p.id, name: p.snippet.title, th: thumb(p.snippet), count: p.contentDetails.itemCount, chName: a.name, own: false }));
+      if (!a.albums.length) {
+        const sr = await yt('search', { part: 'snippet', type: 'playlist', maxResults: 25, q: a.name }).catch(() => ({ items: [] }));
+        a.albums = (sr.items || []).filter(x => x.snippet.channelId === ch).map(x => ({ id: x.id.playlistId, name: x.snippet.title, th: thumb(x.snippet), count: 0, chName: a.name, own: false }));
+      }
       a.albums.forEach(p => S.plMeta[p.id] = p);
       artistCache[ch] = a;
     } catch (e) { if (e.message === 'auth') return; artistCache[ch] = { name, av: '', subs: 0, tracks: [], albums: [] }; }
@@ -892,7 +917,7 @@ async function vArtist(ch, name) {
     `<div class="pact"><span class="sp"></span><button class="ibtn" id="ar-shuf">${icon('shuffle')}</button><button class="btnplay" id="ar-play">${icon('play_arrow', 1)}</button></div>`;
   if (mine.length) h += `<h2 class="sec">${esc(t('inYourLib'))}</h2><div id="ar-mine"></div>`;
   if (a.tracks.length) h += `<h2 class="sec">${esc(t('artistTitles'))}</h2><div id="ar-tr"></div>`;
-  if (a.albums.length) h += `<h2 class="sec">${esc(t('albums'))}</h2><div class="row">` + a.albums.map(p => `<a class="card" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><b>${esc(p.name)}</b><span>${esc(t('tracks', p.count))}</span></a>`).join('') + `</div>`;
+  if (a.albums.length) h += `<h2 class="sec">${esc(t('albums'))}</h2><div class="row">` + a.albums.map(p => `<a class="card" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><b>${esc(p.name)}</b><span>${esc(p.count ? t('tracks', p.count) : t('qAlb'))}</span></a>`).join('') + `</div>`;
   if (!mine.length && !a.tracks.length && !a.albums.length) h += `<div class="center">${esc(t('noResult'))}</div>`;
   v.innerHTML = h;
   const bm = $('#ar-mine'); if (bm) { bm.innerHTML = mine.map((x, i) => trackRow(x, i)).join(''); bindRows(bm, mine, from); }
@@ -1052,7 +1077,7 @@ function countPlay(tr) {
   trackPlay(tr);
   const p = LS.get('plays', {}); p[tr.vid] = (p[tr.vid] || 0) + 1; LS.set('plays', p);
   let h = LS.get('hist', []).filter(x => x.vid !== tr.vid);
-  h.unshift({ vid: tr.vid, title: tr.title, artist: tr.artist, th: tr.th, added: Date.now(), pos: 0 });
+  h.unshift({ vid: tr.vid, title: tr.title, artist: tr.artist, th: tr.th, ch: tr.ch, chName: tr.chName, added: Date.now(), pos: 0 });
   LS.set('hist', h.slice(0, 50));
 }
 function updatePlayBtns() {
@@ -1086,7 +1111,7 @@ function updateNow() {
   const nx = P.q.slice(P.i + 1, P.i + 6);
   const nl = $('#p-next-list');
   $('#l-add').textContent = t('qAdd'); $('#l-art').textContent = t('qArt'); $('#l-alb').textContent = t('qAlb'); $('#l-share').textContent = t('share');
-  $('#p-art2').style.visibility = tr.ch ? '' : 'hidden';
+  $('#p-art2').style.visibility = '';
   nl.innerHTML = `<h5>${esc(t('upNext'))}</h5>` + nx.map((x, k) => trackRow(x, P.i + 1 + k).replace(/<button class="ibtn lkb[\s\S]*?<\/button><button class="ibtn" data-act="more">[\s\S]*?<\/button>/, '')).join('');
   nl.onclick = e => { const r = e.target.closest('.tr'); if (!r) return; const j = +r.dataset.i; P.skip = true; if (P.ready && j < P.chunk + P.clen) P.yt.playVideoAt(j - P.chunk); else loadChunk(j, 0); P.i = j; updateNow(); };
   if ('mediaSession' in navigator) {
@@ -1111,14 +1136,14 @@ function bindPlayer() {
     openPlayer();
   };
   $('#p-close').onclick = () => closePlayer();
-  $('#p-artist').onclick = () => { const tr = P.q[P.i]; if (tr && tr.ch) goArtist(tr); };
+  $('#p-artist').onclick = () => { const tr = P.q[P.i]; if (tr) goArtist(tr); };
   $('#p-play').onclick = toggle; $('#p-next').onclick = next; $('#p-prev').onclick = prev;
   $('#p-shuf').onclick = toggleShuffle; $('#p-rep').onclick = cycleRepeat;
   $('#p-like').onclick = () => P.q[P.i] && toggleLike(P.q[P.i]);
   $('#p-more').onclick = () => P.q[P.i] && trackSheet(P.q[P.i], P.from);
   $('#p-share').onclick = () => { const tr = P.q[P.i]; tr && share(tr.title + ' · ' + tr.artist, 'https://youtu.be/' + tr.vid); };
   $('#p-add').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); addToSheet(tr); } };
-  $('#p-art2').onclick = () => { const tr = P.q[P.i]; if (tr && tr.ch) { queuePanel(false); goArtist(tr); } };
+  $('#p-art2').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); goArtist(tr); } };
   $('#p-alb').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); goAlbum(tr); } };
   $('#p-grab').onclick = () => queuePanel(true);
   $('#p-qdim').onclick = () => queuePanel(false);
