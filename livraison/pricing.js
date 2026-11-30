@@ -86,7 +86,7 @@ function computeQuote(opts, cfg) {
   const zf = same ? areaOf(cfg, opts.fromCity, opts.fromPoint) : null, zt = same ? areaOf(cfg, opts.toCity, opts.toPoint) : null;
   const area = same && (zf || zt) && zf !== zt && opts.fromPoint && opts.toPoint ? cfg.pricing.areas.list.find(a => a.id === (zf || zt)) : null;
   // … sauf si un livreur libre est déjà dans la zone ou tout près (course pour maintenant) : prix normal
-  const near = area && opts.urgency !== "programmee" && area.poly && (opts.couriers || [])
+  const near = area && cfg.pricing.areas.nearDiscount !== false && opts.urgency !== "programmee" && area.poly && (opts.couriers || [])
     .some(c => c && c.lat != null && kmToArea({ lat: Number(c.lat), lon: Number(c.lon) }, area) <= (cfg.pricing.areas.nearKm || 1));
   if (area && !near) trip.price = Math.max(trip.price, cfg.pricing.areas.price);
   lines.push(area && near
