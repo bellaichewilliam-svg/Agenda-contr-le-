@@ -1,6 +1,7 @@
 // Mixo : textes de l'appli en français, hébreu et russe.
 window.I18N = {
   fr: {
+    tapVideo: 'Appuyez sur ▶ dans la vidéo pour lancer la musique.',
     plCustomSub: 'Glissez vos listes dans l\'ordre que vous voulez',
     setBraveOpen: 'Toujours ouvrir Mixo dans Brave', setBraveSub: 'Même si l\'icône a été ajoutée depuis un autre navigateur', gateText: 'Mixo s\'ouvre dans Brave pour que la musique continue écran éteint.', openInBrave: 'Ouvrir dans Brave', stayHere: 'Rester dans ce navigateur',
     needConsent: 'Google doit confirmer l\'accès une fois.',
@@ -46,6 +47,7 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' h ' : '') + m + ' min'
   },
   he: {
+    tapVideo: 'לחצו על ▶ בתוך הסרטון כדי להתחיל את המוזיקה.',
     plCustomSub: 'גררו את הרשימות לסדר שתרצו',
     setBraveOpen: 'תמיד לפתוח את Mixo ב־Brave', setBraveSub: 'גם אם הסמל נוסף מדפדפן אחר', gateText: 'Mixo נפתח ב־Brave כדי שהמוזיקה תמשיך גם כשהמסך כבוי.', openInBrave: 'פתיחה ב־Brave', stayHere: 'להישאר בדפדפן הזה',
     needConsent: 'גוגל צריך לאשר את הגישה פעם אחת.',
@@ -91,6 +93,7 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' שע׳ ' : '') + m + ' דק׳'
   },
   ru: {
+    tapVideo: 'Нажмите ▶ в самом видео, чтобы включить музыку.',
     plCustomSub: 'Перетаскивайте плейлисты в нужном порядке',
     setBraveOpen: 'Всегда открывать Mixo в Brave', setBraveSub: 'Даже если значок добавлен из другого браузера', gateText: 'Mixo открывается в Brave, чтобы музыка играла с выключенным экраном.', openInBrave: 'Открыть в Brave', stayHere: 'Остаться в этом браузере',
     needConsent: 'Google нужно один раз подтвердить доступ.',

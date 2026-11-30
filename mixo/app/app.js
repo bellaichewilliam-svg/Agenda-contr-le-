@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube email';
-const VERSION = '1.7';
+const VERSION = '1.8';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -911,7 +911,7 @@ function playList(list, idx, from, shuffle) {
   P.q = q; P.i = idx; P.from = from;
   if (from && from.type === 'pl') { const pp = LS.get('plPlayed', {}); pp[from.id] = Date.now(); LS.set('plPlayed', pp); }
   loadChunk(idx, 0);
-  P.playing = true; updateNow(); markRows();
+  P.playing = true; updateNow(); markRows(); watchStart();
 }
 function loadChunk(i, start) {
   if (!P.ready) { P.pending = () => loadChunk(i, start); return; }
@@ -926,7 +926,7 @@ function onYTState(e) {
   if (st === 1) {
     const idx = P.chunk + P.yt.getPlaylistIndex();
     if (idx !== P.i && P.rep === 'one' && !P.skip && P.prevI >= 0) { P.skip = true; P.yt.playVideoAt(P.prevI - P.chunk); return; }
-    P.skip = false; P.i = idx; P.prevI = idx; P.playing = true;
+    P.skip = false; P.i = idx; P.prevI = idx; P.playing = true; P.want = false; $('.art').classList.remove('needtap');
     const tr = P.q[P.i];
     if (tr && P.counted !== P.i + tr.vid) { P.counted = P.i + tr.vid; countPlay(tr); }
     updateNow(); markRows();
@@ -959,7 +959,21 @@ function prev() {
 }
 function toggle() {
   if (!P.ready || !P.q.length) return;
-  if (P.yt.getPlayerState() === 1) P.yt.pauseVideo(); else P.yt.playVideo();
+  if (P.yt.getPlayerState() === 1) { P.want = false; P.yt.pauseVideo(); } else { P.yt.playVideo(); watchStart(); }
+}
+// Certains navigateurs bloquent le son lancé depuis l'appli : si rien ne démarre,
+// on ouvre le lecteur et on laisse appuyer sur le ▶ de la vidéo elle-même (toujours accepté).
+function watchStart() {
+  P.want = true; clearTimeout(P.wantT);
+  P.wantT = setTimeout(() => {
+    if (!P.want || !P.ready) return;
+    const st = P.yt.getPlayerState();
+    if (st === 1 || st === 3) return;
+    P.playing = false; updatePlayBtns(); markRows();
+    $('.art').classList.add('needtap');
+    if (!$('#player').classList.contains('open')) openPlayer();
+    toast(t('tapVideo'));
+  }, 2200);
 }
 function toggleShuffle() {
   if (!P.q.length) return;

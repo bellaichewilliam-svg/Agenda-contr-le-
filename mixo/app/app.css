@@ -292,3 +292,7 @@ h2.sec.hs button{width:36px;height:36px;border-radius:50%;display:flex;align-ite
 h2.sec.hs button .ms{font-size:22px}
 .li .drag{margin-inline-start:auto;touch-action:none;color:var(--tx3)}
 .li.dragging{background:var(--s2);border-radius:8px}
+
+.art.needtap .tap{pointer-events:none}
+.art.needtap .yt iframe{pointer-events:auto}
+.art.needtap{box-shadow:0 0 0 3px var(--ac),0 24px 50px rgba(0,0,0,.45)}
