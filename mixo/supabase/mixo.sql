@@ -96,3 +96,13 @@ grant execute on function public.mixo_play(text, text, text, text, text) to anon
 grant execute on function public.mixo_admin(text) to anon;
 -- Le mot de passe serveur est ajouté à part (jamais écrit dans ce fichier) :
 -- insert into mixo.config (k, v) values ('secret', '<MIXO_DB_SECRET>') on conflict (k) do nothing;
+
+-- Goûts et réglages de chaque utilisateur (pour les retrouver sur tous ses appareils)
+create table if not exists mixo.taste (
+  cid text primary key,
+  data jsonb not null default '{}'::jsonb,
+  updated timestamptz not null default now()
+);
+alter table mixo.taste enable row level security;
+-- fonctions public.mixo_taste_get(p_secret, p_cid) et public.mixo_taste_set(p_secret, p_cid, p_data) :
+-- même principe que mixo_visit (mot de passe serveur vérifié, taille limitée à 200 Ko).

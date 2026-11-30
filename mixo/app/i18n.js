@@ -1,6 +1,7 @@
 // Mixo : textes de l'appli en français, hébreu et russe.
 window.I18N = {
   fr: {
+    banT: 'Ne plus proposer ce titre', banA: a => 'Ne plus proposer ' + a, bannedT: 'Ce titre ne sera plus proposé', bannedA: 'Cet artiste ne sera plus proposé', bannedList: 'Ne plus proposer', unban: 'Rétablir',
     listening: 'Écoute', avoidLive: 'Éviter les versions live', avoidLiveSub: 'Dans les mix, Mon Flow, les ambiances et la recherche. Vos listes ne sont pas touchées.', liveSkipped: 'Version live passée',
     inList: 'Déjà dans la liste',
     dupHidden: n => n + (n > 1 ? ' doublons masqués.' : ' doublon masqué.'), dupRemove: 'Retirer les doublons', dupConfirm: (n, l) => 'Retirer ' + n + (n > 1 ? ' doublons' : ' doublon') + ' de « ' + l + ' » ?', dupConfirmSub: 'Ils sont retirés de la liste sur YouTube. Le titre reste une fois.', dupDone: n => n + (n > 1 ? ' doublons retirés' : ' doublon retiré'), already: n => 'Déjà dans « ' + n + ' »', cancel: 'Annuler',
@@ -59,6 +60,7 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' h ' : '') + m + ' min'
   },
   he: {
+    banT: 'לא להציע יותר את השיר', banA: a => 'לא להציע יותר את ' + a, bannedT: 'השיר לא יוצע יותר', bannedA: 'האמן לא יוצע יותר', bannedList: 'לא להציע', unban: 'להחזיר',
     listening: 'האזנה', avoidLive: 'להימנע מהופעות חיות', avoidLiveSub: 'במיקסים, בפלואו, באווירות ובחיפוש. הרשימות שלכם לא משתנות.', liveSkipped: 'דילגנו על הופעה חיה',
     inList: 'כבר ברשימה',
     dupHidden: n => n + ' כפילויות הוסתרו.', dupRemove: 'הסרת כפילויות', dupConfirm: (n, l) => 'להסיר ' + n + ' כפילויות מ„' + l + '"?', dupConfirmSub: 'הן יוסרו מהרשימה ביוטיוב. השיר יישאר פעם אחת.', dupDone: n => n + ' כפילויות הוסרו', already: n => 'כבר נמצא ב„' + n + '"', cancel: 'ביטול',
@@ -117,6 +119,7 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' שע׳ ' : '') + m + ' דק׳'
   },
   ru: {
+    banT: 'Больше не предлагать трек', banA: a => 'Больше не предлагать: ' + a, bannedT: 'Трек больше не будет предлагаться', bannedA: 'Исполнитель больше не будет предлагаться', bannedList: 'Не предлагать', unban: 'Вернуть',
     listening: 'Прослушивание', avoidLive: 'Без концертных версий', avoidLiveSub: 'В миксах, Flow, настроениях и поиске. Ваши плейлисты не меняются.', liveSkipped: 'Концертная версия пропущена',
     inList: 'Уже в плейлисте',
     dupHidden: n => 'Скрыто дубликатов: ' + n, dupRemove: 'Убрать дубликаты', dupConfirm: (n, l) => 'Убрать дубликаты (' + n + ') из «' + l + '»?', dupConfirmSub: 'Они будут удалены из плейлиста на YouTube. Трек останется один раз.', dupDone: n => 'Убрано дубликатов: ' + n, already: n => 'Уже есть в «' + n + '»', cancel: 'Отмена',

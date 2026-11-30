@@ -336,3 +336,6 @@ h2.sec.hs button .ms{font-size:22px}
 .note.dupn button{height:30px;padding:0 12px;border-radius:15px;background:var(--s2);color:var(--tx);font-size:12.5px;font-weight:600}
 .opt.has small{color:var(--ac)}
 .opt.has .ms.f{color:var(--ac)}
+.sub-h{font-size:12.5px;font-weight:600;color:var(--tx2);padding:14px 16px 2px}
+.opt.ban{min-height:52px}
+.unban{height:30px;padding:0 12px;border-radius:15px;background:var(--s2);font-size:12.5px;font-weight:600}
