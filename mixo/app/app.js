@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.21';
+const VERSION = '1.22';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -694,7 +694,9 @@ function vSearch() {
     try {
       const j = await yt('search', { part: 'snippet', type: 'video', videoCategoryId: '10', maxResults: 25, q: s });
       lastSearch.yt = (j.items || []).map((x, i) => mkTrack(x.id.videoId, decodeHTML(x.snippet.title), x.snippet.channelTitle, thumb(x.snippet), { added: 0, pos: i, ch: x.snippet.channelId }));
-      if (avoidLive()) lastSearch.yt = lastSearch.yt.filter(x => !isLive(x));
+      // si on tape soi-même « live » (ou concert…), on veut le live : on ne filtre pas
+      const wantsLive = /\b(live|concert|unplugged|en direct)\b|הופעה|קונצרט|концерт|лайв/i.test(s);
+      if (avoidLive() && !wantsLive) lastSearch.yt = lastSearch.yt.filter(x => !isLive(x));
     } catch (e) { lastSearch.yt = []; }
     if (curView === 'search') draw();
   };
