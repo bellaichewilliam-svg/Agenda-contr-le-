@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.15';
+const VERSION = '1.17';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -339,12 +339,22 @@ function vHome() {
   const hr = new Date().getHours();
   const greet = hr < 12 ? t('morning') : hr < 18 ? t('afternoon') : t('evening');
   let h = topBar() + `<div class="greet">${esc(greet)}</div>`;
+  const fm = LS.get('flowMode', 'mid'), fa = topArtists(3);
+  h += `<div class="flow"><div class="ring">${fa.map((a, i) => `<img class="r${i}" src="${esc(a.tr.th)}" alt="">`).join('')}</div>` +
+    `<h3>${esc(t('flow'))}</h3><p>${esc(t('flowSub'))}</p><div class="fplay"><button class="btnplay" id="flow-go">${icon('play_arrow', 1)}</button>` +
+    `<div class="seg">${[['known', 'fKnown'], ['mid', 'fMid'], ['new', 'fNew']].map(([k, l]) => `<button data-fm="${k}" class="${k === fm ? 'on' : ''}">${esc(t(l))}</button>`).join('')}</div></div></div>`;
   if (isAndroid && !isBrave && !DEMO && !braveOn()) h += `<div class="banner">${icon('bedtime')}<span>${esc(t('notBrave'))}</span></div>`;
   if (S.err && !S.playlists) { $('#view').innerHTML = h + errorBox(); return; }
   const pls = libSorted(LS.get('libSort', 'played'));
   h += `<div class="quick"><a class="q" href="#/pl/LIKED">${likedCover()}<span class="n">${esc(t('liked'))}</span></a>` +
     (S.playlists ? pls.slice(0, 5).map(p => `<a class="q" href="#/pl/${encodeURIComponent(p.id)}"><img src="${esc(p.th)}" alt=""><span class="n">${esc(p.name)}</span></a>`).join('')
       : '<div class="q sk"></div><div class="q sk"></div><div class="q sk"></div>') + `</div>`;
+  // Vos mix du jour (vos artistes) + ambiances
+  const tops = topArtists(6);
+  if (tops.length) h += `<h2 class="sec">${esc(t('dailyMixes'))}</h2><div class="row" id="h-mix">` + tops.map((a, i) =>
+    `<button class="card mixc" data-i="${i}"><span class="mcv"><img loading="lazy" src="${esc(a.tr.th)}" alt=""><span class="mlab"><small>${esc(t('qMix'))}</small><b>${esc(a.artist)}</b></span></span><span>${esc(t('mixWith', a.others.join(', ')) )}</span></button>`).join('') + `</div>`;
+  h += `<h2 class="sec">${esc(t('moods'))}</h2><div class="moods" id="h-moods">` + MOODS.map(m =>
+    `<button class="mood" data-k="${m[0]}" style="--c:${m[1]}"><b>${esc(t('m_' + m[0]))}</b></button>`).join('') + `</div>`;
   const hist = LS.get('hist', []);
   if (hist.length) {
     h += `<h2 class="sec">${esc(t('recent'))}</h2><div class="row" id="h-hist">` +
@@ -354,8 +364,11 @@ function vHome() {
     h += `<h2 class="sec hs">${esc(t('yourLists'))}<button id="h-sort">${icon('swap_vert')}</button></h2><div class="row">` +
       pls.map(p => `<a class="card" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><b>${esc(p.name)}</b><span>${esc(t('tracks', p.count))}</span></a>`).join('') + `</div>`;
   }
-  h += `<div class="soon">${icon('auto_awesome')}<span>${esc(t('soon'))}</span></div>`;
   $('#view').innerHTML = h;
+  $('#flow-go').onclick = startFlow;
+  $('#view').querySelectorAll('[data-fm]').forEach(b => b.onclick = () => { LS.set('flowMode', b.dataset.fm); $('#view').querySelectorAll('[data-fm]').forEach(x => x.classList.toggle('on', x === b)); });
+  const hm = $('#h-mix'); if (hm) hm.onclick = e => { const c = e.target.closest('[data-i]'); if (c) { const a = tops[+c.dataset.i]; startMix(a.tr, false, t('mixName', a.artist)); } };
+  $('#h-moods').onclick = e => { const b = e.target.closest('[data-k]'); if (b) openMood(b.dataset.k); };
   const hs = $('#h-sort'); if (hs) hs.onclick = () => libSortSheet(() => {
     // Mon ordre se range dans la Bibliothèque, avec les poignées pour glisser
     if (LS.get('libSort', 'played') === 'custom') afterNav(() => { location.hash = '#/library'; setTimeout(() => toast(t('dragHint')), 400); });
@@ -363,6 +376,50 @@ function vHome() {
   });
   const hh = $('#h-hist');
   if (hh) hh.onclick = e => { const c = e.target.closest('.card'); if (c) playList(hist, +c.dataset.i, { type: 'hist', name: t('recent') }); };
+}
+
+/* ---------- Mon Flow, mix du jour, ambiances ---------- */
+// vos artistes : ce que vous écoutez dans Mixo (historique) + vos J'aime
+function topArtists(n) {
+  const score = new Map(), plays = LS.get('plays', {});
+  const add = (tr, w) => { if (!tr || !tr.artist) return; const k = norm(tr.artist); const o = score.get(k) || { artist: tr.artist, tr, s: 0, titles: [] }; o.s += w; if (o.titles.length < 3 && !o.titles.includes(tr.title)) o.titles.push(tr.title); score.set(k, o); };
+  LS.get('hist', []).forEach((tr, i) => add(tr, 3 + (plays[tr.vid] || 0) - i * 0.05));
+  (S.liked || []).slice(0, 300).forEach((tr, i) => add(tr, 1.5 - i * 0.004));
+  const list = [...score.values()].sort((a, b) => b.s - a.s).slice(0, n);
+  return list.map(o => Object.assign(o, { others: list.filter(x => x !== o).slice(0, 2).map(x => x.artist) }));
+}
+function pool() {
+  const seen = new Set(), out = [];
+  [].concat(S.liked || [], ...Object.values(S.items), LS.get('hist', [])).forEach(x => { if (x && x.vid && !seen.has(x.vid)) { seen.add(x.vid); out.push(x); } });
+  return out;
+}
+// Mon Flow : Connu = vos titres mélangés ; Équilibré = mix de votre titre le plus écouté ; Nouveau = mix d'un titre au hasard
+function startFlow() {
+  const mode = LS.get('flowMode', 'mid'), all = pool(), name = t('flow');
+  if (!all.length) return toast(t('flowEmpty'));
+  if (mode === 'known') { const l = shuffleArr(all.slice()); return playList(l, 0, { type: 'flow', name }); }
+  const plays = LS.get('plays', {});
+  let seed;
+  if (mode === 'mid') seed = all.slice().sort((a, b) => (plays[b.vid] || 0) - (plays[a.vid] || 0))[Math.floor(Math.random() * Math.min(5, all.length))];
+  else { const tops = new Set(topArtists(5).map(a => norm(a.artist))); const far = all.filter(x => !tops.has(norm(x.artist))); seed = (far.length ? far : all)[Math.floor(Math.random() * (far.length || all.length))]; }
+  startMix(seed, false, name);
+}
+// Ambiances : une liste YouTube choisie par thème (gardée 7 jours sur le téléphone)
+const MOODS = [['calme', '#3E6E8E'], ['blues', '#2F4A7A'], ['fete', '#A0306A'], ['sport', '#B4462B'], ['jazz', '#7A5A2E'], ['rock', '#5A5A62'], ['soul', '#6B3E8E'], ['y80', '#2E7A6A'], ['y90', '#8E6A2E'], ['y2000', '#3E5A8E'], ['fr', '#2E5E8E'], ['he', '#2E6E5A'], ['orient', '#8E4A2E']];
+const MOODQ = { calme: 'chill relaxing music playlist', blues: 'best blues songs playlist', fete: 'party hits playlist', sport: 'workout music playlist', jazz: 'jazz classics playlist', rock: 'classic rock hits playlist', soul: 'rnb soul classics playlist', y80: '80s greatest hits playlist', y90: '90s greatest hits playlist', y2000: '2000s hits playlist', fr: 'chanson française classiques playlist', he: 'שירים ישראליים להיטים פלייליסט', orient: 'musique orientale playlist' };
+async function openMood(k) {
+  const cache = LS.get('moods', {}), c = cache[k];
+  if (c && Date.now() - c.ts < 7 * 864e5) { location.hash = '#/pl/' + encodeURIComponent(c.id); return; }
+  toast(t('loading'));
+  try {
+    const sr = await yt('search', { part: 'snippet', type: 'playlist', maxResults: 5, q: MOODQ[k] });
+    const p = (sr.items || [])[0];
+    if (!p) return toast(t('noResult'));
+    const id = p.id.playlistId;
+    S.plMeta[id] = { id, name: t('m_' + k), th: thumb(p.snippet), count: 0, chName: p.snippet.channelTitle, own: false };
+    cache[k] = { id, ts: Date.now() }; LS.set('moods', cache);
+    location.hash = '#/pl/' + encodeURIComponent(id);
+  } catch (e) { if (e.message !== 'auth' && e.message !== 'quota') toast(t('errLoad')); }
 }
 
 /* ---------- Bibliothèque ---------- */
@@ -746,6 +803,7 @@ function trackSheet(tr, from) {
     `<button class="opt" data-k="add">${icon('playlist_add')}<span class="lb">${esc(t('addTo'))}</span></button>` +
     (inOwn ? `<button class="opt" data-k="rm">${icon('playlist_remove')}<span class="lb">${esc(t('removeFrom'))}</span></button>` : '') +
     `<button class="opt" data-k="artist">${icon('person')}<span class="lb">${esc(t('artistGo'))}</span></button>` +
+    `<button class="opt" data-k="mix">${icon('all_inclusive')}<span class="lb">${esc(t('mixGo'))}</span></button>` +
     `<button class="opt" data-k="album">${icon('album')}<span class="lb">${esc(t('albumGo'))}</span></button>` +
     `<button class="opt" data-k="share">${icon('share')}<span class="lb">${esc(t('share'))}</span></button>` +
     `<button class="opt" data-k="yt">${icon('smart_display')}<span class="lb">${esc(t('openYT'))}</span></button>`,
@@ -756,6 +814,7 @@ function trackSheet(tr, from) {
       else if (b.dataset.k === 'rm') removeFrom(tr, from.id);
       else if (b.dataset.k === 'artist') afterNav(() => goArtist(tr));
       else if (b.dataset.k === 'album') afterNav(() => goAlbum(tr));
+      else if (b.dataset.k === 'mix') startMix(tr);
       else if (b.dataset.k === 'share') share(tr.title + ' · ' + tr.artist, location.origin + '/s/' + tr.vid);
       else window.open('https://www.youtube.com/watch?v=' + tr.vid, '_blank');
     });
@@ -1013,6 +1072,48 @@ function loadYT() {
   const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
 }
 function shuffleArr(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; }
+// Mix à partir d'un titre : le mix « sans fin » que YouTube crée pour ce titre (liste RD…).
+// Quand il se termine, on relance un mix à partir du dernier morceau : la musique ne s'arrête pas.
+function startMix(seed, cont, label) {
+  const lbl = label || (cont && P.mix ? P.mix.label : null);
+  const from = { type: 'mix', name: lbl || t('mixName', (cont && P.mix ? P.mix.first : seed).title) };
+  const first = cont && P.mix ? P.mix.first : seed;
+  if (DEMO || !P.ready) { P.mix = { seed, first, label: lbl, built: true }; return fallbackMix(seed, from); }
+  P.cued = false; P.mix = { seed, first, label: lbl, built: false, tries: 0 };
+  P.q = [seed]; P.orig = [seed]; P.i = 0; P.shuf = false; P.from = from; P.chunk = 0; P.clen = 1; P.skip = true;
+  P.yt.loadPlaylist({ list: 'RD' + seed.vid, listType: 'playlist', index: cont ? 1 : 0 });
+  P.playing = true; updateNow(); markRows(); watchStart();
+  if (!cont) toast(t('mixStarted'));
+  setTimeout(() => buildMix(seed, from), 2500);
+}
+async function buildMix(seed, from) {
+  if (!P.mix || P.mix.seed !== seed) return;
+  let ids = [];
+  try { ids = (P.yt.getPlaylist && P.yt.getPlaylist()) || []; } catch (e) {}
+  if (!ids.length) { if (++P.mix.tries < 3) return setTimeout(() => buildMix(seed, from), 2500); return fallbackMix(seed, from); }
+  const map = new Map();
+  try {
+    for (let k = 0; k < ids.length; k += 50) {
+      const j = await yt('videos', { part: 'snippet,contentDetails', id: ids.slice(k, k + 50).join(',') });
+      (j.items || []).forEach(x => map.set(x.id, mkTrack(x.id, x.snippet.title, x.snippet.channelTitle, thumb(x.snippet), { added: 0, pos: 0, ch: x.snippet.channelId, dur: iso(x.contentDetails.duration) })));
+    }
+  } catch (e) { return; }
+  if (!P.mix || P.mix.seed !== seed) return;
+  P.q = ids.map((id, n) => Object.assign(map.get(id) || { vid: id, title: '', artist: '', th: `https://i.ytimg.com/vi/${id}/mqdefault.jpg` }, { pos: n }));
+  P.orig = P.q.slice(); P.chunk = 0; P.clen = ids.length; P.mix.built = true;
+  try { P.i = Math.max(0, P.yt.getPlaylistIndex()); } catch (e) {}
+  updateNow(); markRows(); saveNow();
+}
+// si YouTube ne donne pas de mix pour ce titre : titres du même artiste
+async function fallbackMix(seed, from) {
+  try {
+    const sr = await yt('search', { part: 'snippet', type: 'video', videoCategoryId: '10', maxResults: 25, q: seed.artist });
+    const list = [seed].concat((sr.items || []).filter(x => x.id.videoId !== seed.vid).map((x, n) => mkTrack(x.id.videoId, decodeHTML(x.snippet.title), x.snippet.channelTitle, thumb(x.snippet), { added: 0, pos: n + 1, ch: x.snippet.channelId })));
+    playList(list, P.mix && P.mix.seed !== P.mix.first ? 1 : 0, from, false, true);
+    if (P.mix) P.mix.built = true;
+  } catch (e) { if (e.message !== 'auth' && e.message !== 'quota') toast(t('errLoad')); }
+}
+
 // Reprise : la lecture en cours (titre, position, suite de la liste) est gardée sur le téléphone
 function saveNow(pos) {
   if (!P.q.length || P.i < 0) return;
@@ -1029,8 +1130,8 @@ function restoreNow() {
 }
 addEventListener('pagehide', () => saveNow());
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
-function playList(list, idx, from, shuffle) {
-  P.cued = false;
+function playList(list, idx, from, shuffle, keepMix) {
+  P.cued = false; if (!keepMix) P.mix = null;
   if (!list || !list.length) return;
   let q = list.slice(); P.orig = q.slice();
   P.shuf = !!shuffle;
@@ -1064,6 +1165,7 @@ function onYTState(e) {
     if (P.rep === 'one') { P.yt.seekTo(0); P.yt.playVideo(); return; }
     if (last) {
       if (P.chunk + P.clen < P.q.length) loadChunk(P.chunk + P.clen, 0);
+      else if (P.mix) startMix(P.q[P.i], true);
       else if (P.rep === 'all') loadChunk(0, 0);
       else { P.playing = false; updatePlayBtns(); toast(t('queueEnd')); }
     }
@@ -1072,7 +1174,7 @@ function onYTState(e) {
 }
 function next() {
   if (!P.q.length) return;
-  if (P.i + 1 >= P.q.length) { if (P.rep === 'all') loadChunk(0, 0); return; }
+  if (P.i + 1 >= P.q.length) { if (P.mix) startMix(P.q[P.i], true); else if (P.rep === 'all') loadChunk(0, 0); return; }
   P.skip = true;
   if (P.ready && P.i + 1 < P.chunk + P.clen) P.yt.nextVideo(); else loadChunk(P.i + 1, 0);
   P.i++; updateNow();
@@ -1152,7 +1254,7 @@ function updateNow() {
   });
   const nx = P.q.slice(P.i + 1, P.i + 6);
   const nl = $('#p-next-list');
-  $('#l-add').textContent = t('qAdd'); $('#l-art').textContent = t('qArt'); $('#l-alb').textContent = t('qAlb'); $('#l-share').textContent = t('share');
+  $('#l-add').textContent = t('qAdd'); $('#l-art').textContent = t('qArt'); $('#l-alb').textContent = t('qAlb'); $('#l-mix').textContent = t('qMix'); $('#l-share').textContent = t('share');
   $('#p-art2').style.visibility = '';
   nl.innerHTML = `<h5>${esc(t('upNext'))}</h5>` + nx.map((x, k) => trackRow(x, P.i + 1 + k).replace(/<button class="ibtn lkb[\s\S]*?<\/button><button class="ibtn" data-act="more">[\s\S]*?<\/button>/, '')).join('');
   nl.onclick = e => { const r = e.target.closest('.tr'); if (!r) return; const j = +r.dataset.i; P.skip = true; if (P.ready && j < P.chunk + P.clen) P.yt.playVideoAt(j - P.chunk); else loadChunk(j, 0); P.i = j; updateNow(); };
@@ -1187,9 +1289,9 @@ function bindPlayer() {
   $('#p-add').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); addToSheet(tr); } };
   $('#p-art2').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); goArtist(tr); } };
   $('#p-alb').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); goAlbum(tr); } };
+  $('#p-mix').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); startMix(tr); } };
   $('#p-grab').onclick = () => queuePanel(true);
   $('#p-qdim').onclick = () => queuePanel(false);
-  $('#p-yt').onclick = () => { const tr = P.q[P.i]; if (tr) { P.ready && P.yt.pauseVideo(); window.open('https://www.youtube.com/watch?v=' + tr.vid, '_blank'); } };
   swipe($('#p-tap'), $('.art'), toggle);
   swipe($('#mini'), null, null);
   const bar = $('#p-bar');
