@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B0B0E">
+<title>Mixo · essai écran éteint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B0B0E;--s1:#16161B;--s2:#1F1F26;--tx:#F5F5F7;--tx2:#A1A1AB;--ac:#C6F432}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:Rubik,system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding:16px 16px 40px;max-width:520px;margin:0 auto}
+.logo{font-size:28px;font-weight:800;letter-spacing:-1px}.logo i{font-style:normal;color:var(--ac)}
+h1{font-size:20px;font-weight:700;margin:18px 0 6px}
+p.lead{color:var(--tx2);font-size:14.5px;line-height:1.45}
+.video{margin-top:18px;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:16/9}
+.video>div,.video iframe{width:100%;height:100%}
+.now{margin-top:14px}
+.now b{display:block;font-size:19px;font-weight:700}
+.now span{color:var(--tx2);font-size:14px}
+.ctl{display:flex;align-items:center;justify-content:center;gap:26px;margin-top:16px}
+.ctl button{background:none;border:0;color:var(--tx);width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.ctl button.big{width:66px;height:66px;background:var(--ac);color:#0B0B0E}
+.ctl svg{width:30px;height:30px;fill:currentColor}
+.ctl .big svg{width:36px;height:36px}
+.steps{margin-top:24px;background:var(--s1);border-radius:14px;padding:16px}
+.steps h2{font-size:15px;font-weight:700;margin-bottom:10px}
+.steps ol{padding-inline-start:20px;font-size:14px;line-height:1.55;color:var(--tx2)}
+.steps ol b{color:var(--tx);font-weight:600}
+.own{margin-top:16px;display:flex;gap:8px}
+.own input{flex:1;min-width:0;height:44px;border-radius:12px;border:0;background:var(--s2);color:var(--tx);padding:0 14px;font:inherit;font-size:14px}
+.own button{height:44px;border-radius:12px;border:0;background:#fff;color:#111;font:inherit;font-weight:600;padding:0 16px}
+.log{margin-top:22px}
+.log h2{font-size:15px;font-weight:700;margin-bottom:8px}
+.log ul{list-style:none;font-size:13.5px;color:var(--tx2)}
+.log li{padding:8px 0;border-bottom:1px solid #22222A;display:flex;gap:10px}
+.log li time{color:var(--tx);font-variant-numeric:tabular-nums;font-weight:500}
+.log li.ok{color:var(--ac)}
+.he{direction:rtl;margin-top:24px;background:var(--s1);border-radius:14px;padding:16px;font-size:15px;line-height:1.55}
+.he b{font-weight:700}
+</style>
+</head>
+<body>
+<div class="logo">mix<i>o</i></div>
+<h1>Essai : la musique écran éteint</h1>
+<p class="lead">Une petite page pour vérifier que la musique continue quand l'écran est éteint, et qu'elle passe toute seule au titre suivant.</p>
+
+<div class="video"><div id="yt"></div></div>
+<div class="now"><b id="title">Appuyez sur lecture</b><span id="artist">3 titres à la suite</span></div>
+<div class="ctl">
+  <button id="prev" aria-label="Précédent"><svg viewBox="0 0 24 24"><path d="M7 6a1 1 0 0 1 1 1v4.2l8.5-5.3A1 1 0 0 1 18 6.8v10.4a1 1 0 0 1-1.5.9L8 12.8V17a1 1 0 1 1-2 0V7a1 1 0 0 1 1-1z"/></svg></button>
+  <button id="play" class="big" aria-label="Lecture"><svg id="ico" viewBox="0 0 24 24"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z"/></svg></button>
+  <button id="next" aria-label="Suivant"><svg viewBox="0 0 24 24"><path d="M17 6a1 1 0 0 0-1 1v4.2L7.5 5.9A1 1 0 0 0 6 6.8v10.4a1 1 0 0 0 1.5.9l8.5-5.3V17a1 1 0 1 0 2 0V7a1 1 0 0 0-1-1z"/></svg></button>
+</div>
+
+<div class="steps">
+  <h2>Comment faire l'essai</h2>
+  <ol>
+    <li>Ouvrez cette page dans <b>Brave</b>.</li>
+    <li>Appuyez sur <b>lecture</b> et attendez que la musique démarre.</li>
+    <li><b>Éteignez l'écran</b> et laissez le téléphone de côté 5 à 10 minutes.</li>
+    <li>Rallumez : regardez le <b>journal</b> en bas. Si vous voyez « Titre suivant » avec une heure où l'écran était éteint, c'est gagné.</li>
+    <li>Essayez aussi les boutons suivant / pause <b>sur l'écran verrouillé</b>.</li>
+  </ol>
+</div>
+
+<div class="own"><input id="link" placeholder="Collez un lien YouTube" inputmode="url"><button id="add">Ajouter</button></div>
+
+<div class="log"><h2>Journal</h2><ul id="log"></ul></div>
+
+<div class="he"><b>ניסוי: מוזיקה עם מסך כבוי.</b> פתחו את הדף ב־Brave, לחצו על נגן, כבו את המסך לכמה דקות, ואז בדקו ביומן שהשיר הבא התחיל לבד.</div>
+
+<script>
+var TRACKS=[
+ {id:'VHoT4N43jK8',t:'Alors on danse',a:'Stromae'},
+ {id:'oiKj0Z_Xnjc',t:'Papaoutai',a:'Stromae'},
+ {id:'K5KAc5CoCuk',t:'Dernière danse',a:'Indila'}
+];
+var player,ready=false,started=false,lastIdx=-1;
+function $(i){return document.getElementById(i)}
+function now(){return new Date().toLocaleTimeString('fr-FR')}
+function log(msg,ok){var li=document.createElement('li');if(ok)li.className='ok';li.innerHTML='<time>'+now()+'</time><span></span>';li.lastChild.textContent=msg+(document.hidden?' (écran éteint / page cachée)':'');$('log').prepend(li)}
+document.addEventListener('visibilitychange',function(){log(document.hidden?'Écran éteint ou page quittée':'Retour sur la page')});
+
+var s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s);
+function onYouTubeIframeAPIReady(){
+  player=new YT.Player('yt',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},
+    events:{onReady:function(){ready=true;log('Lecteur prêt')},onStateChange:onState,onError:function(e){log('Titre impossible à lire ici (code '+e.data+'), on passe au suivant');player.nextVideo()}}});
+}
+function cur(){var i=player.getPlaylistIndex();return {i:i,tr:TRACKS[i]||{t:'Titre',a:''}}}
+function onState(e){
+  var c=cur();
+  if(e.data===YT.PlayerState.PLAYING){
+    setIco(true);
+    if(c.i!==lastIdx){ if(lastIdx>=0) log('Titre suivant : '+c.tr.t,true); else log('Lecture : '+c.tr.t); lastIdx=c.i; }
+    $('title').textContent=c.tr.t;$('artist').textContent=c.tr.a;
+    if('mediaSession' in navigator){
+      navigator.mediaSession.metadata=new MediaMetadata({title:c.tr.t,artist:c.tr.a,album:'Mixo',artwork:[{src:'https://i.ytimg.com/vi/'+c.tr.id+'/hqdefault.jpg',sizes:'480x360',type:'image/jpeg'}]});
+      navigator.mediaSession.playbackState='playing';
+    }
+  } else if(e.data===YT.PlayerState.PAUSED){setIco(false);log('Pause');if('mediaSession' in navigator)navigator.mediaSession.playbackState='paused'}
+  else if(e.data===YT.PlayerState.ENDED){log('Fin de la liste');setIco(false)}
+}
+function setIco(p){$('ico').innerHTML=p?'<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>':'<path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z"/>'}
+function start(){player.loadPlaylist(TRACKS.map(function(x){return x.id}),0);started=true}
+$('play').onclick=function(){ if(!ready)return; if(!started)return start(); player.getPlayerState()===1?player.pauseVideo():player.playVideo() };
+$('next').onclick=function(){ if(started)player.nextVideo() };
+$('prev').onclick=function(){ if(started)player.previousVideo() };
+$('add').onclick=function(){
+  var m=$('link').value.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/);
+  if(!m){log('Lien non reconnu');return}
+  TRACKS.unshift({id:m[1],t:'Votre titre',a:'Lien ajouté'});$('link').value='';log('Votre titre est ajouté en premier');
+  if(ready){lastIdx=-1;start()}
+};
+if('mediaSession' in navigator){
+  navigator.mediaSession.setActionHandler('play',function(){player&&player.playVideo()});
+  navigator.mediaSession.setActionHandler('pause',function(){player&&player.pauseVideo()});
+  navigator.mediaSession.setActionHandler('nexttrack',function(){player&&player.nextVideo()});
+  navigator.mediaSession.setActionHandler('previoustrack',function(){player&&player.previousVideo()});
+}
+</script>
+</body>
+</html>

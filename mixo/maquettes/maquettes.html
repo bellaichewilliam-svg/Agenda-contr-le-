@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mixo maquettes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400..600,0..1,0&display=block" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B0B0E; --s1:#16161B; --s2:#1F1F26; --s3:#2A2A33;
+  --tx:#F5F5F7; --tx2:#A1A1AB; --tx3:#6E6E78; --line:#26262E;
+  --ac:#C6F432; --ac-ink:#0B0B0E;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#2b2b30;font-family:Rubik,system-ui,sans-serif;color:var(--tx);display:flex;flex-wrap:wrap;gap:40px;padding:40px;-webkit-font-smoothing:antialiased}
+.ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;font-size:24px;line-height:1;display:inline-block;font-variation-settings:'FILL' 0,'wght' 400;user-select:none;white-space:nowrap;direction:ltr}
+.ms.f{font-variation-settings:'FILL' 1,'wght' 400}
+.screen{width:390px;height:844px;background:var(--bg);position:relative;overflow:hidden;flex:none}
+.scroll{position:absolute;inset:0;overflow:hidden}
+img{display:block;object-fit:cover}
+
+/* status bar */
+.sb{direction:ltr;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 22px 0 26px;font-size:15px;font-weight:600;position:relative;z-index:5}
+.sb .r{display:flex;gap:5px;align-items:center}
+.sb .ms{font-size:18px}
+
+/* nav */
+.nav{position:absolute;left:0;right:0;bottom:0;height:84px;background:var(--bg);display:flex;justify-content:space-around;padding-top:20px;z-index:10}
+.nav{padding-top:12px}.nav a{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:500;color:var(--tx3);width:80px}
+.nav a.on{color:var(--tx)}
+.nav a .ms{font-size:27px}
+
+/* mini player */
+.mini{position:absolute;left:8px;right:8px;bottom:80px;height:58px;border-radius:12px;background:#3a2a1c;display:flex;align-items:center;padding:0 12px 0 8px;gap:11px;z-index:11;overflow:hidden}
+.mini img{width:42px;height:42px;border-radius:6px}
+.mini .t{flex:1;min-width:0}
+.mini .t b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .t span{font-size:12.5px;color:rgba(255,255,255,.7)}
+.mini .ms{font-size:28px}
+.mini .ms.like{color:var(--ac)}
+.mini .bar{position:absolute;left:10px;right:10px;bottom:0;height:2px;background:rgba(255,255,255,.2);border-radius:2px}
+.mini .bar i{display:block;width:38%;height:100%;background:#fff;border-radius:2px}
+
+/* generic */
+.pad{padding:0 16px}
+h2{font-size:21px;font-weight:700;letter-spacing:-.3px;margin:26px 16px 12px;display:flex;justify-content:space-between;align-items:baseline}
+h2 small{font-size:13px;font-weight:500;color:var(--tx2);letter-spacing:0}
+.row{display:flex;gap:12px;padding:0 16px;overflow:hidden}
+.chips{display:flex;gap:8px;padding:0 16px}
+.chip{height:34px;padding:0 15px;border-radius:17px;background:var(--s2);font-size:13.5px;font-weight:500;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.chip.on{background:var(--ac);color:var(--ac-ink)}
+
+/* home */
+.top{display:flex;align-items:center;gap:12px;padding:6px 16px 14px}
+.avatar{width:34px;height:34px;border-radius:50%;overflow:hidden;flex:none}
+.logo{font-size:26px;font-weight:800;letter-spacing:-1px;display:flex;align-items:center}
+.logo i{font-style:normal;color:var(--ac)}
+.top .sp{flex:1}
+.top .ms{font-size:26px}
+
+.flow{margin:16px 16px 0;height:176px;border-radius:20px;background:#1B1D12;position:relative;overflow:hidden;padding:20px}
+.flow .ring{position:absolute;right:12px;top:12px;width:164px;height:100px}
+.flow .ring img{position:absolute;border-radius:50%;border:3px solid #1B1D12}.flow h3,.flow p{position:relative;z-index:3}
+.flow h3{font-size:30px;font-weight:800;letter-spacing:-1px;line-height:1}
+.flow p{font-size:13.5px;color:var(--tx2);margin-top:7px;max-width:158px;line-height:1.35}
+.flow .play{position:absolute;left:20px;bottom:18px;display:flex;align-items:center;gap:10px}
+.btnplay{width:52px;height:52px;border-radius:50%;background:var(--ac);color:var(--ac-ink);display:flex;align-items:center;justify-content:center}
+.btnplay .ms{font-size:32px}
+.seg{display:flex;background:rgba(255,255,255,.08);border-radius:15px;height:30px;padding:3px}
+.seg span{padding:0 10px;font-size:12px;font-weight:500;display:flex;align-items:center;border-radius:12px;color:var(--tx2)}
+.seg span.on{background:#fff;color:#111}
+
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px;margin-top:16px}
+.q{height:52px;background:var(--s1);border-radius:8px;display:flex;align-items:center;gap:10px;overflow:hidden;font-size:13px;font-weight:600;line-height:1.2;padding-right:8px}
+.q img,.q .lk{width:52px;height:52px;flex:none}
+.lk{background:var(--ac);display:flex;align-items:center;justify-content:center;color:#0B0B0E}
+
+.mix{width:148px;flex:none}
+.mix .cv{width:148px;height:148px;border-radius:12px;overflow:hidden;position:relative}
+.mix .cv img{width:100%;height:100%}
+.mix .cv .lab{position:absolute;left:0;right:0;bottom:0;padding:22px 11px 10px;background:linear-gradient(to top,rgba(0,0,0,.72),rgba(0,0,0,0))}
+.mix .cv .lab small{font-size:10.5px;font-weight:600;opacity:.85;display:block}
+.mix .cv .lab b{font-size:19px;font-weight:800;letter-spacing:-.4px}
+.mix .cv .tag{position:absolute;left:0;top:12px;height:4px;width:30px;border-radius:0 3px 3px 0}
+.mix p{font-size:12.5px;color:var(--tx2);margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.rec{width:118px;flex:none}
+.rec img{width:118px;height:118px;border-radius:10px}
+.rec.round img{border-radius:50%}
+.rec b{display:block;font-size:13px;font-weight:600;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec.round b{text-align:center}
+.rec span{display:block;font-size:12px;color:var(--tx2);margin-top:2px}
+.rec.round span{text-align:center}
+
+/* tracks */
+.tr{display:flex;align-items:center;gap:12px;padding:7px 16px;height:62px}
+.tr img{width:48px;height:48px;border-radius:6px;flex:none}
+.tr .t{flex:1;min-width:0}
+.tr .t b{display:block;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr .t span{font-size:13px;color:var(--tx2);display:flex;align-items:center;gap:5px;margin-top:3px;white-space:nowrap}
+.tr.play .t b{color:var(--ac)}
+.tr .ms{color:var(--tx2);font-size:23px}
+.tr .ms.like{color:var(--ac)}
+.tr .drag{color:var(--tx3)}
+.eq{display:inline-flex;gap:2px;align-items:flex-end;height:11px}
+.eq i{width:2.5px;background:var(--ac);border-radius:1px}
+
+/* playlist */
+.phead{position:absolute;left:0;right:0;top:0;height:420px;background:linear-gradient(to bottom,#5a3b22 0%,#2a1d14 55%,var(--bg) 100%)}
+.pl-top{display:flex;justify-content:space-between;align-items:center;padding:4px 12px 0;position:relative;z-index:2}
+.pl-top .ms{font-size:28px}
+.pcover{width:226px;height:226px;margin:10px auto 0;position:relative;z-index:2;border-radius:8px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.pcover img{width:100%;height:100%}
+.pinfo{position:relative;z-index:2;padding:20px 16px 0}
+.pinfo h1{font-size:25px;font-weight:700;letter-spacing:-.5px}
+.pinfo .own{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:500;margin-top:8px}
+.pinfo .own img{width:22px;height:22px;border-radius:50%}
+.pinfo .meta{font-size:12.5px;color:var(--tx2);margin-top:6px}
+.pact{display:flex;align-items:center;gap:18px;padding:12px 16px 0;position:relative;z-index:2}
+.pact .ms{font-size:27px;color:var(--tx2)}
+.pact .sp{flex:1}
+.pact .shuf{color:var(--ac)}
+.pact .btnplay{width:56px;height:56px}
+.sortbar{display:flex;align-items:center;gap:8px;padding:14px 16px 6px;position:relative;z-index:2}
+.sortbtn{display:flex;align-items:center;gap:6px;height:34px;padding:0 13px 0 10px;border-radius:17px;background:var(--s2);font-size:13px;font-weight:500}
+.sortbtn .ms{font-size:19px}
+.findin{flex:1;height:34px;border-radius:17px;background:var(--s1);display:flex;align-items:center;gap:7px;padding:0 12px;font-size:13px;color:var(--tx3)}
+.findin .ms{font-size:19px}
+
+/* sheet */
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.6);z-index:20}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--s1);border-radius:22px 22px 0 0;z-index:21;padding:10px 0 30px}
+.grab{width:38px;height:4px;border-radius:2px;background:var(--s3);margin:0 auto 14px}
+.sheet h4{font-size:18px;font-weight:700;padding:0 20px 4px}
+.sheet .sub{font-size:13px;color:var(--tx2);padding:0 20px 10px}
+.opt{display:flex;align-items:center;gap:14px;height:54px;padding:0 20px;font-size:15.5px;font-weight:500}
+.opt .ms{color:var(--tx2)}
+.opt .lb{flex:1}
+.opt .lb small{display:block;font-size:12px;color:var(--tx2);font-weight:400;margin-top:2px}
+.opt.on{color:var(--ac)}
+.opt.on .ms{color:var(--ac)}
+.opt .chk{font-size:22px}
+.sheet .sep{height:1px;background:var(--line);margin:6px 20px}
+.toggle{display:flex;align-items:center;justify-content:space-between;padding:8px 20px 0;font-size:14px;color:var(--tx2)}
+.sw{width:42px;height:25px;border-radius:13px;background:var(--ac);position:relative}
+.sw:after{content:"";position:absolute;right:3px;top:3px;width:19px;height:19px;border-radius:50%;background:#0B0B0E}
+
+/* player */
+.player{background:linear-gradient(to bottom,#6b4a2c 0%,#3a2716 45%,#140f0b 100%)}
+.pl-h{display:flex;align-items:center;justify-content:space-between;padding:6px 14px}
+.pl-h .c{text-align:center;font-size:11.5px;color:rgba(255,255,255,.75)}
+.pl-h .c b{display:block;font-size:13.5px;color:#fff;font-weight:600;margin-top:2px}
+.pl-h .ms{font-size:28px}
+.art{width:350px;height:350px;margin:30px auto 0;border-radius:12px;overflow:hidden;position:relative;box-shadow:0 24px 50px rgba(0,0,0,.45)}
+.art img{width:100%;height:100%}
+.art .yt{position:absolute;right:10px;bottom:10px;height:24px;padding:0 8px;border-radius:12px;background:rgba(0,0,0,.55);font-size:11px;font-weight:600;display:flex;align-items:center;gap:4px}
+.art .yt .ms{font-size:15px}
+.ti{display:flex;align-items:center;padding:30px 20px 0;gap:12px}
+.ti .t{flex:1}
+.ti h1{font-size:23px;font-weight:700;letter-spacing:-.4px}
+.ti p{font-size:16px;color:rgba(255,255,255,.72);margin-top:4px}
+.ti .ms{font-size:30px;color:var(--ac)}
+.prog{padding:20px 20px 0}
+.prog .b{height:4px;border-radius:2px;background:rgba(255,255,255,.22);position:relative}
+.prog .b i{position:absolute;left:0;top:0;bottom:0;width:38%;background:#fff;border-radius:2px}
+.prog .b u{position:absolute;left:38%;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:#fff}
+.prog .tm{display:flex;justify-content:space-between;font-size:11.5px;color:rgba(255,255,255,.6);margin-top:8px}
+.ctl{display:flex;align-items:center;justify-content:space-between;padding:10px 20px 0}
+.ctl .ms{font-size:36px}
+.ctl .sm{font-size:26px;color:rgba(255,255,255,.75)}
+.ctl .on{color:var(--ac)}
+.bigplay{width:68px;height:68px;border-radius:50%;background:#fff;color:#111;display:flex;align-items:center;justify-content:center}
+.bigplay .ms{font-size:40px}
+.tools{display:flex;justify-content:space-between;align-items:center;padding:22px 24px 0}
+.tools .ms{font-size:23px;color:rgba(255,255,255,.75)}
+.tools .pill{height:32px;padding:0 13px;border-radius:16px;background:rgba(255,255,255,.12);display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600}
+.tools .pill .ms{font-size:18px;color:#fff}
+.lyr{margin:24px 12px 0;border-radius:14px;background:#7a5634;padding:16px 16px 0;height:150px;overflow:hidden}
+.lyr h5{font-size:14px;font-weight:700;display:flex;justify-content:space-between}
+.lyr p{font-size:20px;font-weight:700;line-height:1.35;margin-top:10px;color:#fff}
+.lyr p.d{color:rgba(0,0,0,.45);margin-top:2px}
+
+/* search */
+.sfield{margin:8px 16px 0;height:48px;border-radius:12px;background:#fff;color:#111;display:flex;align-items:center;gap:10px;padding:0 12px;font-size:15.5px;font-weight:500}
+.sfield .ms{color:#111}
+.sfield .x{margin-left:auto;color:#666}
+.top-res{margin:0 16px;background:var(--s1);border-radius:14px;padding:16px;position:relative;height:178px}
+.top-res img{width:92px;height:92px;border-radius:50%}
+.top-res b{display:block;font-size:26px;font-weight:700;letter-spacing:-.5px;margin-top:14px}
+.top-res span{font-size:13px;color:var(--tx2)}
+.top-res .btnplay{position:absolute;right:16px;bottom:16px}
+.badge{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:5px;background:var(--s3);font-size:11px;font-weight:600;color:var(--tx);margin-right:3px}
+.radio{margin:12px 16px 0;height:64px;border-radius:12px;background:var(--s1);display:flex;align-items:center;gap:12px;padding:0 14px}
+.radio .ic{width:40px;height:40px;border-radius:50%;background:rgba(198,244,50,.14);color:var(--ac);display:flex;align-items:center;justify-content:center}
+.radio .t{flex:1}
+.radio .t b{display:block;font-size:14.5px;font-weight:600}
+.radio .t span{font-size:12.5px;color:var(--tx2)}
+
+/* library */
+.lib-top{display:flex;align-items:center;gap:12px;padding:6px 16px 14px}
+.lib-top h1{font-size:24px;font-weight:700;letter-spacing:-.4px;flex:1}
+.lib-top .ms{font-size:27px}
+.lib-sort{display:flex;justify-content:space-between;align-items:center;padding:16px 16px 6px;font-size:13.5px;font-weight:500}
+.lib-sort span{display:flex;align-items:center;gap:5px}
+.lib-sort .ms{font-size:19px}
+.li{display:flex;align-items:center;gap:13px;padding:7px 16px;height:74px}
+.li img,.li .lk{width:60px;height:60px;border-radius:7px;flex:none}
+.li.round img{border-radius:50%}
+.li .t b{display:block;font-size:15.5px;font-weight:500}
+.li .t span{font-size:13px;color:var(--tx2);margin-top:4px;display:flex;align-items:center;gap:5px}
+.li .pin{color:var(--ac);font-size:15px}
+.li .lk .ms{font-size:28px}
+.li .auto{background:var(--s2);color:var(--ac);display:flex;align-items:center;justify-content:center}
+
+/* rtl */
+[dir=rtl] .tag{left:auto;right:0;border-radius:3px 0 0 3px}
+[dir=rtl] .flow .ring{right:auto;left:12px;transform:scaleX(-1)}[dir=rtl] .flow .ring img{transform:scaleX(-1)}
+[dir=rtl] .flow .play{left:auto;right:20px}
+[dir=rtl] .q{padding-right:0;padding-left:8px}
+[dir=rtl] .ltr{direction:ltr;unicode-bidi:isolate}
+</style>
+</head>
+<body>
+
+<!-- ============ 1. ACCUEIL ============ -->
+<section class="screen" id="accueil">
+<div class="sb"><span>21:41</span><span class="r"><span class="ms f">signal_cellular_alt</span><span class="ms f">wifi</span><span class="ms f">battery_full</span></span></div>
+<div class="top">
+  <div class="avatar"><img src="img/art3.webp" style="width:100%;height:100%"></div>
+  <div class="logo">mix<i>o</i></div>
+  <div class="sp"></div>
+  <span class="ms">notifications</span>
+  <span class="ms">settings</span>
+</div>
+<div class="chips"><span class="chip on">Tout</span><span class="chip">Musique</span><span class="chip">Mix</span><span class="chip">Listes</span><span class="chip">Artistes</span></div>
+
+<div class="flow">
+  <div class="ring">
+    <img src="img/art7.webp" style="width:64px;height:64px;left:0;top:30px">
+    <img src="img/art4.webp" style="width:64px;height:64px;left:100px;top:30px">
+    <img src="img/art2.webp" style="width:86px;height:86px;left:39px;top:4px;z-index:2">
+  </div>
+  <h3>Mon Flow</h3>
+  <p>Vos titres préférés et des découvertes, sans fin.</p>
+  <div class="play"><span class="btnplay"><span class="ms f">play_arrow</span></span>
+    <div class="seg"><span>Connu</span><span class="on">Équilibré</span><span>Nouveau</span></div></div>
+</div>
+
+<div class="quick">
+  <div class="q"><span class="lk"><span class="ms f">favorite</span></span>Titres likés</div>
+  <div class="q"><img src="img/c-route.webp">Route du soir</div>
+  <div class="q"><img src="img/c-neon.webp">Soirée chez Dan</div>
+  <div class="q"><img src="img/c-piano.webp">Shabbat calme</div>
+</div>
+
+<h2>Vos mix du jour <small>Tout voir</small></h2>
+<div class="row">
+  <div class="mix"><div class="cv"><img src="img/c-arbre.webp"><div class="lab"><small>Mix</small><b>Calme</b></div></div><p>Indila, Angèle, Ivri Lider et plus</p></div>
+  <div class="mix"><div class="cv"><img src="img/c-laser.webp"><div class="lab"><small>Mix</small><b>Fête</b></div></div><p>Omer Adam, Dua Lipa, Aya Nakamura</p></div>
+  <div class="mix"><div class="cv"><img src="img/c-concert.webp"><div class="lab"><small>Mix</small><b>Années 2000</b></div></div><p>Les tubes de vos 20 ans</p></div>
+</div>
+
+<h2>Écoutés récemment</h2>
+<div class="row">
+  <div class="rec round"><img src="img/art1.webp"><b>Angèle</b><span>Artiste</span></div>
+  <div class="rec"><img src="img/c-falaise.webp"><b>Voyage voyage</b><span>Liste · 48 titres</span></div>
+  <div class="rec"><img src="img/c-cassette.webp"><b>Redécouvertes</b><span>Mix pour vous</span></div>
+</div>
+
+<div class="mini"><img src="img/c-micro2.webp"><div class="t"><b>Santé</b><span>Stromae</span></div><span class="ms f like">favorite</span><span class="ms f">pause</span><div class="bar"><i></i></div></div>
+<nav class="nav"><a class="on"><span class="ms f">home</span>Accueil</a><a><span class="ms">search</span>Rechercher</a><a><span class="ms">library_music</span>Bibliothèque</a></nav>
+</section>
+
+<!-- ============ 2. RECHERCHE ============ -->
+<section class="screen" id="recherche">
+<div class="sb"><span>21:42</span><span class="r"><span class="ms f">signal_cellular_alt</span><span class="ms f">wifi</span><span class="ms f">battery_full</span></span></div>
+<div class="sfield"><span class="ms">search</span>stromae<span class="ms x">close</span><span class="ms" style="color:#111">mic</span></div>
+<div class="chips" style="margin-top:14px"><span class="chip on">Tout</span><span class="chip">Titres</span><span class="chip">Artistes</span><span class="chip">Albums</span><span class="chip">Listes</span></div>
+<h2 style="margin-top:20px">Meilleur résultat</h2>
+<div class="top-res"><img src="img/art4.webp"><b>Stromae</b><span><span class="badge">Artiste</span> Vous l'écoutez souvent</span><span class="btnplay"><span class="ms f">play_arrow</span></span></div>
+<div class="radio"><span class="ic"><span class="ms f">radio</span></span><div class="t"><b>Radio Stromae</b><span>Des artistes qui lui ressemblent</span></div><span class="ms" style="color:var(--tx2)">chevron_right</span></div>
+<h2 style="margin-top:22px">Titres <small>Dans vos listes en premier</small></h2>
+<div class="tr"><img src="img/c-micro2.webp"><div class="t"><b>Santé</b><span><span class="ms f" style="font-size:15px;color:var(--ac)">favorite</span>Stromae · Dans « Route du soir »</span></div><span class="ms">more_vert</span></div>
+<div class="tr"><img src="img/c-fumee.webp"><div class="t"><b>Alors on danse</b><span>Stromae</span></div><span class="ms">more_vert</span></div>
+<div class="tr"><img src="img/c-scene.webp"><div class="t"><b>Papaoutai</b><span>Stromae</span></div><span class="ms">more_vert</span></div>
+<div class="tr"><img src="img/c-partition.webp"><div class="t"><b>L'enfer</b><span>Stromae</span></div><span class="ms">more_vert</span></div>
+<nav class="nav"><a><span class="ms">home</span>Accueil</a><a class="on"><span class="ms f" style="font-variation-settings:'FILL' 1,'wght' 600">search</span>Rechercher</a><a><span class="ms">library_music</span>Bibliothèque</a></nav>
+</section>
+
+<!-- ============ 3. BIBLIOTHEQUE ============ -->
+<section class="screen" id="bibliotheque">
+<div class="sb"><span>21:43</span><span class="r"><span class="ms f">signal_cellular_alt</span><span class="ms f">wifi</span><span class="ms f">battery_full</span></span></div>
+<div class="lib-top"><div class="avatar"><img src="img/art3.webp" style="width:100%;height:100%"></div><h1>Bibliothèque</h1><span class="ms">search</span><span class="ms">add</span></div>
+<div class="chips"><span class="chip on">Listes</span><span class="chip">Mix</span><span class="chip">Artistes</span><span class="chip">Albums</span></div>
+<div class="lib-sort"><span><span class="ms">swap_vert</span>Modifiées récemment</span><span class="ms">grid_view</span></div>
+<div class="li"><span class="lk"><span class="ms f">favorite</span></span><div class="t"><b>Titres likés</b><span><span class="ms f pin">push_pin</span>Liste · 312 titres</span></div></div>
+<div class="li"><span class="lk auto"><span class="ms">history</span></span><div class="t"><b>Ajoutés récemment</b><span><span class="ms f pin">push_pin</span>Automatique · 30 jours</span></div></div>
+<div class="li"><img src="img/c-route.webp"><div class="t"><b>Route du soir</b><span>Liste · 142 titres</span></div></div>
+<div class="li"><img src="img/c-neon.webp"><div class="t"><b>Soirée chez Dan</b><span>Liste · 86 titres</span></div></div>
+<div class="li round"><img src="img/art1.webp"><div class="t"><b>Angèle</b><span>Artiste</span></div></div>
+<div class="li"><img src="img/c-piano.webp"><div class="t"><b>Shabbat calme</b><span>Liste · 54 titres</span></div></div>
+<div class="li"><img src="img/c-falaise.webp"><div class="t"><b>Voyage voyage</b><span>Liste · 48 titres</span></div></div>
+<div class="li"><img src="img/c-vinyles.webp"><div class="t"><b>Classiques russes</b><span>Liste · 37 titres</span></div></div>
+<div class="mini"><img src="img/c-micro2.webp"><div class="t"><b>Santé</b><span>Stromae</span></div><span class="ms f like">favorite</span><span class="ms f">pause</span><div class="bar"><i></i></div></div>
+<nav class="nav"><a><span class="ms">home</span>Accueil</a><a><span class="ms">search</span>Rechercher</a><a class="on"><span class="ms f">library_music</span>Bibliothèque</a></nav>
+</section>
+
+<!-- ============ 4. LISTE ============ -->
+<section class="screen" id="liste">
+<div class="phead"></div>
+<div class="sb"><span>21:44</span><span class="r"><span class="ms f">signal_cellular_alt</span><span class="ms f">wifi</span><span class="ms f">battery_full</span></span></div>
+<div class="pl-top"><span class="ms">arrow_back</span><span class="ms">more_vert</span></div>
+<div class="pcover"><img src="img/c-route.webp"></div>
+<div class="pinfo"><h1>Route du soir</h1><div class="own"><img src="img/art3.webp">Votre liste</div><div class="meta">142 titres · 8 h 12 min</div></div>
+<div class="pact"><span class="ms">person_add</span><span class="ms">playlist_add</span><span class="ms">share</span><span class="sp"></span><span class="ms f shuf">shuffle</span><span class="btnplay"><span class="ms f">play_arrow</span></span></div>
+<div class="sortbar"><span class="sortbtn"><span class="ms">swap_vert</span>Ajoutés récemment</span><span class="findin"><span class="ms">search</span>Chercher</span></div>
+<div class="tr play"><img src="img/c-micro2.webp"><div class="t"><b>Santé</b><span><span class="eq"><i style="height:6px"></i><i style="height:11px"></i><i style="height:8px"></i></span>Stromae</span></div><span class="ms f like">favorite</span><span class="ms">more_vert</span></div>
+<div class="tr"><img src="img/c-dj.webp"><div class="t"><b>Houdini</b><span>Dua Lipa</span></div><span class="ms">favorite</span><span class="ms">more_vert</span></div>
+<div class="tr"><img src="img/c-etoiles.webp"><div class="t"><b>Dernière danse</b><span>Indila</span></div><span class="ms f like">favorite</span><span class="ms">more_vert</span></div>
+<div class="mini"><img src="img/c-micro2.webp"><div class="t"><b>Santé</b><span>Stromae</span></div><span class="ms f like">favorite</span><span class="ms f">pause</span><div class="bar"><i></i></div></div>
+<nav class="nav"><a><span class="ms">home</span>Accueil</a><a><span class="ms">search</span>Rechercher</a><a class="on"><span class="ms f">library_music</span>Bibliothèque</a></nav>
+</section>
+
+<!-- ============ 5. TRI ============ -->
+<section class="screen" id="tri">
+<div class="phead"></div>
+<div class="sb"><span>21:44</span><span class="r"><span class="ms f">signal_cellular_alt</span><span class="ms f">wifi</span><span class="ms f">battery_full</span></span></div>
+<div class="pl-top"><span class="ms">arrow_back</span><span class="ms">more_vert</span></div>
+<div class="pcover"><img src="img/c-route.webp"></div>
+<div class="pinfo"><h1>Route du soir</h1><div class="own"><img src="img/art3.webp">Votre liste</div><div class="meta">142 titres · 8 h 12 min</div></div>
+<div class="dim"></div>
+<div class="sheet">
+  <div class="grab"></div>
+  <h4>Trier la liste</h4>
+  <div class="sub">Votre choix est gardé pour « Route du soir ».</div>
+  <div class="opt on"><span class="ms">schedule</span><span class="lb">Ajoutés récemment</span><span class="ms chk">check</span></div>
+  <div class="opt"><span class="ms">history</span><span class="lb">Plus anciens d'abord</span></div>
+  <div class="opt"><span class="ms">sort_by_alpha</span><span class="lb">Titre de A à Z</span></div>
+  <div class="opt"><span class="ms">sort_by_alpha</span><span class="lb">Titre de Z à A</span></div>
+  <div class="opt"><span class="ms">person</span><span class="lb">Artiste de A à Z</span></div>
+  <div class="opt"><span class="ms">trending_up</span><span class="lb">Les plus écoutés</span></div>
+  <div class="sep"></div>
+  <div class="opt"><span class="ms">drag_indicator</span><span class="lb">Mon ordre<small>Glissez les titres où vous voulez</small></span><span class="ms" style="color:var(--tx3)">chevron_right</span></div>
+  <div class="opt"><span class="ms">smart_display</span><span class="lb">Ordre de YouTube</span></div>
+</div>
+</section>
+
+<!-- ============ 6. LECTEUR ============ -->
+<section class="screen player" id="lecteur">
+<div class="sb"><span>21:45</span><span class="r"><span class="ms f">signal_cellular_alt</span><span class="ms f">wifi</span><span class="ms f">battery_full</span></span></div>
+<div class="pl-h"><span class="ms">keyboard_arrow_down</span><div class="c">Lecture depuis la liste<b>Route du soir</b></div><span class="ms">more_vert</span></div>
+<div class="art"><img src="img/c-micro2.webp"><span class="yt"><span class="ms f">smart_display</span>YouTube</span></div>
+<div class="ti"><div class="t"><h1>Santé</h1><p>Stromae</p></div><span class="ms" style="color:#fff">add_circle</span><span class="ms f">favorite</span></div>
+<div class="prog"><div class="b"><i></i><u></u></div><div class="tm"><span>1:13</span><span>3:08</span></div></div>
+<div class="ctl"><span class="ms sm on">shuffle</span><span class="ms f">skip_previous</span><span class="bigplay"><span class="ms f">pause</span></span><span class="ms f">skip_next</span><span class="ms sm">repeat</span></div>
+<div class="tools"><span class="pill"><span class="ms">radio</span>Radio du titre</span><span class="ms">bedtime</span><span class="ms">share</span><span class="ms">queue_music</span></div>
+<div class="lyr"><h5>Paroles <span class="ms" style="font-size:20px">open_in_full</span></h5><p>Levons nos verres à ceux qui n'en ont pas</p><p class="d">À ceux qui n'ont pas l'temps</p></div>
+</section>
+
+<!-- ============ 7. ACCUEIL HEBREU ============ -->
+<section class="screen" id="accueil-he" dir="rtl" lang="he">
+<div class="sb"><span>21:41</span><span class="r"><span class="ms f">signal_cellular_alt</span><span class="ms f">wifi</span><span class="ms f">battery_full</span></span></div>
+<div class="top">
+  <div class="avatar"><img src="img/art3.webp" style="width:100%;height:100%"></div>
+  <div class="logo ltr">mix<i>o</i></div>
+  <div class="sp"></div>
+  <span class="ms">notifications</span>
+  <span class="ms">settings</span>
+</div>
+<div class="chips"><span class="chip on">הכל</span><span class="chip">מוזיקה</span><span class="chip">מיקסים</span><span class="chip">רשימות</span><span class="chip">אמנים</span></div>
+<div class="flow">
+  <div class="ring">
+    <img src="img/art7.webp" style="width:64px;height:64px;left:0;top:30px">
+    <img src="img/art4.webp" style="width:64px;height:64px;left:100px;top:30px">
+    <img src="img/art2.webp" style="width:86px;height:86px;left:39px;top:4px;z-index:2">
+  </div>
+  <h3>הפלואו שלי</h3>
+  <p>השירים שאתם אוהבים ותגליות חדשות, בלי סוף.</p>
+  <div class="play"><span class="btnplay"><span class="ms f">play_arrow</span></span>
+    <div class="seg"><span>מוכר</span><span class="on">מאוזן</span><span>חדש</span></div></div>
+</div>
+<div class="quick">
+  <div class="q"><span class="lk"><span class="ms f">favorite</span></span>שירים שאהבתי</div>
+  <div class="q"><img src="img/c-route.webp">Route du soir</div>
+  <div class="q"><img src="img/c-neon.webp">מסיבה אצל דן</div>
+  <div class="q"><img src="img/c-piano.webp">שבת רגועה</div>
+</div>
+<h2>המיקסים שלכם להיום <small>הכל</small></h2>
+<div class="row">
+  <div class="mix"><div class="cv"><img src="img/c-arbre.webp"><div class="lab"><small>מיקס</small><b>רגוע</b></div></div><p>אינדילה, אנז'ל, עברי לידר ועוד</p></div>
+  <div class="mix"><div class="cv"><img src="img/c-laser.webp"><div class="lab"><small>מיקס</small><b>מסיבה</b></div></div><p>עומר אדם, דואה ליפה ועוד</p></div>
+  <div class="mix"><div class="cv"><img src="img/c-concert.webp"><div class="lab"><small>מיקס</small><b>שנות ה־2000</b></div></div><p>הלהיטים של גיל 20</p></div>
+</div>
+<h2>הושמעו לאחרונה</h2>
+<div class="row">
+  <div class="rec round"><img src="img/art1.webp"><b>אנז'ל</b><span>אמנית</span></div>
+  <div class="rec"><img src="img/c-falaise.webp"><b>Voyage voyage</b><span>רשימה · 48 שירים</span></div>
+  <div class="rec"><img src="img/c-cassette.webp"><b>לגלות מחדש</b><span>מיקס בשבילכם</span></div>
+</div>
+<div class="mini"><img src="img/c-micro2.webp"><div class="t"><b>Santé</b><span>Stromae</span></div><span class="ms f like">favorite</span><span class="ms f">pause</span><div class="bar"><i></i></div></div>
+<nav class="nav"><a class="on"><span class="ms f">home</span>בית</a><a><span class="ms">search</span>חיפוש</a><a><span class="ms">library_music</span>הספרייה</a></nav>
+</section>
+
+</body>
+</html>
