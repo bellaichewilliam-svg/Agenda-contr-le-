@@ -7938,3 +7938,4 @@ html.d4 .d4-promo .d4-sl small, html.d4 .d4-promo .d4-sl b { display: block; wid
 .vit-order .vo-list li { flex-wrap: wrap; row-gap: 6px; }
 .vit-order .vo-nm { flex: 1 1 calc(100% - 92px); }
 .vit-order .vo-pos { margin-inline-start: auto; }
+.wa-list:not(.open) { overflow-y: auto !important; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
