@@ -1,6 +1,8 @@
 // Mixo : textes de l'appli en français, hébreu et russe.
 window.I18N = {
   fr: {
+    qAdd: 'Ajouter', qArt: 'Artiste',
+    upNext: 'À suivre',
     savedList: 'Liste enregistrée', newList: 'Nouvelle liste', listName: 'Nom de la liste', create: 'Créer', created: 'Liste créée',
     addByLink: 'Ajouter une liste par lien', addByLinkSub: 'Un album ou une liste YouTube Music', linkPh: 'Collez le lien de la liste', linkBad: 'Ce lien n\'est pas une liste YouTube.', add: 'Ajouter',
     addTo: 'Ajouter à une liste', addedTo: n => 'Ajouté à « ' + n + ' »', removeFrom: 'Retirer de cette liste', removed: 'Retiré de la liste',
@@ -41,6 +43,8 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' h ' : '') + m + ' min'
   },
   he: {
+    qAdd: 'הוספה', qArt: 'אמן',
+    upNext: 'הבא בתור',
     savedList: 'רשימה שמורה', newList: 'רשימה חדשה', listName: 'שם הרשימה', create: 'יצירה', created: 'הרשימה נוצרה',
     addByLink: 'הוספת רשימה מקישור', addByLinkSub: 'אלבום או רשימה מ־YouTube Music', linkPh: 'הדביקו את קישור הרשימה', linkBad: 'הקישור הזה אינו רשימה של יוטיוב.', add: 'הוספה',
     addTo: 'הוספה לרשימה', addedTo: n => 'נוסף ל„' + n + '"', removeFrom: 'הסרה מהרשימה', removed: 'הוסר מהרשימה',
@@ -81,6 +85,8 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' שע׳ ' : '') + m + ' דק׳'
   },
   ru: {
+    qAdd: 'Добавить', qArt: 'Артист',
+    upNext: 'Далее',
     savedList: 'Сохранённый плейлист', newList: 'Новый плейлист', listName: 'Название плейлиста', create: 'Создать', created: 'Плейлист создан',
     addByLink: 'Добавить плейлист по ссылке', addByLinkSub: 'Альбом или плейлист YouTube Music', linkPh: 'Вставьте ссылку на плейлист', linkBad: 'Это не ссылка на плейлист YouTube.', add: 'Добавить',
     addTo: 'Добавить в плейлист', addedTo: n => 'Добавлено в «' + n + '»', removeFrom: 'Убрать из плейлиста', removed: 'Убрано из плейлиста',

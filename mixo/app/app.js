@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube email';
-const VERSION = '1.2';
+const VERSION = '1.3';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -922,17 +922,22 @@ function updateNow() {
   });
   const nx = P.q.slice(P.i + 1, P.i + 6);
   const nl = $('#p-next-list');
-  nl.hidden = !nx.length;
-  nl.innerHTML = `<h5>${esc(t('nowPlaying'))} · ${esc(P.from ? P.from.name : '')}</h5>` + nx.map((x, k) => trackRow(x, P.i + 1 + k).replace(/<button class="ibtn lkb[\s\S]*?<\/button><button class="ibtn" data-act="more">[\s\S]*?<\/button>/, '')).join('');
+  $('#l-add').textContent = t('qAdd'); $('#l-art').textContent = t('qArt'); $('#l-share').textContent = t('share');
+  $('#p-art2').style.visibility = tr.ch ? '' : 'hidden';
+  nl.innerHTML = `<h5>${esc(t('upNext'))}</h5>` + nx.map((x, k) => trackRow(x, P.i + 1 + k).replace(/<button class="ibtn lkb[\s\S]*?<\/button><button class="ibtn" data-act="more">[\s\S]*?<\/button>/, '')).join('');
   nl.onclick = e => { const r = e.target.closest('.tr'); if (!r) return; const j = +r.dataset.i; P.skip = true; if (P.ready && j < P.chunk + P.clen) P.yt.playVideoAt(j - P.chunk); else loadChunk(j, 0); P.i = j; updateNow(); };
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({ title: tr.title, artist: tr.artist, album: 'Mixo', artwork: [{ src: `https://i.ytimg.com/vi/${tr.vid}/hqdefault.jpg`, sizes: '480x360', type: 'image/jpeg' }] });
   }
 }
+function queuePanel(on) {
+  $('#p-q').classList.toggle('open', on); $('#p-qdim').classList.toggle('open', on);
+  if (on) $('#p-q').scrollTop = 0;
+}
 function openPlayer() { if (!P.q.length) return; $('#player').classList.add('open'); $('#player').setAttribute('aria-hidden', 'false'); history.pushState({ player: 1 }, ''); }
 function closePlayer(silent) {
   const p = $('#player'); if (!p.classList.contains('open')) return;
-  p.classList.remove('open'); p.setAttribute('aria-hidden', 'true');
+  p.classList.remove('open'); p.setAttribute('aria-hidden', 'true'); queuePanel(false);
   if (!silent && history.state && history.state.player) history.back();
 }
 window.addEventListener('popstate', () => { if ($('#sheet')) closeSheet(true); else closePlayer(true); });
@@ -949,6 +954,10 @@ function bindPlayer() {
   $('#p-like').onclick = () => P.q[P.i] && toggleLike(P.q[P.i]);
   $('#p-more').onclick = () => P.q[P.i] && trackSheet(P.q[P.i], P.from);
   $('#p-share').onclick = () => { const tr = P.q[P.i]; tr && share(tr.title + ' · ' + tr.artist, 'https://youtu.be/' + tr.vid); };
+  $('#p-add').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); addToSheet(tr); } };
+  $('#p-art2').onclick = () => { const tr = P.q[P.i]; if (tr && tr.ch) { queuePanel(false); goArtist(tr); } };
+  $('#p-grab').onclick = () => queuePanel(true);
+  $('#p-qdim').onclick = () => queuePanel(false);
   $('#p-yt').onclick = () => { const tr = P.q[P.i]; if (tr) { P.ready && P.yt.pauseVideo(); window.open('https://www.youtube.com/watch?v=' + tr.vid, '_blank'); } };
   swipe($('#p-tap'), $('.art'), toggle);
   swipe($('#mini'), null, null);
@@ -957,9 +966,21 @@ function bindPlayer() {
   bar.onpointerdown = e => { bar.setPointerCapture(e.pointerId); seek(e); bar.onpointermove = seek; };
   bar.onpointerup = bar.onpointercancel = () => { bar.onpointermove = null; };
   // fermer le lecteur en le tirant vers le bas
-  let y0 = null;
-  $('#player').addEventListener('touchstart', e => { if ($('#player').scrollTop <= 0 && !e.target.closest('#p-bar')) y0 = e.touches[0].clientY; }, { passive: true });
-  $('#player').addEventListener('touchend', e => { if (y0 != null && e.changedTouches[0].clientY - y0 > 110) closePlayer(); y0 = null; }, { passive: true });
+  let y0 = null, x0 = 0, inQ = false;
+  const pl = $('#player'), qp = $('#p-q');
+  pl.addEventListener('touchstart', e => {
+    if (e.target.closest('#p-bar')) { y0 = null; return; }
+    inQ = !!e.target.closest('#p-q');
+    if (inQ && qp.scrollTop > 0) { y0 = null; return; }
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX;
+  }, { passive: true });
+  pl.addEventListener('touchend', e => {
+    if (y0 == null) return;
+    const dy = e.changedTouches[0].clientY - y0, dx = e.changedTouches[0].clientX - x0; y0 = null;
+    if (Math.abs(dx) > Math.abs(dy)) return;
+    if (inQ || qp.classList.contains('open')) { if (dy > 70) queuePanel(false); return; }
+    if (dy > 110) closePlayer(); else if (dy < -70) queuePanel(true);
+  }, { passive: true });
   if ('mediaSession' in navigator) {
     const ms = navigator.mediaSession;
     ms.setActionHandler('play', () => P.ready && P.yt.playVideo());
