@@ -1,6 +1,7 @@
 // Mixo : textes de l'appli en français, hébreu et russe.
 window.I18N = {
   fr: {
+    findingAlt: 'Ce clip est bloqué ici : recherche de la version audio…',
     inviteTitle: 'Mixo est sur invitation', inviteText: n => (n ? n + ', votre' : 'Votre') + ' demande est envoyée. Vous pourrez entrer dès qu\'elle sera acceptée.',
     backExit: 'Appuyez encore sur retour pour quitter Mixo',
     flowPrep: 'Votre Flow se prépare…',
@@ -63,6 +64,7 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' h ' : '') + m + ' min'
   },
   he: {
+    findingAlt: 'הקליפ חסום כאן: מחפשים את גרסת האודיו…',
     inviteTitle: 'Mixo בהזמנה בלבד', inviteText: n => (n ? n + ', ' : '') + 'הבקשה שלכם נשלחה. תוכלו להיכנס ברגע שהיא תאושר.',
     backExit: 'לחצו שוב על חזרה כדי לצאת מ־Mixo',
     flowPrep: 'הפלואו שלכם מתכונן…',
@@ -125,6 +127,7 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' שע׳ ' : '') + m + ' דק׳'
   },
   ru: {
+    findingAlt: 'Клип здесь заблокирован: ищем аудиоверсию…',
     inviteTitle: 'Mixo — только по приглашению', inviteText: n => (n ? n + ', ваш' : 'Ваш') + ' запрос отправлен. Вы сможете войти, как только его примут.',
     backExit: 'Нажмите «назад» ещё раз, чтобы выйти из Mixo',
     flowPrep: 'Готовим ваш Flow…',

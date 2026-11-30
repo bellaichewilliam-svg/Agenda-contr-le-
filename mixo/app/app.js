@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.28';
+const VERSION = '1.29';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -516,8 +516,8 @@ async function mixIds(vid) {
 async function detailsOf(ids) {
   const out = [];
   for (let k = 0; k < ids.length; k += 50) {
-    const j = await yt('videos', { part: 'snippet,contentDetails', id: ids.slice(k, k + 50).join(',') });
-    (j.items || []).forEach(x => out.push(mkTrack(x.id, x.snippet.title, x.snippet.channelTitle, thumb(x.snippet), { added: 0, pos: 0, ch: x.snippet.channelId, dur: iso(x.contentDetails.duration) })));
+    const j = await yt('videos', { part: 'snippet,contentDetails,status', id: ids.slice(k, k + 50).join(',') });
+    (j.items || []).filter(x => !(x.status && x.status.embeddable === false)).forEach(x => out.push(mkTrack(x.id, x.snippet.title, x.snippet.channelTitle, thumb(x.snippet), { added: 0, pos: 0, ch: x.snippet.channelId, dur: iso(x.contentDetails.duration) })));
   }
   return out;
 }
@@ -1148,16 +1148,19 @@ async function resolveTopic(tr) {
   if (tr.vid in cache) return cache[tr.vid];
   const sr = await yt('search', { part: 'snippet', type: 'video', maxResults: 8, q: tr.artist + ' ' + tr.title });
   const nt = norm(tr.title).slice(0, 14), na = norm(tr.artist);
-  const items = (sr.items || []).filter(x => / - Topic$/.test(x.snippet.channelTitle || ''));
-  const p = items.find(x => norm(x.snippet.title).includes(nt) && norm(x.snippet.channelTitle).includes(na)) || items.find(x => norm(x.snippet.title).includes(nt)) || items[0];
-  const r = p ? { vid: p.id.videoId, ch: p.snippet.channelId } : null;
+  const all = sr.items || [];
+  const items = all.filter(x => / - Topic$/.test(x.snippet.channelTitle || ''));
+  const p = items.find(x => norm(x.snippet.title).includes(nt) && norm(x.snippet.channelTitle).includes(na)) || items.find(x => norm(x.snippet.title).includes(nt)) || items.find(x => norm(x.snippet.channelTitle).includes(na));
+  // chaîne officielle de l'artiste (Topic, VEVO ou son nom exact) pour la page artiste si pas de version audio
+  const off = all.find(x => { const c = norm((x.snippet.channelTitle || '').replace(/ - Topic$/, '').replace(/VEVO$/i, '')); return c && (c === na || c.replace(/\s+/g, '') === na.replace(/\s+/g, '')); });
+  const r = p ? { vid: p.id.videoId, ch: p.snippet.channelId } : (off ? { vid: null, ch: null, och: off.snippet.channelId } : null);
   cache[tr.vid] = r; LS.set('topic', cache);
   return r;
 }
 async function findAlbum(tr) {
   if (tr.vid in albumCache) return albumCache[tr.vid];
-  const tp = await resolveTopic(tr).catch(() => null);
-  if (!tp) return albumCache[tr.vid] = null;
+  const tp = await resolveTopic(tr).catch(e => { if (e.message === 'quota') throw e; return null; });
+  if (!tp || !tp.vid) return albumCache[tr.vid] = null;
   const j = await yt('videos', { part: 'snippet', id: tp.vid });
   const d = (j.items && j.items[0] && j.items[0].snippet.description) || '';
   const m = d.match(/Provided to YouTube by[^\n]*\n\n[^\n]*·[^\n]*\n\n([^\n]+)\n/);
@@ -1187,7 +1190,7 @@ async function goAlbum(tr) {
 async function goArtist(tr) {
   // la vraie page de l'artiste (sa chaîne officielle « Topic », avec ses albums) plutôt que la chaîne du clip
   let ch = isTopic(tr) ? tr.ch : null;
-  if (!ch) { toast(t('loading')); const tp = await resolveTopic(tr).catch(() => null); if (tp) ch = tp.ch; }
+  if (!ch) { toast(t('loading')); const tp = await resolveTopic(tr).catch(() => null); if (tp) ch = tp.ch || tp.och; }
   if (!ch) ch = tr.ch;
   if (!ch) return toast(t('noResult'));
   closePlayer(true); location.hash = '#/artist/' + encodeURIComponent(ch) + '/' + encodeURIComponent(tr.artist);
@@ -1290,11 +1293,30 @@ function loadYT() {
       events: {
         onReady: () => { P.ready = true; if (P.pending) { const f = P.pending; P.pending = null; f(); } },
         onStateChange: onYTState,
-        onError: () => { toast(t('unavailable')); setTimeout(next, 600); }
+        onError: () => playAlt()
       }
     });
   };
   const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+}
+// Titre bloqué par sa maison de disques (lecture hors YouTube interdite) : on joue la version audio officielle du même titre
+async function playAlt() {
+  const tr = P.q[P.i];
+  if (!tr) return setTimeout(next, 600);
+  P.altTried = P.altTried || new Set();
+  if (P.altTried.has(tr.vid)) { toast(t('unavailable')); return setTimeout(next, 600); }
+  P.altTried.add(tr.vid);
+  const cache = LS.get('alt', {});
+  let alt = cache[tr.vid];
+  if (alt === undefined) {
+    toast(t('findingAlt'));
+    try { const tp = await resolveTopic(tr); alt = tp && tp.vid && tp.vid !== tr.vid ? tp.vid : null; cache[tr.vid] = alt; LS.set('alt', cache); }
+    catch (e) { alt = null; }
+  }
+  if (!alt || P.altTried.has(alt) || P.q[P.i] !== tr) { if (P.q[P.i] === tr) { toast(t('unavailable')); setTimeout(next, 600); } return; }
+  P.altTried.add(alt);
+  P.q[P.i] = Object.assign({}, tr, { vid: alt, th: `https://i.ytimg.com/vi/${alt}/hqdefault.jpg`, chName: tr.artist + ' - Topic', raw: tr.title });
+  loadChunk(P.i, 0); updateNow();
 }
 function shuffleArr(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; }
 // Mix à partir d'un titre : le mix « sans fin » que YouTube crée pour ce titre (liste RD…).
