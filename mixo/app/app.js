@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.22';
+const VERSION = '1.23';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -411,6 +411,12 @@ function startFlow() {
   if (mode === 'mid') seed = all.slice().sort((a, b) => (plays[b.vid] || 0) - (plays[a.vid] || 0))[Math.floor(Math.random() * Math.min(5, all.length))];
   else { const tops = new Set(topArtists(5).map(a => norm(a.artist))); const far = all.filter(x => !tops.has(norm(x.artist))); seed = (far.length ? far : all)[Math.floor(Math.random() * (far.length || all.length))]; }
   startMix(seed, false, name);
+}
+// Mon Flow « Connu » ne s'arrête jamais : arrivé au bout, on remélange (sans rejouer tout de suite le dernier titre)
+function flowAgain() {
+  const last = P.q[P.i], l = shuffleArr(pool().filter(x => !last || x.vid !== last.vid));
+  if (!l.length) return;
+  playList(l, 0, { type: 'flow', name: t('flow') });
 }
 // Ambiances : une liste YouTube choisie par thème (gardée 7 jours sur le téléphone)
 const MOODS = [['calme', '#3E6E8E'], ['blues', '#2F4A7A'], ['fete', '#A0306A'], ['sport', '#B4462B'], ['jazz', '#7A5A2E'], ['rock', '#5A5A62'], ['soul', '#6B3E8E'], ['y80', '#2E7A6A'], ['y90', '#8E6A2E'], ['y2000', '#3E5A8E'], ['fr', '#2E5E8E'], ['he', '#2E6E5A'], ['orient', '#8E4A2E']];
@@ -1226,6 +1232,7 @@ function onYTState(e) {
     if (last) {
       if (P.chunk + P.clen < P.q.length) loadChunk(P.chunk + P.clen, 0);
       else if (P.mix) startMix(P.q[P.i], true);
+      else if (P.from && P.from.type === 'flow') flowAgain();
       else if (P.rep === 'all') loadChunk(0, 0);
       else { P.playing = false; updatePlayBtns(); toast(t('queueEnd')); }
     }
@@ -1234,7 +1241,7 @@ function onYTState(e) {
 }
 function next() {
   if (!P.q.length) return;
-  if (P.i + 1 >= P.q.length) { if (P.mix) startMix(P.q[P.i], true); else if (P.rep === 'all') loadChunk(0, 0); return; }
+  if (P.i + 1 >= P.q.length) { if (P.mix) startMix(P.q[P.i], true); else if (P.from && P.from.type === 'flow') flowAgain(); else if (P.rep === 'all') loadChunk(0, 0); return; }
   P.skip = true;
   if (P.ready && P.i + 1 < P.chunk + P.clen) P.yt.nextVideo(); else loadChunk(P.i + 1, 0);
   P.i++; updateNow();
