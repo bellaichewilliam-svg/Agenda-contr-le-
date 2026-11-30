@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/s/:v", "destination": "/api/share?v=:v" },
+    { "source": "/l/:l", "destination": "/api/share?l=:l" }
+  ]
+}

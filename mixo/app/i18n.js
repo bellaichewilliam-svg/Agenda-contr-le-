@@ -1,6 +1,7 @@
 // Mixo : textes de l'appli en français, hébreu et russe.
 window.I18N = {
   fr: {
+    shared: 'Partagé avec vous',
     patron: 'Espace patron', privacy: 'Confidentialité',
     albumGo: 'Voir l\'album', qAlb: 'Album', albumSearch: 'Recherche de l\'album…', albumNone: 'Album introuvable pour ce titre.',
     errScope: 'Mixo n\'a pas reçu l\'accès à YouTube. Reconnectez-vous et cochez bien la case YouTube.', noChannel: 'Ce compte n\'a pas encore de chaîne YouTube, donc pas de listes. Cherchez un titre et ajoutez-le à une nouvelle liste pour commencer.',
@@ -51,6 +52,7 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' h ' : '') + m + ' min'
   },
   he: {
+    shared: 'שותף איתכם',
     patron: 'אזור המנהל', privacy: 'פרטיות',
     albumGo: 'מעבר לאלבום', qAlb: 'אלבום', albumSearch: 'מחפש את האלבום…', albumNone: 'לא נמצא אלבום לשיר הזה.',
     errScope: 'Mixo לא קיבל גישה ליוטיוב. התחברו שוב וסמנו את תיבת יוטיוב.', noChannel: 'לחשבון הזה עדיין אין ערוץ יוטיוב, ולכן אין רשימות. חפשו שיר והוסיפו אותו לרשימה חדשה כדי להתחיל.',
@@ -101,6 +103,7 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' שע׳ ' : '') + m + ' דק׳'
   },
   ru: {
+    shared: 'Поделились с вами',
     patron: 'Кабинет владельца', privacy: 'Конфиденциальность',
     albumGo: 'Открыть альбом', qAlb: 'Альбом', albumSearch: 'Ищем альбом…', albumNone: 'Альбом для этого трека не найден.',
     errScope: 'Mixo не получил доступ к YouTube. Войдите снова и отметьте пункт YouTube.', noChannel: 'У этого аккаунта ещё нет канала YouTube, поэтому нет плейлистов. Найдите трек и добавьте его в новый плейлист.',

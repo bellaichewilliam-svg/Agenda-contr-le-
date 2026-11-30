@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.13';
+const VERSION = '1.14';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -264,7 +264,8 @@ function route(keep) {
   closeSheet(true);
   const y = window.scrollY;
   curView = a === 'pl' ? 'pl' : a || 'home';
-  if (a === 'artist') vArtist(b, decodeURIComponent(h[3] || ''));
+  if (a === 't') vTrack(b);
+  else if (a === 'artist') vArtist(b, decodeURIComponent(h[3] || ''));
   else if (a === 'search') vSearch();
   else if (a === 'library') vLibrary();
   else if (a === 'pl') vPlaylist(b);
@@ -504,7 +505,7 @@ async function vPlaylist(id) {
     `<button class="opt" data-k="sort">${icon('swap_vert')}<span class="lb">${esc(t('sortTitle'))}</span></button>`,
     e => { const b = e.target.closest('[data-k]'); if (!b) return; closeSheet(); if (b.dataset.k === 'yt') window.open('https://www.youtube.com/playlist?list=' + id, '_blank'); else sortSheet(id, info.name); });
   const sv = $('#pl-save'); if (sv) sv.onclick = () => { toggleSaved(Object.assign({}, info, { count: all.length, th: info.th || (all[0] && all[0].th) })); route(true); };
-  const sh = $('#pl-share'); if (sh) sh.onclick = () => share(info.name, 'https://www.youtube.com/playlist?list=' + id);
+  const sh = $('#pl-share'); if (sh) sh.onclick = () => share(info.name, location.origin + '/l/' + id);
 }
 function sortSheet(id, name) {
   const k = getSort(id);
@@ -755,7 +756,7 @@ function trackSheet(tr, from) {
       else if (b.dataset.k === 'rm') removeFrom(tr, from.id);
       else if (b.dataset.k === 'artist') afterNav(() => goArtist(tr));
       else if (b.dataset.k === 'album') afterNav(() => goAlbum(tr));
-      else if (b.dataset.k === 'share') share(tr.title + ' · ' + tr.artist, 'https://youtu.be/' + tr.vid);
+      else if (b.dataset.k === 'share') share(tr.title + ' · ' + tr.artist, location.origin + '/s/' + tr.vid);
       else window.open('https://www.youtube.com/watch?v=' + tr.vid, '_blank');
     });
 }
@@ -828,6 +829,28 @@ function linkSheet() {
       location.hash = '#/pl/' + encodeURIComponent(id);
     } catch (e) { if (e.message !== 'auth' && e.message !== 'quota') toast(t('linkBad')); }
   });
+}
+
+/* ---------- Titre partagé (lien Mixo /s/…) ---------- */
+async function vTrack(vid) {
+  const v = $('#view');
+  const back = `<div class="pl-top art-top"><button class="ibtn" onclick="location.hash='#/'">${icon('arrow_back')}</button></div>`;
+  v.innerHTML = back + loadingBox();
+  let tr;
+  try {
+    const j = await yt('videos', { part: 'snippet,contentDetails', id: vid });
+    const x = j.items && j.items[0];
+    if (!x) { v.innerHTML = back + `<div class="center">${esc(t('noResult'))}</div>`; return; }
+    tr = mkTrack(x.id, x.snippet.title, x.snippet.channelTitle, (x.snippet.thumbnails.high || x.snippet.thumbnails.medium || {}).url, { added: 0, pos: 0, ch: x.snippet.channelId, dur: iso(x.contentDetails.duration) });
+  } catch (e) { if (e.message !== 'auth') v.innerHTML = back + errorBox(); return; }
+  if (curView !== 't') return;
+  const liked = S.likedSet.has(tr.vid);
+  v.innerHTML = back + `<div class="share-t"><img src="${esc(tr.th)}" alt=""><span class="lbl">${esc(t('shared'))}</span><h1>${esc(tr.title)}</h1><p>${esc(tr.artist)}</p>` +
+    `<div class="pact"><button class="ibtn${liked ? ' on' : ''}" id="st-like">${icon('favorite', liked)}</button><button class="ibtn" id="st-add">${icon('playlist_add')}</button><button class="ibtn" id="st-art">${icon('person')}</button><span class="sp"></span><button class="btnplay" id="st-play">${icon('play_arrow', 1)}</button></div></div>`;
+  $('#st-play').onclick = () => { playList([tr], 0, { type: 'share', name: t('shared') }); openPlayer(); };
+  $('#st-like').onclick = () => { toggleLike(tr); setTimeout(() => route(true), 300); };
+  $('#st-add').onclick = () => addToSheet(tr);
+  $('#st-art').onclick = () => goArtist(tr);
 }
 
 /* ---------- Page artiste ---------- */
@@ -1141,7 +1164,7 @@ function bindPlayer() {
   $('#p-shuf').onclick = toggleShuffle; $('#p-rep').onclick = cycleRepeat;
   $('#p-like').onclick = () => P.q[P.i] && toggleLike(P.q[P.i]);
   $('#p-more').onclick = () => P.q[P.i] && trackSheet(P.q[P.i], P.from);
-  $('#p-share').onclick = () => { const tr = P.q[P.i]; tr && share(tr.title + ' · ' + tr.artist, 'https://youtu.be/' + tr.vid); };
+  $('#p-share').onclick = () => { const tr = P.q[P.i]; tr && share(tr.title + ' · ' + tr.artist, location.origin + '/s/' + tr.vid); };
   $('#p-add').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); addToSheet(tr); } };
   $('#p-art2').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); goArtist(tr); } };
   $('#p-alb').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); goAlbum(tr); } };
@@ -1227,6 +1250,7 @@ function paintProg(f, c, d) {
 /* ---------- écran de connexion ---------- */
 const GLOGO = '<svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2c-2 1.5-4.5 2.4-7.2 2.4-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 function showLogin() {
+  if (/^#\/(t|pl)\//.test(location.hash)) LS.set('pending', location.hash);
   const l = $('#login'); l.hidden = false; $('#app').hidden = true; $('#nav').hidden = true;
   l.innerHTML = `<div class="biglogo">mix<i>o</i></div><p class="tag">${esc(t('tagline'))}</p>` +
     `<button class="gbtn" id="g-in">${GLOGO}<span>${esc(t('login'))}</span></button><small>${esc(t('loginNote'))} <a class="plink" href="/confidentialite.html">${esc(t('privacy'))}</a></small>` +
@@ -1238,6 +1262,7 @@ function showLogin() {
 let started = false;
 function startApp() {
   $('#login').hidden = true; $('#app').hidden = false; $('#nav').hidden = false;
+  const pend = LS.get('pending', ''); if (pend) { LS.del('pending'); if (!/^#\/(t|pl)\//.test(location.hash)) history.replaceState(null, '', location.pathname + pend); }
   if (!started) { started = true; loadYT(); bindPlayer(); }
   route(false); bootData();
 }
