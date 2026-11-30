@@ -167,7 +167,8 @@ window.CONFIG = {
     // Le prix « petit achat » ci-dessus reste pour la makolet / le supermarché et les cigarettes (rayons purchaseSmall).
     // Fleuriste (rayon « gift ») : faire composer un bouquet = petit achat (+5 ₪, 5 min comprises, puis l'attente) ;
     // bouquet déjà commandé et prêt = simple retrait au prix de la livraison (bouton « déjà prête » du devis).
-    purchaseShop: 8, purchaseShopMinutes: 8, purchaseSmall: ["shop", "tabac", "gift"],
+    purchaseShop: 5, purchaseShopMinutes: 8,   // (patron, 30/11) achat en boutique : 5 ₪ comme le petit achat (8 min sur place gardées)
+    purchaseSmall: ["shop", "tabac", "gift"],
     // (patron, 12/11) Rayons sans supplément d'achat : makolet (boisson, lait…) et tabac = le prix de la livraison seul
     purchaseFree: ["shop", "tabac"],
     // Articles cochés dans les rayons (pharmacie, makolet, boulangerie, tabac & alcool) : 10 compris dans le prix,
@@ -190,6 +191,8 @@ window.CONFIG = {
     areas: {
       price: 30,
       nearKm: 0.2,
+      // (patron, 30/11 : « la distance, c'est 30 ») plus de prix normal quand un livreur est tout près : toujours 30 ₪
+      nearDiscount: false,
       list: [
         { id: "ezor-hadash", city: "netanya", fr: "zone industrielle nouvelle (Poleg)", he: "אזור התעשייה החדש (פולג)",
           poly: [[32.2871, 34.85984], [32.2898, 34.86043], [32.29326, 34.86179], [32.29299, 34.86693], [32.29128, 34.86751], [32.28665, 34.8673], [32.28314, 34.86661], [32.27362, 34.86364], [32.27191, 34.85986], [32.27274, 34.85722], [32.27398, 34.85541]] },
