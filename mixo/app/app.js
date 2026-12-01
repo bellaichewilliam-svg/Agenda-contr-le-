@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.75';
+const VERSION = '1.76';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2661,7 +2661,11 @@ document.addEventListener('visibilitychange', () => {
 // iPhone : en sortant de l'appli, le téléphone met la vidéo en pause tout seul. On relance aussitôt
 // (seulement juste après la sortie, et jamais si c'est vous qui avez mis pause).
 function autoResume() {
-  if (!document.hidden || !P.playAtHide || P.userPause || Date.now() - (P.hideT || 0) > 4000 || (P.resumeTries || 0) >= 4) return false;
+  if (P.userPause || P.cued || (P.resumeTries || 0) >= 4) return false;
+  // pause juste après la sortie de l'appli (iPhone), ou juste au début d'un titre (le téléphone a bloqué le départ)
+  const afterHide = document.hidden && P.playAtHide && Date.now() - (P.hideT || 0) < 4000;
+  const atStart = Date.now() - (P.startT || 0) < 3000;
+  if (!afterHide && !atStart) return false;
   P.resumeTries = (P.resumeTries || 0) + 1;
   setTimeout(() => { try { if (P.yt.getPlayerState() !== 1) P.yt.playVideo(); } catch (e) {} }, 250);
   return true;
@@ -2708,6 +2712,14 @@ function loadChunk(i, start, tries) {
   P.yt.loadPlaylist(m.map(k => P.q[k].vid), m.indexOf(i), start || 0);
   P.yt.setLoop(false);
   checkLoaded(i, start, 0);
+  kickPlay();
+}
+// le titre est chargé mais ne démarre pas (téléphone en veille, appli en arrière-plan) : on relance
+function kickPlay() {
+  clearTimeout(P.kickT);
+  P.kickT = setTimeout(() => {
+    try { const st = P.yt.getPlayerState(); if (!P.userPause && !P.cued && (st === -1 || st === 5 || st === 2)) { P.yt.playVideo(); if (!document.hidden) watchStart(); } } catch (e) {}
+  }, 2500);
 }
 // Le téléphone affiche le nouveau titre tout de suite ; on vérifie que YouTube joue vraiment ce titre,
 // sinon (l'ancien morceau continue) on relance, puis on le charge seul.
@@ -2731,10 +2743,11 @@ function checkLoaded(i, start, n) {
 }
 function onYTState(e) {
   const st = e.data;
+  if ((st === -1 || st === 5) && P.playing && !P.userPause) kickPlay();
   if (st === 1) {
     const idx = qAt(P.yt.getPlaylistIndex());
     if (idx !== P.i && P.rep === 'one' && !P.skip && P.prevI >= 0 && kOf(P.prevI) >= 0) { P.skip = true; P.yt.playVideoAt(kOf(P.prevI)); return; }
-    P.skip = false; P.errRun = 0; P.userPause = false; P.i = idx; P.prevI = idx; P.playing = true; P.want = false; $('.art').classList.remove('needtap');
+    P.skip = false; P.errRun = 0; P.userPause = false; if (P.startV !== idx) { P.startV = idx; P.startT = Date.now(); P.resumeTries = 0; } P.i = idx; P.prevI = idx; P.playing = true; P.want = false; $('.art').classList.remove('needtap');
     const tr = P.q[P.i];
     if (tr && autoCtx() && (isBanned(tr) || (avoidLive() && isLive(tr))) && (P.liveSkips || 0) < 25 && P.i + 1 < P.q.length) {
       P.liveSkips = (P.liveSkips || 0) + 1; if (P.liveSkips === 1 && isLive(tr)) toast(t('liveSkipped'));
