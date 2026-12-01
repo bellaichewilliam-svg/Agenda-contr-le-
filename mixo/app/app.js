@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.74';
+const VERSION = '1.75';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2544,7 +2544,8 @@ function loadYT() {
 // passer au titre suivant après une erreur : on recharge le lecteur (en erreur, il n'obéit plus à « titre suivant »)
 function skipErr() {
   P.errRun = (P.errRun || 0) + 1;
-  if (P.errRun > 15 || P.i + 1 >= P.q.length) { P.playing = false; updatePlayBtns(); return; }
+  if (P.errRun > 15) { P.playing = false; updatePlayBtns(); return; }
+  if (P.i + 1 >= P.q.length) return endOfQueue();
   P.i++; updateNow(); P.skip = true; loadChunk(P.i, 0);
 }
 async function playAlt() {
@@ -2696,7 +2697,7 @@ function loadChunk(i, start, tries) {
       // limite YouTube atteinte ou titres introuvables : on passe au prochain titre déjà retrouvé
       let j = i + 1; while (j < P.q.length && !P.q[j].vid) j++;
       if (j < P.q.length) { P.i = j; updateNow(); loadChunk(j, 0); }
-      else { P.playing = false; updatePlayBtns(); }
+      else endOfQueue();
       if (tr.qfail) limitNotice();
     });
     return;
@@ -2750,17 +2751,29 @@ function onYTState(e) {
     if (last) {
       const after = qAt(P.clen - 1) + 1;
       if (after < P.q.length) loadChunk(after, 0);
-      else if (P.mix) startMix(P.q[P.i], true);
-      else if (P.from && P.from.type === 'flow') flowAgain();
-      else if (P.rep === 'all') loadChunk(0, 0);
-      else { P.playing = false; updatePlayBtns(); toast(t('queueEnd')); }
+      else endOfQueue();
     }
   }
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = P.playing ? 'playing' : 'paused';
 }
+// fin de la liste : la musique ne s'arrête jamais. On enchaîne sur un mix du dernier titre (comme YouTube),
+// ou on reprend la liste si « répéter » est activé.
+function endOfQueue() {
+  if (P.rep === 'all' && !P.mix) return loadChunk(0, 0);
+  if (P.from && P.from.type === 'flow') return flowAgain();
+  let k = P.i; while (k >= 0 && !(P.q[k] && P.q[k].vid)) k--;
+  const seed = P.q[k >= 0 ? k : P.i];
+  if (seed && seed.vid) {
+    const was = !!P.mix, heard = P.q.map(x => x.vid).filter(Boolean);
+    if (!was) toast(t('autoMix'));
+    startMix(seed, true);
+    if (P.mix && P.mix.played) heard.forEach(v => P.mix.played.add(v));
+  }
+  else { P.playing = false; updatePlayBtns(); }
+}
 function next() {
   if (!P.q.length) return;
-  if (P.i + 1 >= P.q.length) { if (P.mix) startMix(P.q[P.i], true); else if (P.from && P.from.type === 'flow') flowAgain(); else if (P.rep === 'all') loadChunk(0, 0); return; }
+  if (P.i + 1 >= P.q.length) return endOfQueue();
   P.skip = true;
   const k = P.ready ? kOf(P.i + 1) : -1;
   P.i++; updateNow();
