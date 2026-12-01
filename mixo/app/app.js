@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.58';
+const VERSION = '1.59';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2277,9 +2277,23 @@ async function goArtist(tr) {
   // la vraie page de l'artiste (sa chaîne officielle « Topic », avec ses albums) plutôt que la chaîne du clip
   let ch = isTopic(tr) ? tr.ch : null;
   if (!ch) { toast(t('loading')); const tp = await resolveTopic(tr).catch(() => null); if (tp) ch = tp.ch || tp.och; }
-  if (!ch) ch = tr.ch;
-  if (!ch) return toast(t('noResult'));
+  // la chaîne qui a mis le clip n'est l'artiste que si elle porte son nom (sinon c'est une chaîne de musique quelconque)
+  const na = norm(tr.artist).replace(/\s+/g, '');
+  if (!ch && tr.ch && na && chBase(tr.chName || '').replace(/\s+/g, '') === na) ch = tr.ch;
+  if (!ch && na) ch = await artistByName(tr.artist).catch(() => null);
+  if (!ch) { closePlayer(true); lastSearch = { q: tr.artist || '', yt: null }; location.hash = '#/search'; setTimeout(() => { const f = $('#s-form'); if (f && f.requestSubmit) f.requestSubmit(); }, 400); return; }
   closePlayer(true); location.hash = '#/artist/' + encodeURIComponent(ch) + '/' + encodeURIComponent(tr.artist);
+}
+// chaîne de l'artiste par son nom (une seule recherche, gardée 60 jours)
+async function artistByName(name) {
+  const na = norm(name).replace(/\s+/g, '');
+  const c = memGet('artch', na, 60 * 864e5, 2 * 864e5); if (c !== undefined) return c;
+  const sr = await yt('search', { part: 'snippet', type: 'channel', maxResults: 10, q: name });
+  const same = x => norm(decodeHTML(x.snippet.channelTitle || x.snippet.title || '').replace(/ - Topic$/i, '').replace(/VEVO$/i, '')).replace(/\s+/g, '') === na;
+  const all = (sr.items || []).filter(same);
+  const p = all.find(x => / - Topic$/i.test(x.snippet.channelTitle || x.snippet.title || '')) || all[0];
+  const r = p ? (p.id.channelId || p.snippet.channelId) : null;
+  memSet('artch', na, r, 600); return r;
 }
 const artistCache = {};
 async function vArtist(ch, name) {
