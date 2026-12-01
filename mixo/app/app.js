@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.31';
+const VERSION = '1.32';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -1459,6 +1459,26 @@ function loadChunk(i, start) {
   P.clen = ids.length; P.skip = true;
   P.yt.loadPlaylist(ids, i - P.chunk, start || 0);
   P.yt.setLoop(false);
+  checkLoaded(i, start, 0);
+}
+// Le téléphone affiche le nouveau titre tout de suite ; on vérifie que YouTube joue vraiment ce titre,
+// sinon (l'ancien morceau continue) on relance, puis on le charge seul.
+function checkLoaded(i, start, n) {
+  const want = P.q[i] && P.q[i].vid;
+  clearTimeout(P.chkT);
+  P.chkT = setTimeout(() => {
+    if (!P.ready || P.cued || !want || !P.q[P.i] || P.q[P.i].vid !== want) return;
+    let cur = ''; try { cur = (P.yt.getVideoData() || {}).video_id || ''; } catch (e) {}
+    if (!cur || cur === want) return;
+    if (n === 0) {
+      P.skip = true; P.yt.loadPlaylist(P.q.slice(P.chunk, P.chunk + P.clen).map(x => x.vid), P.i - P.chunk, start || 0);
+      checkLoaded(P.i, start, 1);
+    } else if (n === 1) {
+      P.chunk = P.i; P.clen = 1; P.skip = true;
+      P.yt.loadPlaylist([want], 0, start || 0);
+      checkLoaded(P.i, start, 2);
+    }
+  }, 1800);
 }
 function onYTState(e) {
   const st = e.data;
