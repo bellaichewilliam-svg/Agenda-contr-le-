@@ -7,9 +7,9 @@
 html,body{background:#0B0B0E}
 body{width:1080px;height:var(--h);overflow:hidden;font-family:Rubik,system-ui,sans-serif;color:var(--tx);-webkit-font-smoothing:antialiased;position:relative}
 .ph{position:absolute;left:0;right:0;top:0;height:var(--ph);background-size:cover;background-position:center var(--py)}
-.ph::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(11,11,14,.55) 0%,rgba(11,11,14,0) 22%,rgba(11,11,14,0) 52%,rgba(11,11,14,.85) 82%,#0B0B0E 100%)}
+.ph::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(11,11,14,.8) 0%,rgba(11,11,14,.55) var(--tg),rgba(11,11,14,0) calc(var(--tg) + 12%),rgba(11,11,14,0) 52%,rgba(11,11,14,.85) 82%,#0B0B0E 100%)}
 .top{position:absolute;left:64px;right:64px;top:var(--tt);display:flex;justify-content:space-between;align-items:center;z-index:2}
-.top img{height:84px;display:block}
+.top img{height:84px;display:block;filter:drop-shadow(0 2px 10px rgba(0,0,0,.6))}
 .pill{height:50px;padding:0 24px;border-radius:25px;background:rgba(11,11,14,.6);backdrop-filter:blur(8px);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;gap:12px;font-size:22px;font-weight:600}
 .pill b{width:12px;height:12px;border-radius:50%;background:var(--ac)}
 .txt{position:absolute;left:64px;right:64px;bottom:var(--tb);z-index:2}
@@ -18,13 +18,17 @@ h1 em{font-style:normal;color:var(--ac)}
 .svc{display:flex;gap:10px;margin-top:26px;flex-wrap:wrap;row-gap:10px}
 .svc em{font-style:normal;font-size:24px;font-weight:700;color:var(--ac);display:flex;align-items:center;margin-inline-end:6px}
 .svc span{height:46px;padding:0 20px;border-radius:23px;background:rgba(255,255,255,.1);display:flex;align-items:center;font-size:22px;font-weight:600}
-.row{display:flex;align-items:center;justify-content:space-between;margin-top:34px;gap:20px}
+.feats{display:grid;grid-template-columns:1fr 1fr;gap:12px 22px;margin-top:24px}
+.f{display:flex;align-items:center;gap:12px;font-size:23px;font-weight:600;line-height:1.15}
+.f i{flex:none;width:40px;height:40px;border-radius:12px;background:rgba(173,245,5,.14);display:flex;align-items:center;justify-content:center}
+.f i svg{width:22px;height:22px}
+.row{display:flex;align-items:center;justify-content:space-between;margin-top:26px;gap:20px}
 .seats{display:grid;grid-template-columns:repeat(10,26px);gap:7px}
 .seats i{height:26px;border-radius:7px;background:#2A2A33}
 .seats i.f{background:var(--ac)}
 .left{font-size:28px;font-weight:700}
 .left small{display:block;font-size:20px;color:var(--tx2);font-weight:500;margin-top:4px}
-.cta{margin-top:32px;height:116px;border-radius:58px;background:var(--ac);color:#0B0B0E;display:flex;align-items:center;justify-content:center;gap:16px;font-size:36px;font-weight:700}
+.cta{margin-top:24px;height:104px;border-radius:58px;background:var(--ac);color:#0B0B0E;display:flex;align-items:center;justify-content:center;gap:16px;font-size:36px;font-weight:700}
 .cta b{font-weight:900;background:#0B0B0E;color:var(--ac);padding:6px 20px;border-radius:14px;letter-spacing:1px}
 html[dir=rtl] h1{letter-spacing:-1px;line-height:1.06}
 </style></head>
@@ -34,6 +38,7 @@ html[dir=rtl] h1{letter-spacing:-1px;line-height:1.06}
 <div class="txt">
   <h1 id="h1"></h1>
   <div class="svc"><em id="rl"></em><span>Spotify</span><span>Deezer</span><span>Apple Music</span><span>YouTube</span></div>
+  <div class="feats" id="feats"></div>
   <div class="row"><div class="seats" id="seats"></div><div class="left" id="left"></div></div>
   <div class="cta" id="cta"></div>
 </div>
@@ -49,12 +54,29 @@ const T = {
 document.documentElement.lang = lang; document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
 const st = document.body.style;
 st.setProperty('--h', (story ? 1920 : 1350) + 'px');
-st.setProperty('--ph', (story ? 1300 : 860) + 'px');
+st.setProperty('--ph', (story ? 1150 : 720) + 'px');
 st.setProperty('--py', POS[photo] || '30%');
+st.setProperty('--tg', story ? '20%' : '9%');
 st.setProperty('--tt', (story ? 200 : 60) + 'px');
 st.setProperty('--tb', (story ? 250 : 64) + 'px');
-st.setProperty('--h1', (lang === 'ru' ? 76 : lang === 'fr' ? 78 : 88) + 'px');
+st.setProperty('--h1', (story ? (lang === 'ru' ? 76 : lang === 'fr' ? 78 : 88) : (lang === 'ru' ? 62 : lang === 'fr' ? 66 : 74)) + 'px');
 document.getElementById('ph').style.backgroundImage = `url(photos/${photo}.jpg)`;
+const I = {
+  yt: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  flow: '<path d="M18.2 6.6A6 6 0 1 0 18 17.6"/><path d="M5.8 17.4A6 6 0 1 0 6 6.4"/>',
+  friends: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.2c2.9.3 5 2.6 5 5.8"/>',
+  mus: '<path d="M4 18h3v-8H4z"/><path d="M10 18h3V6h-3z"/><path d="M16 18h3v-5h-3z"/>',
+  list: '<path d="M4 6h11"/><path d="M4 12h8"/><path d="M4 18h6"/><path d="M14 16l2.5 2.5L21 14"/>',
+  free: '<path d="M20 12v9H4v-9"/><path d="M2 7h20v5H2z"/><path d="M12 21V7"/>',
+  new: '<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/>',
+  more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
+};
+const F = {
+  fr: [['yt', 'Votre YouTube, rangé'], ['flow', 'Mon Flow sans fin'], ['friends', 'Listes entre amis'], ['mus', 'Mode musicien'], ['new', 'Nouveautés et mix du jour'], ['list', 'Sans doublons ni lives'], ['free', 'Gratuit'], ['more', 'Et plus encore…']],
+  he: [['yt', 'היוטיוב שלכם, מסודר'], ['flow', 'פלואו בלי סוף'], ['friends', 'רשימות עם חברים'], ['mus', 'מצב מוזיקאי'], ['new', 'חדשות ומיקסים יומיים'], ['list', 'בלי כפילויות והופעות'], ['free', 'בחינם'], ['more', 'ועוד הרבה…']],
+  ru: [['yt', 'Ваш YouTube по полочкам'], ['flow', 'Мой Flow без конца'], ['friends', 'Плейлисты с друзьями'], ['mus', 'Режим музыканта'], ['new', 'Новинки и миксы дня'], ['list', 'Без повторов и концертов'], ['free', 'Бесплатно'], ['more', 'И многое другое…']]
+}[lang];
+feats.innerHTML = F.map(([k, t]) => `<div class="f"><i><svg viewBox="0 0 24 24" fill="none" stroke="#ADF505" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg></i><span>${t}</span></div>`).join('');
 pill.textContent = T.pill; rl.textContent = T.rl; h1.innerHTML = T.h1; left.innerHTML = T.left; cta.innerHTML = T.cta;
 seats.innerHTML = Array.from({ length: 20 }, (_, i) => `<i class="${i >= 20 - free ? 'f' : ''}"></i>`).join('');
 </script>
