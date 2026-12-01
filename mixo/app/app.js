@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.56';
+const VERSION = '1.57';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -278,7 +278,7 @@ async function plMeta(id) {
     if (!j) return S.plMeta[id] = { id, name: '', th: '', own: false };
     const n = j.items.length;
     const mine = j.owner && S.me && j.owner === S.me.id;
-    S.items[id] = j.items.map((x, i) => Object.assign(mkTrack(x.vid || '', x.title, '', x.th || (x.vid ? `https://i.ytimg.com/vi/${x.vid}/mqdefault.jpg` : ''), { added: x.t || (n - i), pos: i, dur: x.dur || undefined }), { title: x.title, artist: x.artist, url: x.url || '', isNew: !mine && x.t && Date.now() - x.t < 7 * 864e5 }));
+    S.items[id] = j.items.map((x, i) => Object.assign(mkTrack(x.vid || '', x.title, '', (noCover(x.th) ? '' : x.th) || (x.vid ? `https://i.ytimg.com/vi/${x.vid}/mqdefault.jpg` : ''), { added: x.t || (n - i), pos: i, dur: x.dur || undefined }), { title: x.title, artist: x.artist, url: x.url || '', isNew: !mine && x.t && Date.now() - x.t < 7 * 864e5 }));
     return S.plMeta[id] = { id, name: j.name, th: j.th, count: n, chName: j.by ? t('sharedBy', j.by) : (S.plMeta[id] || {}).chName || '', own: false, shared: true, owner: j.owner || '' };
   }
   const j = await yt('playlists', { part: 'snippet,contentDetails', id });
@@ -882,7 +882,10 @@ async function spotifyBack() {
   return true;
 }
 // un titre touché : on le cherche tout de suite
+// Deezer donne parfois une pochette vide (image blanche) : on la remplace par l'image YouTube
+const noCover = u => !u || /d41d8cd98f00b204e9800998ecf8427e/.test(u);
 async function findNow(tr, quiet) {
+  if (noCover(tr.th)) tr.th = '';
   if (!quiet) toast(t('impFinding'));
   try { const j = await impApi(null, { a: 'match', items: [{ title: tr.title, artist: tr.artist, url: tr.url || '' }] }); const v = (j.vids || [])[0]; if (v) { tr.vid = v; if (!tr.th) tr.th = `https://i.ytimg.com/vi/${v}/mqdefault.jpg`; return true; } } catch (e) {}
   try {

@@ -9,7 +9,7 @@ const S = require('./_session');
 const DB = require('./_db');
 const s = (v, n) => String(v == null ? '' : v).slice(0, n);
 const IMG = /^https:\/\/(i\.ytimg\.com|e-cdns-images\.dzcdn\.net|cdn-images\.dzcdn\.net|cdns-images\.dzcdn\.net|i\.scdn\.co|mosaic\.scdn\.co|image-cdn-[\w-]+\.spotifycdn\.com|is\d-ssl\.mzstatic\.com)\//;
-const img = v => IMG.test(v || '') ? s(v, 300) : '';
+const img = v => IMG.test(v || '') && !/d41d8cd98f00b204e9800998ecf8427e/.test(v) ? s(v, 300) : '';
 const norm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\(.*?\)|\[.*?\]|feat\..*$|ft\..*$/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 async function getJSON(u) {
