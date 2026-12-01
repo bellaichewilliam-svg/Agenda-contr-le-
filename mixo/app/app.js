@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.38';
+const VERSION = '1.39';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -432,7 +432,7 @@ function vHome() {
   let h = topBar() + `<div class="greet">${esc(greet)}</div>`;
   const fm = LS.get('flowMode', 'mid'), fa = topArtists(3);
   h += `<div class="flow"><div class="ring">${fa.map((a, i) => `<img class="r${i}" src="${esc(a.tr.th)}" alt="">`).join('')}</div>` +
-    `<h3>${esc(t('flow'))}</h3><p>${esc(t('flowSub'))}</p><div class="fplay"><button class="btnplay" id="flow-go">${icon('play_arrow', 1)}</button>` +
+    `<h3>${esc(t('flow'))}</h3><p>${esc(t('flowSub'))}</p><div class="fplay"><button class="btnplay" id="flow-go">${PLAY_SVG}</button>` +
     `<div class="seg">${[['known', 'fKnown'], ['mid', 'fMid'], ['new', 'fNew']].map(([k, l]) => `<button data-fm="${k}" class="${k === fm ? 'on' : ''}">${esc(t(l))}</button>`).join('')}</div></div></div>`;
   if (isAndroid && !isBrave && !DEMO && !braveOn()) h += `<div class="banner">${icon('bedtime')}<span>${esc(t('notBrave'))}</span></div>`;
   if (S.err && !S.playlists) { $('#view').innerHTML = h + errorBox(); return; }
@@ -772,7 +772,7 @@ async function vPlaylist(id) {
     `<div class="pinfo"><h1>${esc(info.name)}</h1><div class="own">${info.own ? av + esc(t('yourList')) : esc(info.chName || t('savedList'))}</div><div class="meta" id="pl-meta" data-id="${esc(id)}">${esc(metaText(id, all))}</div></div>` +
     `<div class="pact">${id !== 'LIKED' ? `<button class="ibtn" id="pl-share">${icon('share')}</button>` : ''}` +
     (!info.own ? `<button class="ibtn${savedPls().some(p => p.id === id) ? ' on' : ''}" id="pl-save">${icon(savedPls().some(p => p.id === id) ? 'library_add_check' : 'library_add')}</button>` : '') + `<span class="sp"></span>` +
-    `<button class="ibtn" id="pl-shuf">${icon('shuffle')}</button><button class="btnplay" id="pl-play">${icon('play_arrow', 1)}</button></div>` +
+    `<button class="ibtn" id="pl-shuf">${icon('shuffle')}</button><button class="btnplay" id="pl-play">${PLAY_SVG}</button></div>` +
     `<div class="sortbar"><button class="sortbtn" id="pl-sort">${icon(k === 'custom' ? 'drag_indicator' : 'swap_vert')}<span class="l">${esc(t(kl))}</span></button>` +
     `<label class="findin">${icon('search')}<input id="pl-find" type="search" placeholder="${esc(t('findIn'))}" autocomplete="off"></label></div>` +
     `<div id="pl-rows"></div>` +
@@ -941,7 +941,7 @@ function vSearch() {
     const ytl = lastSearch.q === s && lastSearch.yt;
     const R = searched ? lastSearch : null;
     let top = '';
-    if (R && R.best) top += `<h2 class="sec">${esc(t('bestRes'))}</h2><div class="best"><a href="#/artist/${encodeURIComponent(R.best.ch)}/${encodeURIComponent(R.best.name)}"><img class="round" src="${esc(R.best.th)}" alt=""><span class="t"><b>${esc(R.best.name)}</b><small>${esc(t('artistL'))}</small></span></a><button class="bplay" id="s-bplay" aria-label="play">${icon('play_arrow', true)}</button></div>`;
+    if (R && R.best) top += `<h2 class="sec">${esc(t('bestRes'))}</h2><div class="best"><a href="#/artist/${encodeURIComponent(R.best.ch)}/${encodeURIComponent(R.best.name)}"><img class="round" src="${esc(R.best.th)}" alt=""><span class="t"><b>${esc(R.best.name)}</b><small>${esc(t('artistL'))}</small></span></a><button class="bplay" id="s-bplay" aria-label="play">${PLAY_SVG}</button></div>`;
     top += `<h2 class="sec">${esc(R ? t('songsL') : t('onYouTube'))}</h2><div id="s-yt">${ytl ? '' : `<div class="note">${esc(t('searchHint'))}</div>`}</div>`;
     if (R && R.albums && R.albums.length) top += `<h2 class="sec">${esc(t('albums'))}</h2><div class="row">` + R.albums.map(p => `<a class="card" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><b>${esc(p.name)}</b><span>${esc(p.chName)}</span></a>`).join('') + `</div>`;
     if (R && R.artists && R.artists.length) top += `<h2 class="sec">${esc(t('artistsL'))}</h2><div class="row">` + R.artists.map(c => `<a class="card round" href="#/artist/${encodeURIComponent(c.ch)}/${encodeURIComponent(c.name)}"><img loading="lazy" src="${esc(c.th)}" alt=""><b>${esc(c.name)}</b><span>${esc(t('artistL'))}</span></a>`).join('') + `</div>`;
@@ -1258,7 +1258,7 @@ async function vTrack(vid) {
   if (curView !== 't') return;
   const liked = S.likedSet.has(tr.vid);
   v.innerHTML = back + `<div class="share-t"><img src="${esc(tr.th)}" alt=""><span class="lbl">${esc(t('shared'))}</span><h1>${esc(tr.title)}</h1><p>${esc(tr.artist)}</p>` +
-    `<div class="pact"><button class="ibtn${liked ? ' on' : ''}" id="st-like">${icon('favorite', liked)}</button><button class="ibtn" id="st-add">${icon('playlist_add')}</button><button class="ibtn" id="st-art">${icon('person')}</button><span class="sp"></span><button class="btnplay" id="st-play">${icon('play_arrow', 1)}</button></div></div>`;
+    `<div class="pact"><button class="ibtn${liked ? ' on' : ''}" id="st-like">${icon('favorite', liked)}</button><button class="ibtn" id="st-add">${icon('playlist_add')}</button><button class="ibtn" id="st-art">${icon('person')}</button><span class="sp"></span><button class="btnplay" id="st-play">${PLAY_SVG}</button></div></div>`;
   $('#st-play').onclick = () => { playList([tr], 0, { type: 'share', name: t('shared') }); openPlayer(); };
   $('#st-like').onclick = () => { toggleLike(tr); setTimeout(() => route(true), 300); };
   $('#st-add').onclick = () => addToSheet(tr);
@@ -1359,7 +1359,7 @@ async function vArtist(ch, name) {
   const a = artistCache[ch];
   const from = { type: 'artist', name: a.name };
   let h = back + `<div class="ahead">${a.av ? `<img src="${esc(a.av)}" alt="">` : ''}<h1>${esc(a.name)}</h1>${a.subs ? `<span>${esc(t('subs', fmtN(a.subs)))}</span>` : ''}</div>` +
-    `<div class="pact"><span class="sp"></span><button class="ibtn" id="ar-shuf">${icon('shuffle')}</button><button class="btnplay" id="ar-play">${icon('play_arrow', 1)}</button></div>`;
+    `<div class="pact"><span class="sp"></span><button class="ibtn" id="ar-shuf">${icon('shuffle')}</button><button class="btnplay" id="ar-play">${PLAY_SVG}</button></div>`;
   if (mine.length) h += `<h2 class="sec">${esc(t('inYourLib'))}</h2><div id="ar-mine"></div>`;
   if (a.tracks.length) h += `<h2 class="sec">${esc(t('artistTitles'))}</h2><div id="ar-tr"></div>`;
   if (a.albums.length) h += `<h2 class="sec">${esc(t('albums'))}</h2><div class="row">` + a.albums.map(p => `<a class="card" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><b>${esc(p.name)}</b><span>${esc(p.count ? t('tracks', p.count) : t('qAlb'))}</span></a>`).join('') + `</div>`;
@@ -1660,9 +1660,11 @@ function countPlay(tr) {
   h.unshift({ vid: tr.vid, title: tr.title, artist: tr.artist, th: tr.th, ch: tr.ch, chName: tr.chName, added: Date.now(), pos: 0 });
   LS.set('hist', h.slice(0, 50));
 }
+const PLAY_SVG = '<svg class="lp" viewBox="0 0 100 100" aria-hidden="true"><polygon points="37,30 75,50 37,70" fill="#0B0B0E" stroke="#0B0B0E" stroke-width="9" stroke-linejoin="round"/></svg>';
+const PAUSE_SVG = '<svg class="lp" viewBox="0 0 100 100" aria-hidden="true"><rect x="33" y="29" width="12" height="42" rx="4.5" fill="#0B0B0E"/><rect x="55" y="29" width="12" height="42" rx="4.5" fill="#0B0B0E"/></svg>';
 function updatePlayBtns() {
   const ic = P.playing ? 'pause' : 'play_arrow';
-  $('#p-play').innerHTML = icon(ic, 1);
+  $('#p-play').innerHTML = P.playing ? PAUSE_SVG : PLAY_SVG;
   const mp = $('#m-play'); if (mp) mp.innerHTML = icon(ic, 1);
 }
 function updateLikeBtns() {
