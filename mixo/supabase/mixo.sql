@@ -145,3 +145,8 @@ grant execute on function public.mixo_quota_get(text) to anon;
 alter table mixo.users add column if not exists mode text not null default 'ok';
 create table if not exists mixo.quota_user (day date not null, cid text not null, units integer not null default 0, searches integer not null default 0, primary key (day, cid));
 alter table mixo.quota_user enable row level security;
+
+-- Mémoire partagée (nouveautés par style, calculées une fois par jour pour tout le monde)
+create table if not exists mixo.cache (k text primary key, data jsonb not null default '{}'::jsonb, ts timestamptz not null default now());
+alter table mixo.cache enable row level security;
+-- fonctions public.mixo_cache_get(p_secret, p_k) et public.mixo_cache_set(p_secret, p_k, p_data) : voir la migration « mixo_shared_cache ».

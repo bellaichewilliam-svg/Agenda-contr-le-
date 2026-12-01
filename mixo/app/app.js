@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.41';
+const VERSION = '1.42';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -361,6 +361,7 @@ function route(keep) {
   else if (a === 'library') vLibrary();
   else if (a === 'pl') vPlaylist(b);
   else if (a === 'settings') vSettings();
+  else if (a === 'new') vNew(b);
   else vHome();
   renderNav();
   window.scrollTo(0, keep ? y : 0);
@@ -368,7 +369,7 @@ function route(keep) {
 function refresh(views) { if (views.includes(curView)) route(true); }
 window.addEventListener('hashchange', () => route(false));
 function renderNav() {
-  const n = $('#nav'), cv = curView === 'pl' ? 'library' : curView === 'artist' ? 'search' : curView;
+  const n = $('#nav'), cv = curView === 'pl' ? 'library' : curView === 'artist' ? 'search' : curView === 'new' ? 'home' : curView;
   n.innerHTML = [['home', '#/', 'home'], ['search', '#/search', 'search'], ['library', '#/library', 'library_music']]
     .map(([k, h, ic]) => `<a href="${h}" class="${cv === k ? 'on' : ''}">${icon(ic)}${esc(t(k))}</a>`).join('');
 }
@@ -425,6 +426,100 @@ function errorBox() {
 // reconnexion propre en redemandant l'autorisation YouTube
 function logoutTo() { fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {}).finally(() => { LS.del('tok'); location.href = '/api/login?c=1'; }); }
 
+/* ---------- Nouveautés ---------- */
+// styles (les listes sont calculées par le serveur une fois par jour, pour tout le monde)
+const STYLES = [['pop', '#C2416B'], ['rap', '#5B4BC4'], ['fr', '#2E5E8E'], ['he', '#2E7A6A'], ['ru', '#8E3E3E'], ['rnb', '#7A3E8E'], ['electro', '#2E6E9E'], ['latino', '#B4572B'], ['afro', '#8E6A1E'], ['rock', '#4A4A55'], ['orient', '#8E4A2E'], ['soul', '#6B5A2E']];
+const follows = () => LS.get('follows', []);
+const isFollowed = ch => follows().some(f => f.ch === ch);
+function toggleFollow(a) {
+  let f = follows();
+  if (f.some(x => x.ch === a.ch)) { f = f.filter(x => x.ch !== a.ch); toast(t('unfollowed', a.name)); }
+  else { f.unshift({ ch: a.ch, name: a.name, th: a.th || '' }); toast(t('followed', a.name)); }
+  LS.set('follows', f.slice(0, 60)); LS.del('m.newA');
+}
+function newAgo(ms) {
+  const d = Math.floor((Date.now() - ms) / 864e5);
+  return d <= 0 ? t('today') : d === 1 ? t('yesterday') : d < 14 ? t('daysAgo', d) : t('weeksAgo', Math.round(d / 7));
+}
+// nouveautés de vos artistes : la liste « uploads » de chaque chaîne (1 point par artiste), gardée 12 h
+async function newFromArtists(force) {
+  if (!force) { const c = memGet('newA', 'v1', 12 * 3600e3); if (c) return c; }
+  const seen = new Set(), chans = [];
+  follows().forEach(f => { if (f.ch && !seen.has(f.ch)) { seen.add(f.ch); chans.push({ ch: f.ch, name: f.name, fol: true }); } });
+  topArtists(14).forEach(a => { const ch = a.tr && a.tr.ch; if (ch && /^UC/.test(ch) && !seen.has(ch)) { seen.add(ch); chans.push({ ch, name: a.artist }); } });
+  const list = chans.slice(0, 24), since = Date.now() - 75 * 864e5, found = [];
+  for (let k = 0; k < list.length; k += 6) {
+    await Promise.all(list.slice(k, k + 6).map(c => yt('playlistItems', { part: 'snippet,contentDetails', playlistId: 'UU' + c.ch.slice(2), maxResults: 6 }).then(j => {
+      (j.items || []).forEach(x => {
+        const pub = Date.parse(x.contentDetails.videoPublishedAt || x.snippet.publishedAt) || 0;
+        if (pub >= since && x.snippet.title !== 'Private video' && x.snippet.title !== 'Deleted video') found.push({ vid: x.contentDetails.videoId, pub, name: c.name });
+      });
+    }).catch(e => { if (e.message === 'quota') throw e; })));
+  }
+  const det = found.length ? await detailsOf([...new Set(found.map(x => x.vid))].slice(0, 100)) : [];
+  const pubOf = new Map(found.map(x => [x.vid, x.pub]));
+  const keys = new Set(), out = [];
+  det.map(x => Object.assign(x, { added: pubOf.get(x.vid) || 0 }))
+    .filter(x => x.dur >= 60 && x.dur <= 660 && !isLive(x) && !isBanned(x))
+    .sort((a, b) => b.added - a.added)
+    .forEach(x => { const k = dupKey(x); if (!keys.has(k)) { keys.add(k); out.push(x); } });
+  const res = out.slice(0, 40);
+  memSet('newA', 'v1', res, 2);
+  return res;
+}
+// nouveautés par style (mémoire partagée du serveur ; on lui passe le jeton pour qu'il rafraîchisse si besoin)
+async function newByStyle(k) {
+  const c = memGet('newS', k, 3 * 3600e3); if (c) return c;
+  if (DEMO) return demoNew(k);
+  const hd = S.token && !searchPaused() ? { Authorization: 'Bearer ' + S.token } : {};
+  const r = await fetch('/api/new?style=' + encodeURIComponent(k), { credentials: 'same-origin', headers: hd });
+  const j = await r.json().catch(() => ({}));
+  const list = (j.items || []).map((x, i) => mkTrack(x.vid, x.title, x.chName, x.th, { added: Date.parse(x.pub) || 0, pos: i, ch: x.ch, dur: x.dur }))
+    .filter(x => !isLive(x) && !isBanned(x));
+  if (list.length) memSet('newS', k, list, 20);
+  return list;
+}
+function demoNew(k) { const p = pool().slice(0, 8); return p.map((x, i) => Object.assign({}, x, { added: Date.now() - i * 2.3 * 864e5 })); }
+function newRows(list, box, from) {
+  box.innerHTML = list.length ? list.map((x, i) => trackRow(Object.assign({}, x, { artist: x.artist + ' · ' + newAgo(x.added) }), i)).join('') : `<div class="note">${esc(t('newNone'))}</div>`;
+  bindRows(box, list, from);
+}
+async function vNew(tab) {
+  tab = tab || 'artists';
+  const v = $('#view');
+  const name = tab === 'artists' ? t('newArtists') : t('st_' + tab);
+  v.innerHTML = topBar(t('newTitle'), '<span></span>') +
+    `<div class="chips" id="nw-tabs"><a class="chip${tab === 'artists' ? ' on' : ''}" href="#/new/artists">${icon('person')}${esc(t('newArtists'))}</a>` +
+    STYLES.map(([k]) => `<a class="chip${tab === k ? ' on' : ''}" href="#/new/${k}">${esc(t('st_' + k))}</a>`).join('') + `</div>` +
+    `<div class="nwhead"><div><h2>${esc(name)}</h2><span>${esc(tab === 'artists' ? t('newArtistsSub', follows().length) : t('newStyleSub'))}</span></div><button class="btnplay" id="nw-play" hidden>${PLAY_SVG}</button></div>` +
+    `<div id="nw-list">${loadingBox()}</div>`;
+  const on = $('#nw-tabs .on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+  let list = [];
+  try { list = tab === 'artists' ? await newFromArtists() : await newByStyle(tab); }
+  catch (e) { if (e.message === 'auth') return; }
+  if (curView !== 'new') return;
+  const from = { type: 'new', name: t('newTitle') + ' · ' + name };
+  newRows(list, $('#nw-list'), from);
+  if (tab === 'artists' && !list.length) $('#nw-list').innerHTML = `<div class="note">${esc(t('newNoArtists'))}</div>`;
+  const pb = $('#nw-play'); if (list.length) { pb.hidden = false; pb.onclick = () => playList(list, 0, from); }
+}
+// bloc de l'accueil : nouveautés de vos artistes + accès aux styles
+function homeNewBlock() {
+  return `<h2 class="sec hs">${esc(t('newTitle'))}<a class="seeall" href="#/new/artists">${esc(t('seeAll'))}</a></h2>` +
+    `<div class="row" id="h-new"><div class="card sk"></div><div class="card sk"></div><div class="card sk"></div></div>` +
+    `<div class="chips home" id="h-styles">${STYLES.map(([k, c]) => `<a class="chip st" href="#/new/${k}" style="--c:${c}">${esc(t('st_' + k))}</a>`).join('')}</div>`;
+}
+async function fillHomeNew() {
+  const box = $('#h-new'); if (!box) return;
+  let list = [];
+  try { list = await newFromArtists(); } catch (e) {}
+  if (!$('#h-new')) return;
+  if (!list.length) { box.innerHTML = `<div class="note">${esc(t('newNoArtists'))}</div>`; return; }
+  const top = list.slice(0, 15);
+  box.innerHTML = top.map((x, i) => `<button class="card nwc" data-i="${i}"><span class="nwb">${esc(newAgo(x.added))}</span><img loading="lazy" src="${esc(x.th)}" alt=""><b>${esc(x.title)}</b><span>${esc(x.artist)}</span></button>`).join('');
+  box.onclick = e => { const c = e.target.closest('[data-i]'); if (c) playList(top, +c.dataset.i, { type: 'new', name: t('newTitle') }); };
+}
+
 /* ---------- Accueil ---------- */
 // Mon Flow : titre qui apparaît lettre par lettre, « Flow » en vert souligné d'un trait dessiné
 function flowTitle(txt) {
@@ -460,6 +555,7 @@ function vHome() {
   h += `<div class="quick"><a class="q" href="#/pl/LIKED">${likedCover()}<span class="n">${esc(t('liked'))}</span></a>` +
     (S.playlists ? pls.slice(0, 5).map(p => `<a class="q" href="#/pl/${encodeURIComponent(p.id)}"><img src="${esc(p.th)}" alt=""><span class="n">${esc(p.name)}</span></a>`).join('')
       : '<div class="q sk"></div><div class="q sk"></div><div class="q sk"></div>') + `</div>`;
+  h += homeNewBlock();
   // Vos mix du jour (vos artistes) + ambiances
   const tops = topArtists(6);
   if (tops.length) h += `<h2 class="sec">${esc(t('dailyMixes'))}</h2><div class="row" id="h-mix">` + tops.map((a, i) =>
@@ -487,10 +583,11 @@ function vHome() {
   });
   const hh = $('#h-hist');
   if (hh) hh.onclick = e => { const c = e.target.closest('.card'); if (c) playList(hist, +c.dataset.i, { type: 'hist', name: t('recent') }); };
+  fillHomeNew();
 }
 
 /* ---------- Vos goûts : titres passés, « ne plus proposer », synchronisation ---------- */
-var SYNC_KEYS = ['hist', 'plays', 'taste', 'ban', 'sort', 'order', 'plOrder', 'covers', 'libSort', 'flowMode', 'avoidLive', 'lang', 'savedPl', 'searches', 'moods'];
+var SYNC_KEYS = ['hist', 'plays', 'taste', 'ban', 'sort', 'order', 'plOrder', 'covers', 'libSort', 'flowMode', 'avoidLive', 'lang', 'savedPl', 'searches', 'moods', 'follows'];
 var syncApplying = false, syncTimer = 0, syncDirty = false;
 function scheduleSync() { syncDirty = true; clearTimeout(syncTimer); syncTimer = setTimeout(pushTaste, 15000); }
 function pushTaste() {
@@ -520,7 +617,7 @@ async function pullTaste() {
     const bl = LS.get('ban', { v: [], a: [] }), br = R.ban || { v: [], a: [] };
     (br.v || []).forEach(x => { if (!bl.v.some(y => y.vid === x.vid)) bl.v.push(x); }); (br.a || []).forEach(x => { if (!bl.a.some(y => y.k === x.k)) bl.a.push(x); });
     LS.set('ban', bl);
-    if (remoteNewer) ['sort', 'order', 'plOrder', 'covers', 'libSort', 'flowMode', 'avoidLive', 'lang', 'savedPl', 'searches', 'moods'].forEach(k => { if (R[k] != null) LS.set(k, R[k]); });
+    if (remoteNewer) ['sort', 'order', 'plOrder', 'covers', 'libSort', 'flowMode', 'avoidLive', 'lang', 'savedPl', 'searches', 'moods', 'follows'].forEach(k => { if (R[k] != null) LS.set(k, R[k]); });
   } finally { syncApplying = false; }
   try { localStorage.setItem('mixo.syncTs', JSON.stringify(Math.max(R.ts, localTs))); } catch (e) {}
   if (remoteNewer && R.lang && R.lang !== S.lang && I18N[R.lang]) { S.lang = R.lang; applyLang(); }
@@ -1379,12 +1476,13 @@ async function vArtist(ch, name) {
   const a = artistCache[ch];
   const from = { type: 'artist', name: a.name };
   let h = back + `<div class="ahead">${a.av ? `<img src="${esc(a.av)}" alt="">` : ''}<h1>${esc(a.name)}</h1>${a.subs ? `<span>${esc(t('subs', fmtN(a.subs)))}</span>` : ''}</div>` +
-    `<div class="pact"><span class="sp"></span><button class="ibtn" id="ar-shuf">${icon('shuffle')}</button><button class="btnplay" id="ar-play">${PLAY_SVG}</button></div>`;
+    `<div class="pact"><button class="follow${isFollowed(ch) ? ' on' : ''}" id="ar-fol">${esc(isFollowed(ch) ? t('following') : t('follow'))}</button><span class="sp"></span><button class="ibtn" id="ar-shuf">${icon('shuffle')}</button><button class="btnplay" id="ar-play">${PLAY_SVG}</button></div>`;
   if (mine.length) h += `<h2 class="sec">${esc(t('inYourLib'))}</h2><div id="ar-mine"></div>`;
   if (a.tracks.length) h += `<h2 class="sec">${esc(t('artistTitles'))}</h2><div id="ar-tr"></div>`;
   if (a.albums.length) h += `<h2 class="sec">${esc(t('albums'))}</h2><div class="row">` + a.albums.map(p => `<a class="card" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><b>${esc(p.name)}</b><span>${esc(p.count ? t('tracks', p.count) : t('qAlb'))}</span></a>`).join('') + `</div>`;
   if (!mine.length && !a.tracks.length && !a.albums.length) h += `<div class="center">${esc(t('noResult'))}</div>`;
   v.innerHTML = h;
+  $('#ar-fol').onclick = () => { toggleFollow({ ch, name: a.name, th: a.av }); const on = isFollowed(ch); const b = $('#ar-fol'); b.classList.toggle('on', on); b.textContent = on ? t('following') : t('follow'); };
   const bm = $('#ar-mine'); if (bm) { bm.innerHTML = mine.map((x, i) => trackRow(x, i)).join(''); bindRows(bm, mine, from); }
   const bt = $('#ar-tr'); if (bt) { bt.innerHTML = a.tracks.slice(0, 30).map((x, i) => trackRow(x, i)).join(''); bindRows(bt, a.tracks.slice(0, 30), from); }
   const playable = mine.concat(a.tracks.filter(x => !mine.some(y => y.vid === x.vid)));
