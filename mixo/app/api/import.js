@@ -12,7 +12,26 @@ const IMG = /^https:\/\/(i\.ytimg\.com|e-cdns-images\.dzcdn\.net|cdn-images\.dzc
 const img = v => IMG.test(v || '') ? s(v, 300) : '';
 const norm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\(.*?\)|\[.*?\]|feat\..*$|ft\..*$/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
-async function getJSON(u) { const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (Mixo)' } }); if (!r.ok) throw new Error('http ' + r.status); return r.json(); }
+async function getJSON(u) {
+  const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (Mixo)' } });
+  if (!r.ok) throw new Error('http ' + r.status);
+  const j = await r.json();
+  // Deezer répond 200 avec { error: {...} } quand le profil est privé ou introuvable
+  if (j && j.error) { const e = new Error('dz'); e.dz = j.error; throw e; }
+  return j;
+}
+// toutes les listes d'un profil Deezer + ses Coups de cœur (titres favoris), avec une raison claire si rien n'est visible
+async function deezerProfileLists(id) {
+  let user = null, lists = [], loved = 0, why = '';
+  try { user = await getJSON(`https://api.deezer.com/user/${id}`); } catch (e) { return { lists: [], why: 'nouser' }; }
+  try { const j = await getJSON(`https://api.deezer.com/user/${id}/playlists?limit=100`); lists = (j.data || []).map(p => ({ id: String(p.id), name: s(p.title, 100), th: img(p.picture_medium), count: p.nb_tracks | 0 })); }
+  catch (e) { why = 'private'; }
+  if (!lists.some(l => /coups? de c|favorite|loved/i.test(l.name))) {
+    try { const t = await getJSON(`https://api.deezer.com/user/${id}/tracks?limit=1`); loved = t.total | 0; } catch (e) { if (!why) why = 'private'; }
+    if (loved) lists.unshift({ id: 'loved' + id, name: 'Coups de cœur', th: img(user.picture_medium), count: loved, src: 'loved' });
+  }
+  return { lists, why: lists.length ? '' : (why || 'empty'), name: s(user && user.name, 80) };
+}
 // lien court Deezer (link.deezer.com/s/…) -> lien complet
 async function resolveDeezer(url) {
   if (/link\.deezer\.com|deezer\.page\.link/.test(url)) { const r = await fetch(url, { redirect: 'follow' }); url = r.url || url; }
@@ -72,10 +91,7 @@ module.exports = async (req, res) => {
       if (q.a === 'deezer') {
         const d = await resolveDeezer(s(q.url, 300));
         if (!d) return S.json(res, 400, { error: 'link' });
-        if (d.kind === 'profile') {
-          const j = await getJSON(`https://api.deezer.com/user/${d.id}/playlists?limit=100`);
-          return S.json(res, 200, { kind: 'profile', lists: (j.data || []).map(p => ({ id: String(p.id), name: s(p.title, 100), th: img(p.picture_medium), count: p.nb_tracks | 0 })) });
-        }
+        if (d.kind === 'profile') { const r = await deezerProfileLists(d.id); return S.json(res, 200, Object.assign({ kind: 'profile' }, r)); }
         const j = await getJSON(`https://api.deezer.com/${d.kind}/${d.id}`);
         return S.json(res, 200, { kind: d.kind, lists: [{ id: String(d.id), name: s(j.title, 100), th: img(j.picture_medium || j.cover_medium), count: j.nb_tracks | 0, src: d.kind }] });
       }
@@ -107,11 +123,11 @@ module.exports = async (req, res) => {
         const j = await getJSON('https://api.deezer.com/search/user?limit=12&q=' + encodeURIComponent(name));
         return S.json(res, 200, { items: (j.data || []).map(u => ({ id: String(u.id), name: s(u.name, 80), th: img(u.picture_medium || u.picture) })) });
       }
-      if (q.a === 'dzlists' && /^\d+$/.test(q.id || '')) {
-        const j = await getJSON(`https://api.deezer.com/user/${q.id}/playlists?limit=100`);
-        return S.json(res, 200, { lists: (j.data || []).map(p => ({ id: String(p.id), name: s(p.title, 100), th: img(p.picture_medium), count: p.nb_tracks | 0 })) });
+      if (q.a === 'dzlists' && /^\d+$/.test(q.id || '')) return S.json(res, 200, await deezerProfileLists(q.id));
+      if (q.a === 'deezerpl' && /^(loved)?\d+$/.test(q.id || '')) {
+        const lov = /^loved/.test(q.id);
+        return S.json(res, 200, { items: await deezerTracks(lov ? 'user' : q.kind === 'album' ? 'album' : 'playlist', lov ? q.id.slice(5) : q.id) });
       }
-      if (q.a === 'deezerpl' && /^\d+$/.test(q.id || '')) return S.json(res, 200, { items: await deezerTracks(q.kind === 'album' ? 'album' : 'playlist', q.id) });
       return S.json(res, 400, { error: 'a' });
     }
     const b = req.body || {};

@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.51';
+const VERSION = '1.52';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -798,11 +798,17 @@ function deezerSheet() {
     await new Promise(r => setTimeout(r, 250));
     try {
       const j = DEMO ? await impApi({ a: 'deezer', url: 'x' }) : await impApi({ a: 'dzlists', id: b.dataset.u });
-      if (!j.lists || !j.lists.length) return toast(t('impNoList'));
-      pickListsSheet('Deezer', j.lists, lists => saveImported('deezer', lists, l => impApi({ a: 'deezerpl', id: l.id, kind: 'playlist' }).then(r => r.items || [])));
+      if (!j.lists || !j.lists.length) return dzWhy(j.why);
+      pickListsSheet('Deezer', j.lists, lists => saveImported('deezer', lists, l => impApi({ a: 'deezerpl', id: l.id, kind: l.src === 'album' ? 'album' : 'playlist' }).then(r => r.items || [])));
     } catch (err) { toast(t('errLoad')); }
   };
   setTimeout(() => $('#dz-q') && $('#dz-q').focus(), 250);
+}
+function dzWhy(why) {
+  sheet(`<h4>Deezer</h4><div class="sub">${esc(t(why === 'private' ? 'dzPrivate' : why === 'nouser' ? 'dzNoUser' : 'dzEmpty'))}</div>` +
+    `<button class="opt" data-k="file">${icon('upload_file')}<span class="lb">${esc(t('impFile'))}<small>${esc(t('dzFileSub'))}</small></span></button>` +
+    `<button class="opt" data-k="tmm">${icon('swap_horiz')}<span class="lb">${esc(t('dzTmm'))}<small>${esc(t('dzTmmSub'))}</small></span></button>`,
+    e => { const b = e.target.closest('[data-k]'); if (!b) return; closeSheet(); if (b.dataset.k === 'file') afterNav(fileImport); else window.open('https://www.tunemymusic.com/transfer/deezer-to-youtube-music', '_blank'); });
 }
 function deezerLinkSheet() {
   inputSheet(t('impDeezerTitle'), t('impDeezerPh'), t('impNext'), async url => {
@@ -810,7 +816,7 @@ function deezerLinkSheet() {
     await new Promise(r => setTimeout(r, 250));
     try {
       const j = await impApi({ a: 'deezer', url });
-      if (!j.lists || !j.lists.length) return toast(t('impNoList'));
+      if (!j.lists || !j.lists.length) return dzWhy(j.why);
       const go = lists => saveImported('deezer', lists, l => impApi({ a: 'deezerpl', id: l.id, kind: l.src === 'album' ? 'album' : 'playlist' }).then(r => r.items || []));
       if (j.lists.length === 1) go(j.lists); else afterNav(() => pickListsSheet('Deezer', j.lists, go));
     } catch (e) { toast(e.message === 'link' ? t('impBadLink') : t('errLoad')); }
