@@ -533,7 +533,7 @@ h2.sec .cnt{font-size:14px;color:var(--tx3);font-weight:600;margin-inline-start:
 .uprow .follow{height:32px;padding:0 14px;font-size:13px}
 .card.flc{position:relative}
 .card.flc .fbadge{position:absolute;top:104px;inset-inline-end:8px;margin:0!important}
-.fav{width:30px;height:30px;border-radius:50%;border:2px solid var(--bg);object-fit:cover;display:block}
+.fav,.card img.fav{width:30px;height:30px;border-radius:50%;border:2px solid var(--bg);object-fit:cover;display:block}
 .fav.ini{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#0B0B0E;background:var(--ac)}
 .card.fcta{background:var(--s1);border-radius:12px;padding:16px;height:auto;width:200px}
 .card.fcta .fci{display:flex;width:44px;height:44px;border-radius:50%;background:var(--ac);color:#0B0B0E;align-items:center;justify-content:center;margin:0 0 10px!important}
