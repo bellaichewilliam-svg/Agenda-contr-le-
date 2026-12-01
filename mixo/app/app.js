@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.77';
+const VERSION = '1.78';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -1470,7 +1470,7 @@ function diverse(sources, ratio, max) {
   return out;
 }
 let flowBusy = false;
-async function startFlow(again) {
+async function startFlow(again, append) {
   const mode = LS.get('flowMode', 'mid'), all = pool(), name = t('flow');
   if (!all.length) return toast(t('flowEmpty'));
   const last = again && P.q[P.i];
@@ -1479,6 +1479,7 @@ async function startFlow(again) {
   const known = all.filter(x => okForFlow(x) && (!last || x.vid !== last.vid));
   if (mode === 'known' || DEMO || !P.ready) {
     const list = diverse([shuffleArr(known.slice())], [1], 60);
+    if (append) return appendQueue(list);
     return playList(list.length ? list : shuffleArr(known.slice()), 0, { type: 'flow', name });
   }
   if (flowBusy) return; flowBusy = true;
@@ -1495,13 +1496,42 @@ async function startFlow(again) {
     const disc = ids.length ? (await detailsOf([...new Set(ids)].filter(id => !knownSet.has(id)).slice(0, 150))).filter(okForFlow) : [];
     const knownPart = known.slice().sort((a, b) => val(b) - val(a)).slice(0, 80);
     const list = mode === 'mid' ? diverse([shuffleArr(knownPart), shuffleArr(disc)], [1, 1], 40) : diverse([shuffleArr(disc), shuffleArr(knownPart)], [3, 1], 40);
-    playList(list.length ? list : shuffleArr(known.slice()), 0, { type: 'flow', name });
+    if (append) appendQueue(list.length ? list : shuffleArr(known.slice()));
+    else playList(list.length ? list : shuffleArr(known.slice()), 0, { type: 'flow', name });
   } catch (e) {
-    if (e.message !== 'auth' && e.message !== 'quota') playList(diverse([shuffleArr(known.slice())], [1], 60), 0, { type: 'flow', name });
+    if (e.message !== 'auth' && e.message !== 'quota') { const l = diverse([shuffleArr(known.slice())], [1], 60); if (append) appendQueue(l); else playList(l, 0, { type: 'flow', name }); }
   } finally { flowBusy = false; }
 }
 // Mon Flow ne s'arrête jamais : arrivé au bout, une nouvelle série variée
 function flowAgain() { startFlow(true); }
+// La suite est préparée AVANT la fin : appli en fond, le téléphone ralentit Mixo au moment où un titre se termine,
+// donc le lecteur YouTube doit déjà avoir les titres suivants pour enchaîner tout seul.
+function appendQueue(list) {
+  const have = new Set(P.q.map(x => x.vid)), add = (list || []).filter(x => x && x.vid && !have.has(x.vid) && have.add(x.vid));
+  if (!add.length) return;
+  P.q = P.q.concat(add); P.orig = (P.orig || []).concat(add);
+  growChunk(); updateNow();
+}
+async function mixNext(seed) {
+  const ids = await mixIds(seed.vid); if (!ids.length) return [];
+  const have = new Set(P.q.map(x => x.vid));
+  const det = await detailsOf(ids.filter(id => !have.has(id)));
+  const keys = new Set(P.q.map(dupKey));
+  return det.filter(x => { const k = dupKey(x); if (keys.has(k) || isBanned(x) || (avoidLive() && isLive(x)) || (x.dur && (x.dur > 900 || x.dur < 60))) return false; keys.add(k); return true; });
+}
+function prepareAhead() {
+  if (!P.ready || P.cued || !P.q.length) return;
+  // longue liste : le lecteur ne connaît qu'une partie des titres, on avance la fenêtre avant d'en atteindre le bout
+  const k = kOf(P.i);
+  if (k >= 0 && k >= P.clen - 3 && qAt(P.clen - 1) < P.q.length - 1) growChunk();
+  // fin de la liste proche : on ajoute la suite (Mon Flow, répéter, ou titres du même style)
+  if (P.i < P.q.length - 3 || P.aheadFor === P.q.length) return;
+  P.aheadFor = P.q.length;
+  if (P.from && P.from.type === 'flow') return startFlow(true, true);
+  if (P.rep === 'all' && !P.mix) return appendQueue(P.orig.map(x => Object.assign({}, x)));
+  let j = P.q.length - 1; while (j >= 0 && !P.q[j].vid) j--;
+  if (j >= 0) mixNext(P.q[j]).then(l => { if (l.length >= 3) appendQueue(l.slice(0, 40)); }).catch(() => {});
+}
 // Ambiances : une liste YouTube choisie par thème (gardée 7 jours sur le téléphone)
 const MOODS = [['calme', '#3E6E8E'], ['blues', '#2F4A7A'], ['fete', '#A0306A'], ['sport', '#B4462B'], ['jazz', '#7A5A2E'], ['rock', '#5A5A62'], ['soul', '#6B3E8E'], ['y80', '#2E7A6A'], ['y90', '#8E6A2E'], ['y2000', '#3E5A8E'], ['fr', '#2E5E8E'], ['he', '#2E6E5A'], ['orient', '#8E4A2E']];
 const MOODQ = { calme: 'chill relaxing music playlist', blues: 'best blues songs playlist', fete: 'party hits playlist', sport: 'workout music playlist', jazz: 'jazz classics playlist', rock: 'classic rock hits playlist', soul: 'rnb soul classics playlist', y80: '80s greatest hits playlist', y90: '90s greatest hits playlist', y2000: '2000s hits playlist', fr: 'chanson française classiques playlist', he: 'שירים ישראליים להיטים פלייליסט', orient: 'musique orientale playlist' };
@@ -2758,6 +2788,7 @@ function onYTState(e) {
     }
     P.liveSkips = 0;
     if (P.q[P.i + 1] && !P.q[P.i + 1].vid) findAhead(P.i + 1);
+    prepareAhead();
     if (tr && P.counted !== P.i + tr.vid) { P.counted = P.i + tr.vid; noteListen(P.cur); P.cur = { tr, max: 0, dur: tr.dur || 0 }; countPlay(tr); }
     updateNow(); markRows(); saveNow();
   } else if (st === 2) { if (autoResume()) return; P.playing = false; updatePlayBtns(); markRows(); saveNow(); }
