@@ -47,7 +47,7 @@ Le formulaire est en anglais : copier les réponses ci-dessous telles quelles.
 
 **How do you store / cache API data?**
 
-> Search results and channel/playlist metadata are cached for at most 7 days (on the user's device and in our database) and refreshed after that, well within the 30-day limit. Users' own data (their playlists) stays on YouTube; we only keep their YouTube channel id and display name to run the app. Users can disconnect at any time (see privacy policy).
+> Search results and channel/playlist metadata are cached for at most 7 days and refreshed after that. On our server we keep the user's YouTube channel id, name and picture, language, visit dates, the videos played in Mixo (id, title, artist, date) for app statistics, and synced app settings. Every night an automatic job deletes plays, messages, cached YouTube data and shared playlist copies older than 30 days, and the name and picture of users inactive for 30 days, so no YouTube API data is kept more than 30 days without refresh. Users can sign out, revoke access in their Google account, and ask for deletion from the app. Full details: https://mixo-app.vercel.app/confidentialite.html
 
 **Do you display ads / charge users?** No. Mixo is free during the beta.
 
