@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.55';
+const VERSION = '1.56';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -882,15 +882,27 @@ async function spotifyBack() {
   return true;
 }
 // un titre touché : on le cherche tout de suite
-async function findNow(tr) {
-  toast(t('impFinding'));
+async function findNow(tr, quiet) {
+  if (!quiet) toast(t('impFinding'));
   try { const j = await impApi(null, { a: 'match', items: [{ title: tr.title, artist: tr.artist, url: tr.url || '' }] }); const v = (j.vids || [])[0]; if (v) { tr.vid = v; if (!tr.th) tr.th = `https://i.ytimg.com/vi/${v}/mqdefault.jpg`; return true; } } catch (e) {}
   try {
     const sr = await yt('search', { part: 'snippet', type: 'video', videoCategoryId: '10', maxResults: 5, q: (tr.artist ? tr.artist + ' ' : '') + tr.title });
     const p = (sr.items || []).find(x => / - Topic$/.test(x.snippet.channelTitle || '')) || (sr.items || [])[0];
     if (p) { tr.vid = p.id.videoId; tr.nomatch = false; if (!tr.th) tr.th = thumb(p.snippet); return true; }
-  } catch (e) { if (e.message === 'quota') return false; }
-  toast(t('impNotFound')); return false;
+  } catch (e) { if (e.message === 'quota') { tr.qfail = true; return false; } }
+  if (!quiet) toast(t('impNotFound')); return false;
+}
+// liste importée : le titre suivant pas encore retrouvé est cherché pendant que le titre en cours joue
+const nextFind = {};
+async function findAhead(i) {
+  const tr = P.q[i]; if (!tr || tr.vid || nextFind[i + ':' + tr.title]) return;
+  nextFind[i + ':' + tr.title] = 1;
+  if (await findNow(tr, true)) keepFound();
+}
+let keepT = 0;
+function keepFound() {
+  clearTimeout(keepT);
+  keepT = setTimeout(() => { const f = P.from; if (f && f.type === 'pl' && S.items[f.id] && S.items[f.id].some(x => !x.vid)) saveMatched(f.id); }, 4000);
 }
 // mes listes importées, sur tous mes appareils (gardées sur le serveur)
 async function syncImports() {
@@ -2524,10 +2536,9 @@ function playList(list, idx, from, shuffle, keepMix) {
   P.cued = false; if (!keepMix) P.mix = null;
   if (!list || !list.length) return;
   if (list.some(x => !x.vid)) {
+    // liste importée : on garde tous les titres ; ceux pas encore retrouvés sur YouTube le sont au moment de les jouer
     const want = list[idx];
-    if (want && !want.vid) { findNow(want).then(ok => { if (ok) playList(list, list.indexOf(want), from, shuffle, keepMix); }); return; }
-    list = list.filter(x => x.vid); idx = Math.max(0, list.indexOf(want));
-    if (!list.length) { toast(t('impSearching')); return; }
+    if (want && !want.vid) { findNow(want).then(ok => { if (ok) { keepFound(); playList(list, list.indexOf(want), from, shuffle, keepMix); } }); return; }
   }
   let q = list.slice(); P.orig = q.slice();
   P.shuf = !!shuffle;
@@ -2537,11 +2548,27 @@ function playList(list, idx, from, shuffle, keepMix) {
   loadChunk(idx, 0);
   P.playing = true; updateNow(); markRows(); watchStart();
 }
-function loadChunk(i, start) {
+function loadChunk(i, start, tries) {
   P.cued = false;
   if (!P.ready) { P.pending = () => loadChunk(i, start); return; }
-  P.chunk = Math.max(0, i - 20);
-  const ids = P.q.slice(P.chunk, P.chunk + CH).map(x => x.vid);
+  const tr = P.q[i]; if (!tr) return;
+  if (!tr.vid) {
+    // titre importé pas encore retrouvé : on le cherche, sinon on passe au suivant
+    P.i = i; updateNow();
+    findNow(tr, (tries || 0) > 0).then(ok => {
+      if (P.q[i] !== tr) return;
+      if (ok) { keepFound(); loadChunk(i, start); return; }
+      tr.nomatch = true;
+      if (!tr.qfail && (tries || 0) < 4 && i + 1 < P.q.length) loadChunk(i + 1, 0, (tries || 0) + 1);
+      else { P.playing = false; updatePlayBtns(); if (tr.qfail) limitNotice && limitNotice(); }
+    });
+    return;
+  }
+  // on ne charge que les titres déjà retrouvés, à la suite (YouTube passe tout seul de l'un à l'autre)
+  let a = i; while (a > 0 && a > i - 20 && P.q[a - 1].vid) a--;
+  let b = i + 1; while (b < P.q.length && b < a + CH && P.q[b].vid) b++;
+  P.chunk = a;
+  const ids = P.q.slice(a, b).map(x => x.vid);
   P.clen = ids.length; P.skip = true;
   P.yt.loadPlaylist(ids, i - P.chunk, start || 0);
   P.yt.setLoop(false);
@@ -2578,6 +2605,7 @@ function onYTState(e) {
       P.skip = true; P.yt.nextVideo(); return;
     }
     P.liveSkips = 0;
+    if (P.q[P.i + 1] && !P.q[P.i + 1].vid) findAhead(P.i + 1);
     if (tr && P.counted !== P.i + tr.vid) { P.counted = P.i + tr.vid; noteListen(P.cur); P.cur = { tr, max: 0, dur: tr.dur || 0 }; countPlay(tr); }
     updateNow(); markRows(); saveNow();
   } else if (st === 2) { P.playing = false; updatePlayBtns(); markRows(); }
@@ -2598,16 +2626,18 @@ function next() {
   if (!P.q.length) return;
   if (P.i + 1 >= P.q.length) { if (P.mix) startMix(P.q[P.i], true); else if (P.from && P.from.type === 'flow') flowAgain(); else if (P.rep === 'all') loadChunk(0, 0); return; }
   P.skip = true;
-  if (P.ready && P.i + 1 < P.chunk + P.clen) P.yt.nextVideo(); else loadChunk(P.i + 1, 0);
+  const inChunk = P.ready && P.i + 1 < P.chunk + P.clen;
   P.i++; updateNow();
+  if (inChunk) P.yt.nextVideo(); else loadChunk(P.i, 0);
 }
 function prev() {
   if (!P.q.length) return;
   if (P.ready && P.yt.getCurrentTime && P.yt.getCurrentTime() > 3) { P.yt.seekTo(0); return; }
   if (P.i <= 0) { P.ready && P.yt.seekTo(0); return; }
   P.skip = true;
-  if (P.ready && P.i - 1 >= P.chunk) P.yt.previousVideo(); else loadChunk(P.i - 1, 0);
+  const inChunk = P.ready && P.i - 1 >= P.chunk;
   P.i--; updateNow();
+  if (inChunk) P.yt.previousVideo(); else loadChunk(P.i, 0);
 }
 function toggle() {
   if (!P.ready || !P.q.length) return;
@@ -2693,7 +2723,7 @@ function updateNow() {
   $('#l-add').textContent = t('qAdd'); $('#l-art').textContent = t('qArt'); $('#l-alb').textContent = t('qAlb'); $('#l-mix').textContent = t('qMix'); $('#l-share').textContent = t('share');
   $('#p-art2').style.visibility = '';
   nl.innerHTML = `<h5>${esc(t('upNext'))}</h5>` + nx.map((x, k) => trackRow(x, P.i + 1 + k).replace(/<button class="ibtn lkb[\s\S]*?<\/button><button class="ibtn" data-act="more">[\s\S]*?<\/button>/, '')).join('');
-  nl.onclick = e => { const r = e.target.closest('.tr'); if (!r) return; const j = +r.dataset.i; P.skip = true; if (P.ready && j < P.chunk + P.clen) P.yt.playVideoAt(j - P.chunk); else loadChunk(j, 0); P.i = j; updateNow(); };
+  nl.onclick = e => { const r = e.target.closest('.tr'); if (!r) return; const j = +r.dataset.i; P.skip = true; const inC = P.ready && j >= P.chunk && j < P.chunk + P.clen; P.i = j; updateNow(); if (inC) P.yt.playVideoAt(j - P.chunk); else loadChunk(j, 0); };
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({ title: tr.title, artist: tr.artist, album: 'Mixo', artwork: [{ src: `https://i.ytimg.com/vi/${tr.vid}/hqdefault.jpg`, sizes: '480x360', type: 'image/jpeg' }] });
   }
@@ -2802,7 +2832,7 @@ function swipe(zone, moving, onTap) {
         }, 200);
       } else moving.style.transform = '';
     }
-    if (go === 'next') next(); else if (go === 'prev') { P.skip = true; if (P.i > 0) { if (P.ready && P.i - 1 >= P.chunk) P.yt.previousVideo(); else loadChunk(P.i - 1, 0); P.i--; updateNow(); } }
+    if (go === 'next') next(); else if (go === 'prev') { P.skip = true; if (P.i > 0) { const inC = P.ready && P.i - 1 >= P.chunk; P.i--; updateNow(); if (inC) P.yt.previousVideo(); else loadChunk(P.i, 0); } }
     else if (!moved && onTap) onTap();
     if (horiz) zone.dataset.swiped = '1';
     x0 = null;
