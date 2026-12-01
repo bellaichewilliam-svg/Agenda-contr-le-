@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.45';
+const VERSION = '1.46';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -225,7 +225,7 @@ function trackVisit() {
   fetch('/api/track', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + S.token }, body: JSON.stringify({ type: 'visit', lang: S.lang }) })
     .then(r => r.json()).then(j => {
       if (j && j.owner) { S.owner = true; LS.set('owner', true); refresh(['settings']); }
-      if (j && j.ok) { LS.del('blocked'); pullTaste(); startUnread(); LS.set('mode', j.mode || 'ok'); if (j.mode === 'off') offGate(); }
+      if (j && j.ok) { LS.del('blocked'); pullTaste(); startUnread(); setTimeout(publishLists, 8000); LS.set('mode', j.mode || 'ok'); if (j.mode === 'off') offGate(); }
     }).catch(() => {});
 }
 // Mixo est sur invitation : tant que le patron n'a pas autorisé la personne, l'appli reste fermée
@@ -269,8 +269,9 @@ const savedPls = () => LS.get('savedPl', []).map((p, i) => Object.assign({ pos: 
 const withCover = p => { const c = LS.get('covers', {})[p.id]; return c ? Object.assign({}, p, { th: c }) : p; };
 const allPls = () => (S.playlists || []).concat(savedPls().filter(p => !(S.playlists || []).some(q => q.id === p.id))).map(withCover);
 async function plMeta(id) {
-  if (S.plMeta[id]) return S.plMeta[id];
+  if (S.plMeta[id] && !(/^MX/.test(id) && !(S.items[id] && S.items[id].length))) return S.plMeta[id];
   if (/^MX/.test(id)) {
+    if (DEMO && /^MXdemo/.test(id)) { if (!S.liked) await loadLiked().catch(() => {}); DEMO_PEOPLE.forEach(demoFriendLists); if (S.plMeta[id]) return S.plMeta[id]; }
     const r = await fetch('/api/shared?id=' + encodeURIComponent(id)).catch(() => null);
     const j = r && r.ok ? await r.json() : null;
     if (!j) return S.plMeta[id] = { id, name: '', th: '', own: false };
@@ -363,7 +364,8 @@ let lastRoute = '';
 const navStack = [];
 function routeTitle(a, b, c) {
   if (a === 'search') return t('search'); if (a === 'library') return t('library'); if (a === 'settings') return t('settings');
-  if (a === 'new') return t('newTitle'); if (a === 'inbox') return t('inbox'); if (a === 'artist') return c || '';
+  if (a === 'new') return t('newTitle'); if (a === 'inbox') return t('inbox'); if (a === 'friends') return t('friendsTitle');
+  if (a === 'u') return ((S.users || {})[b] || {}).name || t('friendsTitle'); if (a === 'artist') return c || '';
   if (a === 'pl') { const i = plInfo(b); return i.liked ? t('liked') : i.name || ''; }
   if (a === 't') return '';
   return 'mixo';
@@ -422,6 +424,8 @@ function route(keep) {
   else if (a === 'settings') vSettings();
   else if (a === 'new') vNew(b);
   else if (a === 'inbox') vInbox();
+  else if (a === 'u') vUser(b);
+  else if (a === 'friends') vFriends();
   else vHome();
   renderNav();
   window.scrollTo(0, keep ? y : 0);
@@ -429,7 +433,7 @@ function route(keep) {
 function refresh(views) { if (views.includes(curView)) route(true); }
 window.addEventListener('hashchange', () => route(false));
 function renderNav() {
-  const n = $('#nav'), cv = curView === 'pl' ? 'library' : curView === 'artist' ? 'search' : curView === 'new' || curView === 'inbox' ? 'home' : curView;
+  const n = $('#nav'), cv = curView === 'pl' ? 'library' : curView === 'artist' ? 'search' : curView === 'new' || curView === 'inbox' || curView === 'u' || curView === 'friends' ? 'home' : curView;
   n.innerHTML = [['home', '#/', 'home'], ['search', '#/search', 'search'], ['library', '#/library', 'library_music']]
     .map(([k, h, ic]) => `<a href="${h}" class="${cv === k ? 'on' : ''}">${icon(ic)}${esc(t(k))}</a>`).join('');
 }
@@ -490,11 +494,24 @@ function logoutTo() { fetch('/api/logout', { method: 'POST', credentials: 'same-
 async function social(a, body, q) {
   if (DEMO) return demoSocial(a, body, q);
   const r = body ? await fetch('/api/social', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ a }, body)) })
-    : await fetch('/api/social?a=' + a + (q ? '&q=' + encodeURIComponent(q) : ''), { credentials: 'same-origin', cache: 'no-store' });
+    : await fetch('/api/social?a=' + a + (q ? (typeof q === 'object' ? '&' + new URLSearchParams(q) : '&q=' + encodeURIComponent(q)) : ''), { credentials: 'same-origin', cache: 'no-store' });
   if (!r.ok) throw new Error('social ' + r.status);
   return r.json();
 }
 const DEMO_PEOPLE = [{ cid: 'UCdemo1', name: 'Estelle Cohen', avatar: '' }, { cid: 'UCdemo2', name: 'Yentl Levi', avatar: '' }, { cid: 'UCdemo3', name: 'Dan Amar', avatar: '' }, { cid: 'UCdemo4', name: 'Sarah Benhamou', avatar: '' }];
+// démo : chaque ami a ses propres listes (titres mélangés), comme une vraie copie publiée
+function demoFriendLists(u) {
+  const names = { UCdemo1: ['Été à Tel Aviv', 'Chill du dimanche', 'Années 2000', 'Pour courir'], UCdemo2: ['Mizrahi party', 'Douceur', 'Road trip'], UCdemo3: ['Soirée rap', 'Classiques FR', 'Vinyles'], UCdemo4: ['Jazz du soir', 'Pop 2024'] }[u.cid] || ['Mix'];
+  const P0 = pool();
+  return names.map((n, k) => {
+    const id = 'MXdemo' + u.cid.slice(-1) + k + 'xx';
+    if ((!S.items[id] || !S.items[id].length) && P0.length) { const it = P0.slice().sort((x, y) => ((x.vid + n).length * 7 + x.title.charCodeAt(0) * (k + 3)) % 11 - ((y.vid + n).length * 7 + y.title.charCodeAt(0) * (k + 3)) % 11).slice(0, 6 + k).map((x, i, a) => Object.assign({}, x, { added: a.length - i, pos: i })); S.items[id] = it; }
+    const th = S.items[id] && S.items[id][0] ? S.items[id][0].th : '';
+    const cnt = (S.items[id] || []).length;
+    S.plMeta[id] = { id, name: n, th, count: cnt, chName: t('listOf', u.name.split(' ')[0]), own: false, shared: true };
+    return { id, name: n, th, count: cnt };
+  });
+}
 function demoSocial(a, body, q) {
   const p = pool().concat([0, 1, 2, 3].map(i => ({ vid: 'v' + i, title: 'Titre ' + i, artist: 'Artiste', th: '' })));
   if (a === 'friends') return Promise.resolve({ items: DEMO_PEOPLE.slice(0, 3), visible: LS.get('demoVis', true) });
@@ -506,6 +523,15 @@ function demoSocial(a, body, q) {
     { id: 1, kind: 'react', item: { title: p[0].title }, word: 'love', created: new Date(Date.now() - 36e5 * 50).toISOString(), read: true, from_cid: 'UCdemo2', from_name: 'Yentl Levi' }] });
   if (a === 'read') { LS.set('demoRead', true); return Promise.resolve({ ok: true }); }
   if (a === 'visible') { LS.set('demoVis', body.on); return Promise.resolve({ ok: true }); }
+  if (a === 'profile') {
+    const u = DEMO_PEOPLE.find(x => x.cid === q.cid) || DEMO_PEOPLE[0], pls = demoFriendLists(u);
+    const fol = LS.get('demoFol', ['UCdemo1']);
+    return Promise.resolve({ cid: u.cid, name: u.name, avatar: '', following: fol.includes(u.cid), followers: 7, shares: true, lists: pls.map(p => ({ id: p.id, name: p.name, th: p.th, count: p.count })) });
+  }
+  if (a === 'follow') { let f = LS.get('demoFol', ['UCdemo1']); f = body.on ? [...new Set(f.concat(body.cid))] : f.filter(x => x !== body.cid); LS.set('demoFol', f); return Promise.resolve({ ok: true }); }
+  if (a === 'following') { const f = LS.get('demoFol', ['UCdemo1']); return Promise.resolve({ items: DEMO_PEOPLE.filter(x => f.includes(x.cid)).map(x => Object.assign({ nlists: 5 }, x)) }); }
+  if (a === 'flists') { const f = LS.get('demoFol', ['UCdemo1']); return Promise.resolve({ items: DEMO_PEOPLE.filter(x => f.includes(x.cid)).flatMap(u => demoFriendLists(u).slice(0, 3).map(p => ({ cid: u.cid, name: u.name, avatar: '', list: p }))) }); }
+  if (a === 'share' || a === 'publish') return Promise.resolve({ ok: true });
   if (a === 'send') { window.__sent = (window.__sent || []).concat([body]); return Promise.resolve({ ok: body.to.length }); }
   return Promise.resolve({});
 }
@@ -579,14 +605,14 @@ async function makeSnapshot(o, word) {
 const REACTS = ['thanks', 'love', 'added'];
 async function vInbox() {
   const v = $('#view');
-  v.innerHTML = topBar(t('inbox'), '<span></span>') + `<div id="ib">${loadingBox()}</div>`;
+  v.innerHTML = topBar(t('inbox'), `<a class="ibtn" href="#/friends" aria-label="friends">${icon('group')}</a>`) + `<div id="ib">${loadingBox()}</div>`;
   let items = [];
   try { items = (await social('inbox')).items || []; } catch (e) { if (curView === 'inbox') $('#ib').innerHTML = errorBox(); return; }
   if (curView !== 'inbox') return;
   if (items.some(x => !x.read)) social('read', {}).then(() => { S.unread = 0; }).catch(() => {});
   if (!items.length) { $('#ib').innerHTML = `<div class="center ibempty">${icon('forward_to_inbox')}<p>${esc(t('inboxEmpty'))}</p></div>`; return; }
   $('#ib').innerHTML = items.map((m, i) => {
-    const who = `<div class="ibh">${avatarHTML(m)}<div><b>${esc(m.from_name || '')}</b><span>${esc(newAgo(Date.parse(m.created)))}${m.read ? '' : ' · <i class="nw">' + esc(t('newBadge')) + '</i>'}</span></div></div>`;
+    const who = `<div class="ibh"><a href="#/u/${encodeURIComponent(m.from_cid)}">${avatarHTML(m)}</a><div><b>${esc(m.from_name || '')}</b><span>${esc(newAgo(Date.parse(m.created)))}${m.read ? '' : ' · <i class="nw">' + esc(t('newBadge')) + '</i>'}</span></div></div>`;
     if (m.kind === 'react') return `<div class="ibm react">${who}<p>${esc(t('reacted', m.item.title || ''))} <b>${esc(t('w_' + m.word))}</b></p></div>`;
     const it = m.item || {};
     const card = m.kind === 'track'
@@ -607,6 +633,87 @@ async function vInbox() {
     if (m.kind === 'track') { const tr = mkTrack(it.vid, it.title, it.artist, it.th); tr.title = it.title; tr.artist = it.artist; playList([tr], 0, { type: 'share', name: t('fromFriend', (m.from_name || '').split(' ')[0]) }); }
     else location.hash = '#/pl/' + encodeURIComponent(it.id) + qs;
   };
+}
+
+/* ---------- Profils d'amis : suivre, voir et écouter leurs listes ---------- */
+S.users = S.users || {};
+const followBtn = (u) => `<button class="follow${u.following ? ' on' : ''}" data-fol="${esc(u.cid)}">${esc(u.following ? t('following') : t('follow'))}</button>`;
+function bindFollow(box, list) {
+  box.addEventListener('click', e => {
+    const b = e.target.closest('[data-fol]'); if (!b) return; e.preventDefault(); e.stopPropagation();
+    const on = !b.classList.contains('on'), cid = b.dataset.fol;
+    b.classList.toggle('on', on); b.textContent = on ? t('following') : t('follow');
+    const u = (list || []).find(x => x.cid === cid); if (u) u.following = on;
+    social('follow', { cid, on }).then(() => { LS.del('m.flists'); toast(on ? t('followed', (S.users[cid] || u || {}).name || '') : t('unfollowed', (S.users[cid] || u || {}).name || '')); }).catch(() => toast(t('errLoad')));
+  });
+}
+async function vUser(cid) {
+  const v = $('#view');
+  const back = `<div class="pl-top art-top"><button class="ibtn" onclick="history.length>1?history.back():location.hash='#/friends'">${icon('arrow_back')}</button></div>`;
+  v.innerHTML = back + loadingBox();
+  let u;
+  try { u = await social('profile', null, { cid }); } catch (e) { v.innerHTML = back + errorBox(); return; }
+  if (curView !== 'u') return;
+  if (!u || u.none) { v.innerHTML = back + `<div class="center">${esc(t('noResult'))}</div>`; return; }
+  S.users[cid] = u;
+  const lists = u.lists || [];
+  lists.forEach(p => { S.plMeta[p.id] = S.plMeta[p.id] || { id: p.id, name: p.name, th: p.th, count: p.count, chName: t('listOf', u.name.split(' ')[0]), own: false, shared: true }; });
+  v.innerHTML = back + `<div class="uhead">${avatarHTML(u, 'uav')}<h1>${esc(u.name)}</h1><span>${esc(t('followersN', u.followers || 0))} · ${esc(t('listsN', lists.length))}</span>` +
+    `<div class="uact">${followBtn(u)}<button class="ibtn" id="u-send" aria-label="send">${icon('forward_to_inbox')}</button></div></div>` +
+    (lists.length ? `<h2 class="sec">${esc(t('hisLists'))}</h2><div class="agrid">` + lists.map(p => `<a class="acard" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><b>${esc(p.name)}</b><span>${esc(t('tracks', p.count))}</span></a>`).join('') + `</div>`
+      : `<div class="center">${esc(u.shares === false ? t('noShare') : t('noListsYet'))}</div>`);
+  bindFollow(v, [u]);
+  $('#u-send').onclick = () => location.hash = '#/inbox';
+}
+async function vFriends() {
+  const v = $('#view');
+  v.innerHTML = topBar(t('friendsTitle'), '<span></span>') +
+    `<form class="sfield" id="fr-form" onsubmit="return false">${icon('search')}<input id="fr-q" type="search" autocomplete="off" placeholder="${esc(t('findFriend'))}"></form>` +
+    `<div id="fr-res"></div><h2 class="sec">${esc(t('youFollow'))}</h2><div id="fr-fol">${loadingBox()}</div>`;
+  const row = u => `<a class="uprow" href="#/u/${encodeURIComponent(u.cid)}">${avatarHTML(u)}<span class="nm"><b>${esc(u.name)}</b>${u.nlists != null ? `<small>${esc(t('listsN', u.nlists))}</small>` : ''}</span>${followBtn(u)}</a>`;
+  let fol = [];
+  try { fol = ((await social('following')).items || []).map(u => Object.assign(u, { following: true })); } catch (e) {}
+  if (curView !== 'friends') return;
+  fol.forEach(u => S.users[u.cid] = u);
+  $('#fr-fol').innerHTML = fol.length ? fol.map(row).join('') : `<div class="note">${esc(t('followNobody'))}</div>`;
+  bindFollow($('#fr-fol'), fol);
+  let qt = 0, res = [];
+  bindFollow($('#fr-res'), res);
+  $('#fr-q').oninput = e => {
+    clearTimeout(qt); const q = e.target.value.trim();
+    if (q.length < 2) { $('#fr-res').innerHTML = ''; return; }
+    qt = setTimeout(() => social('search', null, q).then(j => {
+      res.length = 0; (j.items || []).forEach(u => { u.following = fol.some(f => f.cid === u.cid); S.users[u.cid] = u; res.push(u); });
+      $('#fr-res').innerHTML = res.length ? res.map(row).join('') : `<div class="note">${esc(t('nobodyFound'))}</div>`;
+    }).catch(() => {}), 300);
+  };
+}
+// accueil : les listes des personnes suivies
+function homeFriendsBlock() {
+  return `<h2 class="sec hs">${esc(t('friendLists'))}<a class="seeall" href="#/friends">${esc(t('friendsTitle'))}</a></h2><div class="row" id="h-fl"><div class="card sk"></div><div class="card sk"></div></div>`;
+}
+async function fillHomeFriends() {
+  const box = $('#h-fl'); if (!box) return;
+  let items = memGet('flists', 'v1', 10 * 60e3);
+  if (!items) { try { items = (await social('flists')).items || []; if (!DEMO) memSet('flists', 'v1', items, 2); } catch (e) { items = []; } }
+  if (!$('#h-fl')) return;
+  if (!items.length) { box.innerHTML = `<a class="card fcta" href="#/friends"><span class="fci">${icon('group_add')}</span><b>${esc(t('findFriends'))}</b><span>${esc(t('findFriendsSub'))}</span></a>`; return; }
+  box.innerHTML = items.map(x => { const p = x.list; S.plMeta[p.id] = S.plMeta[p.id] || { id: p.id, name: p.name, th: p.th, count: p.count, chName: t('listOf', (x.name || '').split(' ')[0]), own: false, shared: true };
+    return `<a class="card flc" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><span class="fbadge">${avatarHTML(x, 'fav')}</span><b>${esc(p.name)}</b><span>${esc(x.name)}</span></a>`; }).join('');
+}
+// publier mes listes pour ceux qui me suivent (une fois toutes les 12 h, si le réglage est activé)
+async function publishLists() {
+  if (DEMO || !S.server || LS.get('shareLists', true) === false) return;
+  if (Date.now() - LS.get('pubAt', 0) < 12 * 3600e3) return;
+  const mine = (S.playlists || []).filter(p => p.own).slice(0, 25);
+  if (!mine.length) return;
+  const lists = [];
+  for (const p of mine) {
+    try { const it = await loadItems(p.id); if (it && it.length) lists.push({ id: p.id, name: p.name, th: p.th, items: it.slice(0, 200).map(x => ({ vid: x.vid, title: x.title, artist: x.artist, th: x.th, dur: x.dur || 0 })) }); }
+    catch (e) { if (e.message === 'quota' || e.message === 'auth') return; }
+    await new Promise(r => setTimeout(r, 150));
+  }
+  try { await social('publish', { lists, by: ((S.me && S.me.name) || '').split(' ')[0] }); LS.set('pubAt', Date.now()); } catch (e) {}
 }
 
 /* ---------- Nouveautés ---------- */
@@ -738,7 +845,7 @@ function vHome() {
   h += `<div class="quick"><a class="q" href="#/pl/LIKED">${likedCover()}<span class="n">${esc(t('liked'))}</span></a>` +
     (S.playlists ? pls.slice(0, 5).map(p => `<a class="q" href="#/pl/${encodeURIComponent(p.id)}"><img src="${esc(p.th)}" alt=""><span class="n">${esc(p.name)}</span></a>`).join('')
       : '<div class="q sk"></div><div class="q sk"></div><div class="q sk"></div>') + `</div>`;
-  h += homeNewBlock();
+  h += homeFriendsBlock() + homeNewBlock();
   // Vos mix du jour (vos artistes) + ambiances
   const tops = topArtists(6);
   if (tops.length) h += `<h2 class="sec">${esc(t('dailyMixes'))}</h2><div class="row" id="h-mix">` + tops.map((a, i) =>
@@ -766,7 +873,7 @@ function vHome() {
   });
   const hh = $('#h-hist');
   if (hh) hh.onclick = e => { const c = e.target.closest('.card'); if (c) playList(hist, +c.dataset.i, { type: 'hist', name: t('recent') }); };
-  fillHomeNew();
+  fillHomeNew(); fillHomeFriends();
 }
 
 /* ---------- Vos goûts : titres passés, « ne plus proposer », synchronisation ---------- */
@@ -1407,7 +1514,9 @@ function vSettings() {
     `<div class="grp"><h3>${esc(t('listening'))}</h3><button class="opt" id="set-live"><span class="lb">${esc(t('avoidLive'))}<small>${esc(t('avoidLiveSub'))}</small></span><span class="sw${avoidLive() ? ' on' : ''}"></span></button>` +
     (() => { const b = banList(); const items = b.a.map(x => ['a', x.k, x.name, t('artist')]).concat(b.v.map(x => ['v', x.vid, x.title, x.artist]));
       return items.length ? `<div class="sub-h">${esc(t('bannedList'))}</div>` + items.map(([z, k, n, sub]) => `<div class="opt ban"><span class="lb">${esc(n)}<small>${esc(sub)}</small></span><button class="unban" data-z="${z}" data-k="${esc(k)}">${esc(t('unban'))}</button></div>`).join('') : ''; })() + `</div>` +
-    `<div class="grp"><h3>${esc(t('friendsTitle'))}</h3><button class="opt" id="set-vis"><span class="lb">${esc(t('visibleOpt'))}<small>${esc(t('visibleSub'))}</small></span><span class="sw${LS.get('visible', true) ? ' on' : ''}"></span></button></div>` +
+    `<div class="grp"><h3>${esc(t('friendsTitle'))}</h3><button class="opt" id="set-vis"><span class="lb">${esc(t('visibleOpt'))}<small>${esc(t('visibleSub'))}</small></span><span class="sw${LS.get('visible', true) ? ' on' : ''}"></span></button>` +
+    `<button class="opt" id="set-share"><span class="lb">${esc(t('shareListsOpt'))}<small>${esc(t('shareListsSub'))}</small></span><span class="sw${LS.get('shareLists', true) ? ' on' : ''}"></span></button>` +
+    `<a class="opt" href="#/friends">${icon('group')}<span class="lb">${esc(t('friendsTitle'))}</span>${icon('chevron_right')}</a></div>` +
     `<div class="grp"><h3>${esc(t('braveTitle'))}</h3>` +
     (isAndroid ? `<button class="opt" id="set-brave"><span class="lb">${esc(t('setBraveOpen'))}<small>${esc(t('setBraveSub'))}</small></span><span class="sw${braveOn() ? ' on' : ''}"></span></button>` : '') +
     `<p>${esc(t('braveText'))}</p></div>` +
@@ -1418,6 +1527,7 @@ function vSettings() {
   $('#view').querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; LS.set('lang', S.lang); applyLang(); route(true); updateNow(); });
   $('#logout').onclick = logout;
   $('#view').querySelectorAll('.unban').forEach(b => b.onclick = () => { const l = banList(); if (b.dataset.z === 'a') l.a = l.a.filter(x => x.k !== b.dataset.k); else l.v = l.v.filter(x => x.vid !== b.dataset.k); LS.set('ban', l); vSettings(); });
+  $('#set-share').onclick = () => { const on = !LS.get('shareLists', true); LS.set('shareLists', on); LS.del('pubAt'); social('share', { on }).catch(() => {}); if (on) setTimeout(publishLists, 500); vSettings(); };
   $('#set-vis').onclick = () => { const on = !LS.get('visible', true); LS.set('visible', on); social('visible', { on }).catch(() => {}); vSettings(); };
   $('#set-live').onclick = () => { LS.set('avoidLive', !avoidLive()); lastSearch = { q: '', yt: null }; vSettings(); };
   const sb = $('#set-brave'); if (sb) sb.onclick = () => { LS.set('openBrave', !braveOn()); vSettings(); if (braveOn() && !isBrave) braveGate(true); };

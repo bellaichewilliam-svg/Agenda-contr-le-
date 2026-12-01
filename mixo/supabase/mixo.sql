@@ -158,3 +158,10 @@ alter table mixo.cache enable row level security;
 alter table mixo.users add column if not exists visible boolean not null default true;
 create table if not exists mixo.friends (cid text not null, fcid text not null, created timestamptz not null default now(), primary key (cid, fcid));
 create table if not exists mixo.msgs (id bigserial primary key, from_cid text not null, to_cid text not null, kind text not null, item jsonb not null default '{}'::jsonb, word text not null default '', created timestamptz not null default now(), read_at timestamptz);
+
+-- Profils d'amis : suivre un utilisateur (mixo.ufollow, champ active : « ne plus suivre » ne supprime rien),
+-- ses listes publiées (mixo.profiles.lists, copies des titres dans mixo.cache « pl:MX… »), réglage share.
+-- Fonctions mixo_profile_set, mixo_share_set, mixo_follow_set, mixo_profile_get, mixo_following, mixo_friend_lists :
+-- voir les migrations « mixo_profiles_follow » et « mixo_follow_flag ».
+create table if not exists mixo.ufollow (cid text not null, fcid text not null, created timestamptz not null default now(), active boolean not null default true, primary key (cid, fcid));
+create table if not exists mixo.profiles (cid text primary key, lists jsonb not null default '[]'::jsonb, share boolean not null default true, updated timestamptz not null default now());

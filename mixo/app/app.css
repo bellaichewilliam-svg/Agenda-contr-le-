@@ -518,3 +518,25 @@ h2.sec .cnt{font-size:14px;color:var(--tx3);font-weight:600;margin-inline-start:
 /* transition-travel (changement de page) */
 #trv{position:fixed;inset:0;z-index:9000;pointer-events:none}
 #trv svg{display:block;will-change:transform,opacity}
+
+/* Profils d'amis */
+.uhead{display:flex;flex-direction:column;align-items:center;text-align:center;padding:4px 16px 8px}
+.uav{width:120px;height:120px;border-radius:50%;object-fit:cover}
+.uav.ini{display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:800;color:#0B0B0E;background:var(--ac)}
+.uhead h1{font-size:28px;font-weight:800;letter-spacing:-.5px;margin-top:14px}
+.uhead span{font-size:13.5px;color:var(--tx2);margin-top:4px}
+.uact{display:flex;align-items:center;gap:10px;margin-top:14px}
+.uprow{display:flex;align-items:center;gap:12px;padding:8px 16px}
+.uprow .nm{flex:1;min-width:0}
+.uprow .nm b{display:block;font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uprow .nm small{font-size:12.5px;color:var(--tx2)}
+.uprow .follow{height:32px;padding:0 14px;font-size:13px}
+.card.flc{position:relative}
+.card.flc .fbadge{position:absolute;top:104px;inset-inline-end:8px;margin:0!important}
+.fav{width:30px;height:30px;border-radius:50%;border:2px solid var(--bg);object-fit:cover;display:block}
+.fav.ini{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#0B0B0E;background:var(--ac)}
+.card.fcta{background:var(--s1);border-radius:12px;padding:16px;height:auto;width:200px}
+.card.fcta .fci{display:flex;width:44px;height:44px;border-radius:50%;background:var(--ac);color:#0B0B0E;align-items:center;justify-content:center;margin:0 0 10px!important}
+.card.fcta b{white-space:normal}
+.card.fcta span{white-space:normal}
+#fr-form{margin:4px 16px 8px}

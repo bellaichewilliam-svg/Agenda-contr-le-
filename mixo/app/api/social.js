@@ -1,5 +1,6 @@
 // Partage entre utilisateurs de Mixo (dans l'appli) : chercher un ami, envoyer un titre ou une liste avec un petit mot,
 // boîte « Reçus », réactions. Réservé aux utilisateurs connectés (cookie mixo_cid).
+const crypto = require('crypto');
 const S = require('./_session');
 const DB = require('./_db');
 const WORDS = ['', 'listen', 'fire', 'crazy', 'foryou', 'think', 'gem', 'car', 'dance', 'chill', 'classic', 'thanks', 'love', 'added'];
@@ -26,6 +27,9 @@ module.exports = async (req, res) => {
       if (a === 'unread') return S.json(res, 200, { n: await DB.rpc('mixo_unread', { p_cid: cid }) });
       if (a === 'inbox') return S.json(res, 200, { items: await DB.rpc('mixo_inbox', { p_cid: cid }) });
       if (a === 'friends') return S.json(res, 200, { items: await DB.rpc('mixo_friends', { p_cid: cid }), visible: await DB.rpc('mixo_visible_get', { p_cid: cid }) });
+      if (a === 'profile') return S.json(res, 200, (await DB.rpc('mixo_profile_get', { p_viewer: cid, p_cid: s(req.query.cid, 60) })) || { none: true });
+      if (a === 'following') return S.json(res, 200, { items: await DB.rpc('mixo_following', { p_cid: cid }) });
+      if (a === 'flists') return S.json(res, 200, { items: await DB.rpc('mixo_friend_lists', { p_cid: cid }) });
       if (a === 'search') return S.json(res, 200, { items: await DB.rpc('mixo_user_search', { p_cid: cid, p_q: s(req.query.q, 40) }) });
       return S.json(res, 400, { error: 'a' });
     }
@@ -39,6 +43,24 @@ module.exports = async (req, res) => {
       let ok = 0;
       for (const t of to) { try { await DB.rpc('mixo_msg_send', { p_from: cid, p_to: t, p_kind: b.kind, p_item: it, p_word: word }); ok++; } catch (e) {} }
       return S.json(res, ok ? 200 : 400, { ok });
+    }
+    if (b.a === 'follow' && typeof b.cid === 'string') { await DB.rpc('mixo_follow_set', { p_cid: cid, p_fcid: s(b.cid, 60), p_on: !!b.on }); return S.json(res, 200, { ok: true }); }
+    if (b.a === 'share') { await DB.rpc('mixo_share_set', { p_cid: cid, p_on: !!b.on }); return S.json(res, 200, { ok: true }); }
+    // publier ses listes pour les personnes qui nous suivent : une copie des titres par liste (id stable)
+    if (b.a === 'publish') {
+      const lists = (Array.isArray(b.lists) ? b.lists : []).slice(0, 25), meta = [];
+      for (const l of lists) {
+        if (!l || typeof l.id !== 'string') continue;
+        const items = (Array.isArray(l.items) ? l.items : []).slice(0, 200).filter(x => x && /^[\w-]{11}$/.test(x.vid))
+          .map(x => ({ vid: x.vid, title: s(x.title, 160), artist: s(x.artist, 100), th: yimg(x.th), dur: Math.max(0, Math.min(36000, x.dur | 0)) }));
+        if (!items.length) continue;
+        const id = 'MX' + crypto.createHash('sha256').update(cid + ':' + l.id).digest('base64url').slice(0, 8);
+        const name = s(l.name, 100) || 'Mixo', th = yimg(l.th) || items[0].th;
+        await DB.rpc('mixo_cache_set', { p_k: 'pl:' + id, p_data: { name, th, by: s(b.by, 40), word: '', items } });
+        meta.push({ id, name, th, count: items.length });
+      }
+      await DB.rpc('mixo_profile_set', { p_cid: cid, p_lists: meta });
+      return S.json(res, 200, { ok: true, n: meta.length });
     }
     if (b.a === 'read') { await DB.rpc('mixo_msg_read', { p_cid: cid }); return S.json(res, 200, { ok: true }); }
     if (b.a === 'visible') { await DB.rpc('mixo_visible_set', { p_cid: cid, p_on: !!b.on }); return S.json(res, 200, { ok: true }); }
