@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.52';
+const VERSION = '1.53';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -784,15 +784,18 @@ function deezerSheet() {
   $('#dz-q').oninput = e => {
     clearTimeout(qt); const q = e.target.value.trim(), box = $('#dz-res');
     if (q.length < 2) { box.innerHTML = `<div class="note">${esc(t('dzNameHelp'))}</div>`; return; }
+    // un lien collé ici : on l'importe directement
+    if (/deezer\.com|deezer\.page\.link|^https?:\/\//i.test(q)) { box.innerHTML = `<button class="pp" data-link="1">${icon('link')}<span class="nm">${esc(t('dzUseLink'))}</span>${icon('chevron_right')}</button>`; return; }
     qt = setTimeout(async () => {
       try {
         const j = DEMO ? { items: [{ id: '42', name: q, th: '' }, { id: '43', name: q + ' 2', th: '' }] } : await impApi({ a: 'dzuser', q });
-        box.innerHTML = (j.items || []).length ? j.items.map(u => `<button class="pp" data-u="${esc(u.id)}">${u.th ? `<img class="pav" src="${esc(u.th)}" alt="">` : `<span class="pav ini">${esc(u.name.slice(0, 1).toUpperCase())}</span>`}<span class="nm">${esc(u.name)}</span>${icon('chevron_right')}</button>`).join('') : `<div class="note">${esc(t('nobodyFound'))}</div>`;
+        box.innerHTML = (j.items || []).length ? j.items.map(u => `<button class="pp" data-u="${esc(u.id)}">${u.th ? `<img class="pav" src="${esc(u.th)}" alt="">` : `<span class="pav ini">${esc(u.name.slice(0, 1).toUpperCase())}</span>`}<span class="nm">${esc(u.name)}</span>${icon('chevron_right')}</button>`).join('') : `<div class="note">${esc(t('dzNobody'))}</div>`;
       } catch (err) { box.innerHTML = `<div class="note">${esc(t('errLoad'))}</div>`; }
     }, 350);
   };
   $('#sheet').onclick = async e => {
     if (e.target.closest('[data-k=link]')) { closeSheet(); afterNav(deezerLinkSheet); return; }
+    if (e.target.closest('[data-link]')) { const url = $('#dz-q').value.trim(); closeSheet(); afterNav(() => importDeezerLink(url)); return; }
     const b = e.target.closest('[data-u]'); if (!b) return;
     closeSheet(); toast(t('loading'));
     await new Promise(r => setTimeout(r, 250));
@@ -809,6 +812,15 @@ function dzWhy(why) {
     `<button class="opt" data-k="file">${icon('upload_file')}<span class="lb">${esc(t('impFile'))}<small>${esc(t('dzFileSub'))}</small></span></button>` +
     `<button class="opt" data-k="tmm">${icon('swap_horiz')}<span class="lb">${esc(t('dzTmm'))}<small>${esc(t('dzTmmSub'))}</small></span></button>`,
     e => { const b = e.target.closest('[data-k]'); if (!b) return; closeSheet(); if (b.dataset.k === 'file') afterNav(fileImport); else window.open('https://www.tunemymusic.com/transfer/deezer-to-youtube-music', '_blank'); });
+}
+async function importDeezerLink(url) {
+  toast(t('loading'));
+  try {
+    const j = await impApi({ a: 'deezer', url });
+    if (!j.lists || !j.lists.length) return dzWhy(j.why);
+    const go = lists => saveImported('deezer', lists, l => impApi({ a: 'deezerpl', id: l.id, kind: l.src === 'album' ? 'album' : 'playlist' }).then(r => r.items || []));
+    if (j.lists.length === 1) go(j.lists); else afterNav(() => pickListsSheet('Deezer', j.lists, go));
+  } catch (e) { toast(e.message === 'link' ? t('impBadLink') : t('errLoad')); }
 }
 function deezerLinkSheet() {
   inputSheet(t('impDeezerTitle'), t('impDeezerPh'), t('impNext'), async url => {
