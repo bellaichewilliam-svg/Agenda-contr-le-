@@ -2596,7 +2596,7 @@ function saveAddrSheet() {
   if (sheet.tag === "other" && !name) return err(t("asNeedName"));
   if (!p || p.lat == null) return err(t("asNeedAddr"));
   const number = $("#asNo").value.trim() || p.housenumber || "";
-  if (!number && !p.brand) return err(t("errHouseNo"));
+  if (!number && !p.brand && !p.gps) return err(t("errHouseNo"));
   // Immeuble : étage, porte et code (ou « Pas de code d'entrée ») obligatoires (patron, 14/11) ; bureau : l'étage
   const code = $("#asNoCode").checked ? t("noCodeVal") : $("#asCode").value.trim();
   if (!sheet.kind) { $("#asKind").classList.add("need"); return err(t("sdNeedKind")); }
@@ -2632,10 +2632,19 @@ $("#asDel").addEventListener("click", async () => { if (sheet.idx >= 0 && (await
 $("#asPos").addEventListener("click", async () => {
   const b = $("#asPos"); b.disabled = true; b.textContent = t("geoLocating");
   try {
-    const pos = await myPosition(); setHomePos(pos);
-    const r = (await Places.reverse(pos.lat, pos.lon, I18N.lang, pos.acc))[0];
-    if (!r) throw new Error("none");
-    sheet.pick = Object.assign(r, { lat: pos.lat, lon: pos.lon, exact: true });
+    let pos;
+    try { pos = await myPosition(); } catch (e) { UI.track("geo", { page: "sheet_err:" + ((e && (e.code || e.message)) || "?") }); throw e; }
+    setHomePos(pos);
+    // (01/12) le nom de la rue a 6 s ; sinon on garde le point GPS exact (jamais « position refusée » quand le GPS a marché)
+    let r = null;
+    try { r = ((await Promise.race([Places.reverse(pos.lat, pos.lon, I18N.lang, pos.acc), new Promise(ok => setTimeout(() => ok([]), 6000))])) || [])[0]; } catch (e) { r = null; }
+    if (!r) {
+      UI.track("geo", { page: "sheet_gps_only:" + Math.round(pos.acc || 0) });
+      const near = (CONFIG.cities || []).filter(c => c.lat != null).map(c => ({ c, km: Pricing.haversineKm(pos, { lat: c.lat, lon: c.lon }) })).sort((x, y) => x.km - y.km)[0];
+      const cityId = near && near.km < 12 ? near.c.id : CONFIG.homeCity;
+      r = { label: t("gpsPlace"), streetName: t("gpsPlace"), cityId, city: cityId, gpsOnly: true };
+    }
+    sheet.pick = Object.assign(r, { lat: pos.lat, lon: pos.lon, exact: true, gps: true });
     sheet.ac.setPicked(r.label);
     if (r.housenumber) $("#asNo").value = r.housenumber;
     numChipsFor($("#asNo"), "as", r.nearNums);
@@ -2733,12 +2742,18 @@ function myPosition(maxMs) {
 // Adresse à la position du téléphone ; renvoie la clé du message d'erreur, ou null
 async function locateInto(which) {
   let pos;
-  try { pos = await myPosition(); } catch (e) { return inAppBrowser() ? "geoInApp" : "geoDenied"; }
+  try { pos = await myPosition(); } catch (e) { UI.track("geo", { page: "err:" + ((e && (e.code || e.message)) || "?") + (inAppBrowser() ? ":inapp" : "") }); return inAppBrowser() ? "geoInApp" : "geoDenied"; }
   setHomePos(pos);
   let list = [];
-  try { list = await Places.reverse(pos.lat, pos.lon, I18N.lang, pos.acc); } catch (e) { /* message ci-dessous */ }
-  const p = list[0];
-  if (!p) return "geoNone";
+  // (patron, 01/12 : « même Ma position n'a pas fonctionné ») le nom de la rue a 6 s pour arriver ; sans lui, on garde le point GPS
+  try { list = await Promise.race([Places.reverse(pos.lat, pos.lon, I18N.lang, pos.acc), new Promise(r => setTimeout(() => r([]), 6000))]) || []; } catch (e) { list = []; }
+  let p = list[0];
+  if (!p) {
+    UI.track("geo", { page: "gps_only:" + Math.round(pos.acc || 0) });
+    const near = (CONFIG.cities || []).filter(c => c.lat != null).map(c => ({ c, km: Pricing.haversineKm(pos, { lat: c.lat, lon: c.lon }) })).sort((a, b) => a.km - b.km)[0];
+    const cityId = near && near.km < 12 ? near.c.id : CONFIG.homeCity;
+    p = { label: t("gpsPlace"), streetName: t("gpsPlace"), cityId, city: cityId, gpsOnly: true };
+  } else UI.track("geo", { page: "ok:" + Math.round(pos.acc || 0) });
   // Le point exact est celui du téléphone (plus précis que le centre de la rue)
   Object.assign(p, { lat: pos.lat, lon: pos.lon, exact: true, gps: true });
   onPlacePicked(which, p, true);
@@ -2775,7 +2790,7 @@ async function useMyPosition(which, btn) {
     // Jamais d'attente sans fin (navigateur de Facebook / Instagram : le téléphone ne répond parfois jamais) : 15 s au plus
     const err = await Promise.race([locateInto(which), new Promise(r => setTimeout(() => r(inAppBrowser() ? "geoInApp" : "geoNone"), 15000))]);
     if (err) showError(t(err));
-    else if (!val(prefixOf(which) + "_number").trim()) { form.elements[prefixOf(which) + "_number"].focus(); showError(t("errHouseNo")); }
+    else if (!val(prefixOf(which) + "_number").trim() && !(state.pick[which] && state.pick[which].gps)) { form.elements[prefixOf(which) + "_number"].focus(); showError(t("errHouseNo")); }
   } finally {
     btn.disabled = false;
     btn.textContent = t("useMyPos");
@@ -3195,7 +3210,8 @@ function validateOrder() {
     softMark("addr"); return showErrorFalse(t("errAddrPick"));
   }
   const isBrand = w => !!(state.pick[w] && state.pick[w].brand && !needsNo(state.pick[w]));
-  const missingNo = [["from", "pickup_number"], ["to", "dropoff_number"]].find(([w, k]) => !(near && w === "from") && !isBrand(w) && !val(k).trim());
+  // (01/12) adresse prise au GPS : le point exact suffit, pas de numéro exigé (le livreur appelle si besoin)
+  const missingNo = [["from", "pickup_number"], ["to", "dropoff_number"]].find(([w, k]) => !(near && w === "from") && !isBrand(w) && !(state.pick[w] && state.pick[w].gps) && !val(k).trim());
   if (missingNo && !state.soft.no) { form.elements[missingNo[1]].focus(); softMark("no"); return showErrorFalse(t("errHouseNo")); }
   const err = scheduleError();
   if (err) return showErrorFalse(t(err.key, err.vars));
