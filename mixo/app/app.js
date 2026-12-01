@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.72';
+const VERSION = '1.73';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2630,7 +2630,18 @@ function restoreNow() {
   const tr = P.q[P.i]; if (tr && tr.dur) paintProg(P.restoreT / tr.dur, P.restoreT, tr.dur); else $('#p-cur').textContent = fmt(P.restoreT);
 }
 addEventListener('pagehide', () => saveNow());
-document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { saveNow(); P.hideT = Date.now(); P.playAtHide = !!P.playing; P.resumeTries = 0; }
+  else setTimeout(() => { try { if (P.ready && P.playing && !P.cued && P.yt.getPlayerState() === 2) { P.playing = false; updatePlayBtns(); markRows(); } } catch (e) {} }, 600);
+});
+// iPhone : en sortant de l'appli, le téléphone met la vidéo en pause tout seul. On relance aussitôt
+// (seulement juste après la sortie, et jamais si c'est vous qui avez mis pause).
+function autoResume() {
+  if (!document.hidden || !P.playAtHide || P.userPause || Date.now() - (P.hideT || 0) > 4000 || (P.resumeTries || 0) >= 4) return false;
+  P.resumeTries = (P.resumeTries || 0) + 1;
+  setTimeout(() => { try { if (P.yt.getPlayerState() !== 1) P.yt.playVideo(); } catch (e) {} }, 250);
+  return true;
+}
 function playList(list, idx, from, shuffle, keepMix) {
   P.cued = false; if (!keepMix) P.mix = null;
   if (!list || !list.length) return;
@@ -2699,7 +2710,7 @@ function onYTState(e) {
   if (st === 1) {
     const idx = qAt(P.yt.getPlaylistIndex());
     if (idx !== P.i && P.rep === 'one' && !P.skip && P.prevI >= 0 && kOf(P.prevI) >= 0) { P.skip = true; P.yt.playVideoAt(kOf(P.prevI)); return; }
-    P.skip = false; P.errRun = 0; P.i = idx; P.prevI = idx; P.playing = true; P.want = false; $('.art').classList.remove('needtap');
+    P.skip = false; P.errRun = 0; P.userPause = false; P.i = idx; P.prevI = idx; P.playing = true; P.want = false; $('.art').classList.remove('needtap');
     const tr = P.q[P.i];
     if (tr && autoCtx() && (isBanned(tr) || (avoidLive() && isLive(tr))) && (P.liveSkips || 0) < 25 && P.i + 1 < P.q.length) {
       P.liveSkips = (P.liveSkips || 0) + 1; if (P.liveSkips === 1 && isLive(tr)) toast(t('liveSkipped'));
@@ -2709,7 +2720,7 @@ function onYTState(e) {
     if (P.q[P.i + 1] && !P.q[P.i + 1].vid) findAhead(P.i + 1);
     if (tr && P.counted !== P.i + tr.vid) { P.counted = P.i + tr.vid; noteListen(P.cur); P.cur = { tr, max: 0, dur: tr.dur || 0 }; countPlay(tr); }
     updateNow(); markRows(); saveNow();
-  } else if (st === 2) { P.playing = false; updatePlayBtns(); markRows(); saveNow(); }
+  } else if (st === 2) { if (autoResume()) return; P.playing = false; updatePlayBtns(); markRows(); saveNow(); }
   else if (st === 0) {
     const last = P.yt.getPlaylistIndex() === P.clen - 1;
     if (P.rep === 'one') { P.yt.seekTo(0); P.yt.playVideo(); return; }
@@ -2744,7 +2755,7 @@ function prev() {
 function toggle() {
   if (!P.ready || !P.q.length) return;
   if (P.cued) { P.playing = true; loadChunk(P.i, P.restoreT || 0); updatePlayBtns(); watchStart(); return; }
-  if (P.yt.getPlayerState() === 1) { P.want = false; P.yt.pauseVideo(); } else { P.yt.playVideo(); watchStart(); }
+  if (P.yt.getPlayerState() === 1) { P.want = false; P.userPause = true; P.yt.pauseVideo(); } else { P.userPause = false; P.yt.playVideo(); watchStart(); }
 }
 // Certains navigateurs bloquent le son lancé depuis l'appli : si rien ne démarre,
 // on ouvre le lecteur et on laisse appuyer sur le ▶ de la vidéo elle-même (toujours accepté).
@@ -2895,8 +2906,8 @@ function bindPlayer() {
   }, { passive: true });
   if ('mediaSession' in navigator) {
     const ms = navigator.mediaSession;
-    ms.setActionHandler('play', () => P.ready && P.yt.playVideo());
-    ms.setActionHandler('pause', () => P.ready && P.yt.pauseVideo());
+    ms.setActionHandler('play', () => { P.userPause = false; P.ready && P.yt.playVideo(); });
+    ms.setActionHandler('pause', () => { P.userPause = true; P.ready && P.yt.pauseVideo(); });
     ms.setActionHandler('nexttrack', next);
     ms.setActionHandler('previoustrack', prev);
     try { ms.setActionHandler('seekto', d => P.ready && P.yt.seekTo(d.seekTime, true)); } catch (e) {}
