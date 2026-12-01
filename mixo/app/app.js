@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.59';
+const VERSION = '1.60';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -900,7 +900,20 @@ const nextFind = {};
 async function findAhead(i) {
   const tr = P.q[i]; if (!tr || tr.vid || nextFind[i + ':' + tr.title]) return;
   nextFind[i + ':' + tr.title] = 1;
-  if (await findNow(tr, true)) keepFound();
+  if (await findNow(tr, true)) { keepFound(); growChunk(); }
+}
+// le lecteur YouTube ne connaît que les titres déjà retrouvés : dès que le suivant est trouvé, on l'ajoute
+// (sinon « suivant » sur l'écran verrouillé ou dans le volet ne fait rien)
+function growChunk() {
+  if (!P.ready || P.cued || P.i !== P.chunk + P.clen - 1) return;
+  let b = P.chunk + P.clen; while (b < P.q.length && b < P.chunk + CH && P.q[b].vid) b++;
+  if (b === P.chunk + P.clen) return;
+  let st = -1, tm = 0; try { st = P.yt.getPlayerState(); tm = P.yt.getCurrentTime() || 0; } catch (e) {}
+  if (st !== 1) return;
+  const ids = P.q.slice(P.chunk, b).map(x => x.vid);
+  P.clen = ids.length; P.skip = true;
+  P.yt.loadPlaylist(ids, P.i - P.chunk, tm);
+  P.yt.setLoop(false);
 }
 let keepT = 0;
 function keepFound() {
