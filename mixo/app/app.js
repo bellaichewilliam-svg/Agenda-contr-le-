@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.32';
+const VERSION = '1.33';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -181,7 +181,12 @@ const LIVE = /[\(\[]\s*(live|en direct|en concert|unplugged|concert)\b|[\-–|]\
 const LIVE2 = /\blive\s*$|^\s*live\s*[:|]|\b(live performance|live session|acoustic session|tiny desk|live lounge|colors show|a colors show|jools holland|saturday night live|snl|tonight show|late show|late late show|kimmel|fallon|ellen show|grammys?|awards?|vmas?|super bowl|halftime|rock in rio|glastonbury|coachella|wembley|woodstock|lollapalooza|tomorrowland|festival|world tour|tour \d{4}|rehearsal|soundcheck|bootleg|en vivo|ao vivo|dal vivo|in concert|olympia|bercy|zenith|zénith|stade de france|paléo|vieilles charrues|nrj music|taratata|performs)\b/i;
 // reprises (covers) et versions bricolées : karaoké, accéléré, ralenti, 8D…
 const COVER = /\b(cover|covers|covered by|reprise|karaok[eé]|tribute|sped up|speed up|slowed|reverb|nightcore|8d|8d audio|fan ?made|ai cover|parody|parodie)\b|קאבר|кавер|караоке/i;
-const isLive = tr => { if (!tr) return false; const s = tr.raw || tr.title || ''; return LIVE.test(s) || LIVE2.test(s) || COVER.test(s); };
+// remix et versions retouchées par d'autres (le « Radio Edit » officiel est gardé)
+const REMIX = /\b(remix|remixed|rmx|re-?edit|rework|mash-?up|megamix|extended mix|extended version|club mix|vip mix|bass boosted|phonk|lo-?fi version|techno version|house version|tiktok version)\b|[\(\[][^\)\]]*\b(edit|flip|bootleg|version)\b[^\)\]]*[\)\]]|[\-–|]\s*(edit|flip)\s*$/i;
+const OFFICIAL_EDIT = /\b(radio|single|clean|album|video|official|original|explicit|acoustic|piano|deluxe|remastered|remaster|\d{4})\s+(edit|version)\b/i;
+const isLiveOnly = tr => { if (!tr) return false; const s = tr.raw || tr.title || ''; return LIVE.test(s) || LIVE2.test(s) || COVER.test(s); };
+const isRemix = tr => { if (!tr) return false; const s = (tr.raw || tr.title || '').replace(OFFICIAL_EDIT, ''); return REMIX.test(s); };
+const isLive = tr => isLiveOnly(tr) || isRemix(tr);
 const avoidLive = () => LS.get('avoidLive', true);
 // saut automatique seulement dans ce que Mixo choisit (mix, Flow, ambiances, listes des autres), jamais dans vos listes
 const autoCtx = () => P.from && (P.from.type === 'mix' || P.from.type === 'flow' || (P.from.type === 'pl' && !(S.playlists || []).some(p => p.id === P.from.id) && P.from.id !== 'LIKED'));
@@ -889,7 +894,8 @@ function vSearch() {
       lastSearch.yt = (j.items || []).map((x, i) => mkTrack(x.id.videoId, decodeHTML(x.snippet.title), x.snippet.channelTitle, thumb(x.snippet), { added: 0, pos: i, ch: x.snippet.channelId }));
       // si on tape soi-même « live » (ou concert…), on veut le live : on ne filtre pas
       const wantsLive = /\b(live|concert|unplugged|en direct|cover|reprise|karaok[eé]|sped up|slowed|nightcore|8d|festival|session|tiny desk|tour)\b|הופעה|קונצרט|קאבר|концерт|лайв|кавер|караоке/i.test(s);
-      if (avoidLive() && !wantsLive) lastSearch.yt = lastSearch.yt.filter(x => !isLive(x));
+      const wantsRemix = /\b(remix|rmx|edit|mashup|mash-up|extended|club|bootleg|phonk|bass boosted|lofi|lo-fi|techno|house|version)\b|רמיקס|ремикс/i.test(s);
+      if (avoidLive()) lastSearch.yt = lastSearch.yt.filter(x => !(isLiveOnly(x) && !wantsLive) && !(isRemix(x) && !wantsRemix));
     } catch (e) { lastSearch.yt = []; }
     if (curView === 'search') draw();
   };
