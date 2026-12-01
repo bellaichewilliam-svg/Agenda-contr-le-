@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.30';
+const VERSION = '1.31';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -95,7 +95,33 @@ function logout() {
 }
 
 /* ---------- API YouTube ---------- */
+// Mémoire sur le téléphone (économise la limite YouTube) : { clé: [date, valeur] }, les plus anciennes partent
+LS.del('topic'); // ancienne mémoire qui gardait les « pas trouvé » pour toujours
+function memGet(name, key, ttl, ttlMiss) {
+  const e = LS.get('m.' + name, {})[key];
+  if (!e) return undefined;
+  const age = Date.now() - e[0];
+  return age < (e[1] == null && ttlMiss != null ? ttlMiss : ttl) ? e[1] : undefined;
+}
+function memSet(name, key, val, max) {
+  const m = LS.get('m.' + name, {}); m[key] = [Date.now(), val];
+  const ks = Object.keys(m); if (ks.length > (max || 300)) ks.sort((a, b) => m[a][0] - m[b][0]).slice(0, ks.length - (max || 300)).forEach(k => delete m[k]);
+  try { LS.set('m.' + name, m); } catch (e) { LS.set('m.' + name, {}); }
+}
+// une recherche YouTube coûte 100 points sur 10 000 par jour : on garde la réponse 7 jours
+const slim = j => ({ items: (j.items || []).map(x => ({ id: x.id, snippet: { title: x.snippet.title, channelTitle: x.snippet.channelTitle, channelId: x.snippet.channelId, thumbnails: { medium: (x.snippet.thumbnails || {}).medium || (x.snippet.thumbnails || {}).high || (x.snippet.thumbnails || {}).default } } })) });
 async function yt(path, params = {}, opt = {}) {
+  if (path === 'search' && !opt.method) {
+    const key = Object.keys(params).sort().map(k => k + '=' + params[k]).join('&').toLowerCase();
+    const hit = memGet('search', key, 7 * 864e5);
+    if (hit) return hit;
+    const j = slim(await ytCall(path, params, opt));
+    memSet('search', key, j, 120);
+    return j;
+  }
+  return ytCall(path, params, opt);
+}
+async function ytCall(path, params = {}, opt = {}) {
   if (DEMO) return demoApi(path, params, opt);
   if ((!S.token || Date.now() > S.exp) && !(await refreshToken())) { expired(); throw new Error('auth'); }
   const u = new URL('https://www.googleapis.com/youtube/v3/' + path);
@@ -111,7 +137,7 @@ async function yt(path, params = {}, opt = {}) {
     if (/youtubeSignupRequired|channelNotFound/.test(reason)) throw new Error('nochannel');
     if (/insufficientPermissions|ACCESS_TOKEN_SCOPE_INSUFFICIENT/.test(reason + JSON.stringify(j))) throw new Error('scope');
     if (r.status === 401) {
-      if (!opt.retried && await refreshToken()) return yt(path, params, Object.assign({}, opt, { retried: true }));
+      if (!opt.retried && await refreshToken()) return ytCall(path, params, Object.assign({}, opt, { retried: true }));
       expired(); throw new Error('auth');
     }
     if (/quota/i.test(reason + JSON.stringify(j))) { toast(t('quota')); throw new Error('quota'); }
@@ -1148,8 +1174,8 @@ const albumCache = {};
 const isTopic = tr => / - Topic$/.test(tr.chName || '');
 async function resolveTopic(tr) {
   if (isTopic(tr) && tr.ch) return { vid: tr.vid, ch: tr.ch };
-  const cache = LS.get('topic', {});
-  if (tr.vid in cache) return cache[tr.vid];
+  const c = memGet('topic', tr.vid, 60 * 864e5, 2 * 864e5);
+  if (c !== undefined) return c;
   const sr = await yt('search', { part: 'snippet', type: 'video', maxResults: 8, q: tr.artist + ' ' + tr.title });
   const nt = norm(tr.title).slice(0, 14), na = norm(tr.artist);
   const all = sr.items || [];
@@ -1158,11 +1184,13 @@ async function resolveTopic(tr) {
   // chaîne officielle de l'artiste (Topic, VEVO ou son nom exact) pour la page artiste si pas de version audio
   const off = all.find(x => { const c = norm((x.snippet.channelTitle || '').replace(/ - Topic$/, '').replace(/VEVO$/i, '')); return c && (c === na || c.replace(/\s+/g, '') === na.replace(/\s+/g, '')); });
   const r = p ? { vid: p.id.videoId, ch: p.snippet.channelId } : (off ? { vid: null, ch: null, och: off.snippet.channelId } : null);
-  cache[tr.vid] = r; LS.set('topic', cache);
+  memSet('topic', tr.vid, r, 600);
   return r;
 }
 async function findAlbum(tr) {
   if (tr.vid in albumCache) return albumCache[tr.vid];
+  const mc = memGet('album', tr.vid, 60 * 864e5, 2 * 864e5);
+  if (mc !== undefined) return albumCache[tr.vid] = mc;
   const tp = await resolveTopic(tr).catch(e => { if (e.message === 'quota') throw e; return null; });
   if (!tp || !tp.vid) return albumCache[tr.vid] = null;
   const j = await yt('videos', { part: 'snippet', id: tp.vid });
@@ -1181,7 +1209,9 @@ async function findAlbum(tr) {
     p = its.find(x => x.snippet.channelId === tp.ch && norm(x.snippet.title).includes(n)) || its.find(x => norm(x.snippet.title).includes(n));
     if (p) id = p.id.playlistId;
   }
-  return albumCache[tr.vid] = id ? { id, name: album } : null;
+  albumCache[tr.vid] = id ? { id, name: album } : null;
+  memSet('album', tr.vid, albumCache[tr.vid], 400);
+  return albumCache[tr.vid];
 }
 async function goAlbum(tr) {
   toast(t('albumSearch'));
@@ -1204,6 +1234,7 @@ async function vArtist(ch, name) {
   const v = $('#view');
   const back = `<div class="pl-top art-top"><button class="ibtn" onclick="history.length>1?history.back():location.hash='#/'">${icon('arrow_back')}</button></div>`;
   const mine = [].concat(S.liked || [], ...Object.values(S.items)).filter((x, i, a) => (x.ch === ch || norm(x.artist) === norm(name)) && a.findIndex(y => y.vid === x.vid) === i);
+  if (!artistCache[ch]) { const mc = memGet('artist', ch, 3 * 864e5); if (mc) { artistCache[ch] = mc; mc.albums.forEach(p => S.plMeta[p.id] = p); } }
   if (!artistCache[ch]) {
     v.innerHTML = back + `<div class="ahead"><h1>${esc(name)}</h1></div>` + loadingBox();
     try {
@@ -1221,7 +1252,7 @@ async function vArtist(ch, name) {
         a.albums = (sr.items || []).filter(x => x.snippet.channelId === ch).map(x => ({ id: x.id.playlistId, name: x.snippet.title, th: thumb(x.snippet), count: 0, chName: a.name, own: false }));
       }
       a.albums.forEach(p => S.plMeta[p.id] = p);
-      artistCache[ch] = a;
+      artistCache[ch] = a; memSet('artist', ch, a, 60);
     } catch (e) { if (e.message === 'auth') return; artistCache[ch] = { name, av: '', subs: 0, tracks: [], albums: [] }; }
     if (!location.hash.startsWith('#/artist/' + encodeURIComponent(ch))) return;
   }
