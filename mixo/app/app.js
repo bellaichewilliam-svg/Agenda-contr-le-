@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.44';
+const VERSION = '1.45';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -358,12 +358,60 @@ const SORTS = [['recent', 'schedule'], ['old', 'history'], ['az', 'sort_by_alpha
 
 /* ---------- navigation ---------- */
 let curView = '';
+// transition-travel · letterform-zoom : le nom de la page en très grand, on traverse une de ses lettres
+let lastRoute = '';
+const navStack = [];
+function routeTitle(a, b, c) {
+  if (a === 'search') return t('search'); if (a === 'library') return t('library'); if (a === 'settings') return t('settings');
+  if (a === 'new') return t('newTitle'); if (a === 'inbox') return t('inbox'); if (a === 'artist') return c || '';
+  if (a === 'pl') { const i = plInfo(b); return i.liked ? t('liked') : i.name || ''; }
+  if (a === 't') return '';
+  return 'mixo';
+}
+function travel(title) {
+  title = String(title || '').trim(); if (!title) return;
+  if (title.length > 14) title = title.split(/\s+/)[0].slice(0, 14);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || LS.get('noTravel', false)) return;
+  const old = $('#trv'); if (old) old.remove();
+  const W = innerWidth, H = innerHeight, fs = Math.min(W * 0.4, (W * 0.9) / (title.length * 0.6));
+  const ns = 'http://www.w3.org/2000/svg';
+  const d = document.createElement('div'); d.id = 'trv';
+  d.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><mask id="trvm"><rect width="${W}" height="${H}" fill="#fff"/><text id="trvt" x="${W / 2}" y="${H / 2}" text-anchor="middle" dominant-baseline="central" font-family="Rubik, system-ui, sans-serif" font-weight="900" font-size="${fs}" letter-spacing="-${fs * 0.04}" fill="#000"></text></mask></defs>` +
+    `<g id="trvg"><rect width="${W}" height="${H}" fill="#0B0B0E" mask="url(#trvm)"/><text id="trve" x="${W / 2}" y="${H / 2}" text-anchor="middle" dominant-baseline="central" font-family="Rubik, system-ui, sans-serif" font-weight="900" font-size="${fs}" letter-spacing="-${fs * 0.04}" fill="none" stroke="#ADF505" stroke-width="2" stroke-opacity=".9"></text></g></svg>`;
+  document.body.appendChild(d);
+  d.querySelector('#trvt').textContent = title; d.querySelector('#trve').textContent = title;
+  // on vise le cœur d'une lettre près du centre (le trou à traverser)
+  let ox = W / 2, oy = H / 2;
+  try {
+    const te = d.querySelector('#trvt'), n = te.getNumberOfChars(); let best = null;
+    for (let i = 0; i < n; i++) { const r = te.getExtentOfChar(i), cx = r.x + r.width / 2; if (title[i] !== ' ' && (!best || Math.abs(cx - W / 2) < Math.abs(best.cx - W / 2))) best = { cx, cy: r.y + r.height * 0.55 }; }
+    if (best) { ox = best.cx; oy = best.cy; }
+  } catch (e) {}
+  const g = d.querySelector('svg');
+  g.style.transformOrigin = ox + 'px ' + oy + 'px';
+  const an = g.animate([
+    { transform: 'scale(1)', opacity: 1, offset: 0 },
+    { transform: 'scale(.97)', opacity: 1, offset: 0.22, easing: 'cubic-bezier(.6,0,.85,.5)' },
+    { transform: 'scale(14)', opacity: 1, offset: 0.78 },
+    { transform: 'scale(40)', opacity: 0, offset: 1 }
+  ], { duration: 640, fill: 'forwards' });
+  an.onfinish = () => d.remove();
+  setTimeout(() => d.isConnected && d.remove(), 1200);
+}
 function route(keep) {
   const [hp, hq] = (location.hash.slice(1) || '/').split('?');
   const h = hp.split('/');
   if (hq) { const u = new URLSearchParams(hq); S.shareMsg = { m: u.get('m') || '', f: u.get('f') || '', path: hp }; }
   const a = h[1] || '', b = decodeURIComponent(h[2] || '');
   closeSheet(true);
+  const rk = a + '/' + b;
+  if (!keep && rk !== lastRoute) {
+    // retour arrière = on revient à la page d'avant : pas d'animation
+    const back = navStack.length >= 2 && navStack[navStack.length - 2] === rk;
+    if (back) navStack.pop(); else { navStack.push(rk); if (navStack.length > 30) navStack.shift(); }
+    if (started && lastRoute && !back) travel(routeTitle(a, b, decodeURIComponent(h[3] || '')));
+  }
+  lastRoute = rk;
   const y = window.scrollY;
   curView = a === 'pl' ? 'pl' : a || 'home';
   if (a === 't') vTrack(b);
@@ -936,10 +984,58 @@ function libSortSheet(after) {
     `<button class="opt${key === k ? ' on' : ''}" data-k="${key}">${icon(ic)}<span class="lb">${esc(t(l))}${key === 'custom' ? `<small>${esc(t('plCustomSub'))}</small>` : ''}</span>${key === k ? icon('check') : ''}</button>`).join(''),
     e => { const b = e.target.closest('[data-k]'); if (b) { LS.set('libSort', b.dataset.k); closeSheet(); after(); } });
 }
+// beat-step-list-theme-cycle : les noms montent d'un cran à chaque temps, la pastille du centre attrape le nom
+// et prend une nouvelle couleur + une nouvelle police ; le fond du bloc change au même instant.
+const BSL_THEMES = [
+  { pill: '#ADF505', ink: '#0B0B0E', bg: '#15170C', font: '700 22px Rubik, sans-serif', up: false },
+  { pill: '#FF8A3D', ink: '#2A0F05', bg: '#2A1220', font: '700 22px "Arial Rounded MT Bold", "Nunito", Rubik, sans-serif', up: false },
+  { pill: '#9D8CFF', ink: '#160F3A', bg: '#141236', font: 'italic 600 23px Georgia, "Times New Roman", serif', up: false },
+  { pill: '#5EE6B5', ink: '#062A22', bg: '#0C2626', font: '800 20px Rubik, sans-serif', up: true },
+  { pill: '#FFD23F', ink: '#1A1A33', bg: '#121A33', font: '700 22px Rubik, sans-serif', up: false }
+];
+function bslHTML(items) {
+  const rows = items.map(p => `<div class="bsr">${esc(p.name)}</div>`).join('');
+  return `<div class="bsl" id="bsl"><div class="bsl-vp"><div class="bsl-list">${rows}</div>` +
+    `<a class="bsl-pill" id="bsl-pill"><div class="bsl-lens">${rows}</div></a></div>` +
+    `<div class="bsl-meta"><span id="bsl-n"></span><span>${esc(t('tapToOpen'))}</span></div></div>`;
+}
+function mountBSL(items) {
+  const box = $('#bsl'); if (!box) return;
+  const ROW = 44, list = box.querySelector('.bsl-list'), lens = box.querySelector('.bsl-lens'), pill = $('#bsl-pill');
+  const vpH = box.querySelector('.bsl-vp').clientHeight, center = vpH / 2 - ROW / 2;
+  const meas = document.createElement('span'); meas.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap'; document.body.appendChild(meas);
+  let i = 0, beat = 0, paused = false;
+  const set = (k, instant) => {
+    const th = BSL_THEMES[beat % BSL_THEMES.length];
+    const y = center - k * ROW;
+    [list, lens].forEach(el => { el.style.transition = instant ? 'none' : ''; });
+    list.style.transform = `translateY(${y}px)`;
+    lens.style.transform = `translateY(${y - center}px)`;
+    lens.style.font = th.font; lens.style.color = th.ink; lens.style.textTransform = th.up ? 'uppercase' : 'none';
+    meas.style.font = th.font; meas.style.textTransform = th.up ? 'uppercase' : 'none'; meas.textContent = items[k].name;
+    pill.style.width = Math.min(box.clientWidth - 32, meas.offsetWidth + 40) + 'px';
+    pill.style.background = th.pill; box.style.background = th.bg;
+    box.style.setProperty('--fade', th.bg);
+    pill.href = '#/pl/' + encodeURIComponent(items[k].id);
+    pill.classList.remove('hit'); void pill.offsetWidth; if (!instant) pill.classList.add('hit');
+    $('#bsl-n').textContent = String(k + 1).padStart(2, '0') + ' / ' + String(items.length).padStart(2, '0');
+  };
+  set(0, true);
+  // 5 temps rapides (0,6 s) pour lancer le rythme, puis un temps toutes les 2,4 s
+  const tick = () => {
+    if (!box.isConnected) { meas.remove(); return; }
+    if (!paused && !document.hidden) { i = (i + 1) % items.length; beat++; set(i); }
+    setTimeout(tick, beat < 5 ? 600 : 2400);
+  };
+  setTimeout(tick, 900);
+  box.addEventListener('pointerdown', () => { paused = true; });
+  box.addEventListener('pointerup', () => { setTimeout(() => { paused = false; }, 3000); });
+}
 function vLibrary() {
   const k = LS.get('libSort', 'played');
   const lab = (LIBSORTS.find(x => x[0] === k) || LIBSORTS[0])[2];
-  let h = topBar(t('library'), `<button class="ibtn" id="lib-add">${icon('add')}</button>`) +
+  const bslItems = S.playlists ? [{ id: 'LIKED', name: t('liked') }].concat(libSorted(k).slice(0, 14)) : [];
+  let h = topBar(t('library'), `<button class="ibtn" id="lib-add">${icon('add')}</button>`) + (bslItems.length >= 3 ? bslHTML(bslItems) : '') +
     `<div class="lib-sort"><button id="lib-sort">${icon('swap_vert')}${esc(t(lab))}</button></div>` +
     `<a class="li" href="#/pl/LIKED">${likedCover()}<div class="t"><b>${esc(t('liked'))}</b><span>${icon('push_pin', 1).replace('class="ms f"', 'class="ms f pin"')}${esc(t('list'))}${S.liked ? ' · ' + esc(t('tracks', S.liked.length)) : ''}</span></div></a>`;
   if (S.err && !S.playlists) h += errorBox();
@@ -952,6 +1048,7 @@ function vLibrary() {
       `<button class="li" id="lib-link"><span class="lk addc">${icon('link')}</span><div class="t"><b>${esc(t('addByLink'))}</b><span>${esc(t('addByLinkSub'))}</span></div></button>`;
   }
   $('#view').innerHTML = h;
+  if (bslItems.length >= 3) mountBSL(bslItems);
   $('#lib-add').onclick = addMenu;
   const ln = $('#lib-new'); if (ln) ln.onclick = () => newListSheet();
   const ll = $('#lib-link'); if (ll) ll.onclick = linkSheet;
@@ -1994,9 +2091,18 @@ function countPlay(tr) {
   h.unshift({ vid: tr.vid, title: tr.title, artist: tr.artist, th: tr.th, ch: tr.ch, chName: tr.chName, added: Date.now(), pos: 0 });
   LS.set('hist', h.slice(0, 50));
 }
+// type-rhythm-sync · font-weight-pump : chaque lettre du titre grossit sur le temps puis revient (du centre vers les bords).
+// Chaque lettre a une place réservée à sa taille la plus grasse : la ligne ne bouge pas.
+function pumpTitle(txt) {
+  txt = String(txt || '');
+  if (/[\u0600-\u06FF]/.test(txt) || txt.length > 60) return esc(txt);
+  const ch = [...txt], mid = (ch.length - 1) / 2;
+  return ch.map((c, i) => c === ' ' ? ' ' : `<span class="pc" style="--d:${Math.round(Math.abs(i - mid) / Math.max(1, mid) * 70)}ms"><b aria-hidden="true">${esc(c)}</b><i>${esc(c)}</i></span>`).join('');
+}
 const PLAY_SVG = '<svg class="lp" viewBox="0 0 100 100" aria-hidden="true"><polygon points="37,30 75,50 37,70" fill="#0B0B0E" stroke="#0B0B0E" stroke-width="9" stroke-linejoin="round"/></svg>';
 const PAUSE_SVG = '<svg class="lp" viewBox="0 0 100 100" aria-hidden="true"><rect x="33" y="29" width="12" height="42" rx="4.5" fill="#0B0B0E"/><rect x="55" y="29" width="12" height="42" rx="4.5" fill="#0B0B0E"/></svg>';
 function updatePlayBtns() {
+  $('#player').classList.toggle('playing', !!P.playing);
   const ic = P.playing ? 'pause' : 'play_arrow';
   $('#p-play').innerHTML = P.playing ? PAUSE_SVG : PLAY_SVG;
   updFlowCard();
@@ -2016,7 +2122,7 @@ function updateNow() {
   mini.hidden = false;
   mini.innerHTML = `<img src="${esc(tr.th)}" alt=""><div class="t"><b>${esc(tr.title)}</b><span>${esc(tr.artist)}</span></div>` +
     `<button class="ibtn" id="m-like">${icon('favorite')}</button><button class="ibtn" id="m-play">${icon('play_arrow', 1)}</button><div class="bar"><i id="m-bar"></i></div>`;
-  $('#p-title').textContent = tr.title; $('#p-artist').textContent = tr.artist;
+  $('#p-title').innerHTML = pumpTitle(tr.title); $('#p-artist').textContent = tr.artist;
   $('#p-from-l').textContent = t('playingFrom'); $('#p-from').textContent = P.from ? P.from.name : '';
   $('#p-shuf').classList.toggle('on', P.shuf);
   const rp = $('#p-rep'); rp.classList.toggle('on', P.rep !== 'off'); rp.classList.toggle('one', P.rep === 'one');
