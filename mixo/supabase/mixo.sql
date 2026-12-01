@@ -150,3 +150,11 @@ alter table mixo.quota_user enable row level security;
 create table if not exists mixo.cache (k text primary key, data jsonb not null default '{}'::jsonb, ts timestamptz not null default now());
 alter table mixo.cache enable row level security;
 -- fonctions public.mixo_cache_get(p_secret, p_k) et public.mixo_cache_set(p_secret, p_k, p_data) : voir la migration « mixo_shared_cache ».
+
+-- Partage entre utilisateurs dans l'appli : amis, envois (titre / liste / réaction), boîte « Reçus »
+-- users.visible (se laisser trouver par son nom), tables mixo.friends et mixo.msgs,
+-- fonctions mixo_user_search, mixo_friends, mixo_friend_add, mixo_msg_send, mixo_inbox, mixo_unread, mixo_msg_read,
+-- mixo_visible_set, mixo_visible_get : voir la migration « mixo_social ».
+alter table mixo.users add column if not exists visible boolean not null default true;
+create table if not exists mixo.friends (cid text not null, fcid text not null, created timestamptz not null default now(), primary key (cid, fcid));
+create table if not exists mixo.msgs (id bigserial primary key, from_cid text not null, to_cid text not null, kind text not null, item jsonb not null default '{}'::jsonb, word text not null default '', created timestamptz not null default now(), read_at timestamptz);

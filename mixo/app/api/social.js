@@ -1,0 +1,48 @@
+// Partage entre utilisateurs de Mixo (dans l'appli) : chercher un ami, envoyer un titre ou une liste avec un petit mot,
+// boîte « Reçus », réactions. Réservé aux utilisateurs connectés (cookie mixo_cid).
+const S = require('./_session');
+const DB = require('./_db');
+const WORDS = ['', 'listen', 'fire', 'crazy', 'foryou', 'think', 'gem', 'car', 'dance', 'chill', 'classic', 'thanks', 'love', 'added'];
+const s = (v, n) => String(v == null ? '' : v).slice(0, n);
+const yimg = v => /^https:\/\/i\.ytimg\.com\//.test(v || '') ? s(v, 200) : '';
+
+function item(kind, it) {
+  it = it || {};
+  if (kind === 'track') { if (!/^[\w-]{11}$/.test(it.vid || '')) return null; return { vid: it.vid, title: s(it.title, 160), artist: s(it.artist, 100), th: yimg(it.th) }; }
+  if (kind === 'pl') { if (!/^[\w-]{10,64}$/.test(it.id || '')) return null; return { id: it.id, name: s(it.name, 100), th: yimg(it.th), count: Math.max(0, it.count | 0) }; }
+  if (kind === 'react') return { title: s(it.title, 160) };
+  return null;
+}
+
+module.exports = async (req, res) => {
+  if (!S.sameOrigin(req)) return S.json(res, 403, { error: 'origin' });
+  if (!DB.ready()) return S.json(res, 503, { error: 'db_off' });
+  const m = (req.headers.cookie || '').match(/(?:^|;\s*)mixo_cid=([^;]+)/);
+  const cid = m ? S.open(m[1]) : null;
+  if (!cid) return S.json(res, 401, { error: 'login' });
+  try {
+    if (req.method === 'GET') {
+      const a = (req.query && req.query.a) || '';
+      if (a === 'unread') return S.json(res, 200, { n: await DB.rpc('mixo_unread', { p_cid: cid }) });
+      if (a === 'inbox') return S.json(res, 200, { items: await DB.rpc('mixo_inbox', { p_cid: cid }) });
+      if (a === 'friends') return S.json(res, 200, { items: await DB.rpc('mixo_friends', { p_cid: cid }), visible: await DB.rpc('mixo_visible_get', { p_cid: cid }) });
+      if (a === 'search') return S.json(res, 200, { items: await DB.rpc('mixo_user_search', { p_cid: cid, p_q: s(req.query.q, 40) }) });
+      return S.json(res, 400, { error: 'a' });
+    }
+    if (req.method !== 'POST') return S.json(res, 405, { error: 'method' });
+    const b = req.body || {};
+    if (b.a === 'send') {
+      const it = item(b.kind, b.item);
+      const to = (Array.isArray(b.to) ? b.to : []).filter(x => typeof x === 'string' && /^UC[\w-]{10,40}$/.test(x)).slice(0, 10);
+      if (!it || !to.length) return S.json(res, 400, { error: 'bad' });
+      const word = WORDS.includes(b.word) ? b.word : '';
+      let ok = 0;
+      for (const t of to) { try { await DB.rpc('mixo_msg_send', { p_from: cid, p_to: t, p_kind: b.kind, p_item: it, p_word: word }); ok++; } catch (e) {} }
+      return S.json(res, ok ? 200 : 400, { ok });
+    }
+    if (b.a === 'read') { await DB.rpc('mixo_msg_read', { p_cid: cid }); return S.json(res, 200, { ok: true }); }
+    if (b.a === 'visible') { await DB.rpc('mixo_visible_set', { p_cid: cid, p_on: !!b.on }); return S.json(res, 200, { ok: true }); }
+    if (b.a === 'friend' && typeof b.cid === 'string') { await DB.rpc('mixo_friend_add', { p_cid: cid, p_fcid: s(b.cid, 60) }); return S.json(res, 200, { ok: true }); }
+    S.json(res, 400, { error: 'a' });
+  } catch (e) { S.json(res, 500, { error: 'db' }); }
+};

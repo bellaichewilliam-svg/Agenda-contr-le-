@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.43';
+const VERSION = '1.44';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -225,7 +225,7 @@ function trackVisit() {
   fetch('/api/track', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + S.token }, body: JSON.stringify({ type: 'visit', lang: S.lang }) })
     .then(r => r.json()).then(j => {
       if (j && j.owner) { S.owner = true; LS.set('owner', true); refresh(['settings']); }
-      if (j && j.ok) { LS.del('blocked'); pullTaste(); LS.set('mode', j.mode || 'ok'); if (j.mode === 'off') offGate(); }
+      if (j && j.ok) { LS.del('blocked'); pullTaste(); startUnread(); LS.set('mode', j.mode || 'ok'); if (j.mode === 'off') offGate(); }
     }).catch(() => {});
 }
 // Mixo est sur invitation : tant que le patron n'a pas autorisé la personne, l'appli reste fermée
@@ -373,6 +373,7 @@ function route(keep) {
   else if (a === 'pl') vPlaylist(b);
   else if (a === 'settings') vSettings();
   else if (a === 'new') vNew(b);
+  else if (a === 'inbox') vInbox();
   else vHome();
   renderNav();
   window.scrollTo(0, keep ? y : 0);
@@ -380,7 +381,7 @@ function route(keep) {
 function refresh(views) { if (views.includes(curView)) route(true); }
 window.addEventListener('hashchange', () => route(false));
 function renderNav() {
-  const n = $('#nav'), cv = curView === 'pl' ? 'library' : curView === 'artist' ? 'search' : curView === 'new' ? 'home' : curView;
+  const n = $('#nav'), cv = curView === 'pl' ? 'library' : curView === 'artist' ? 'search' : curView === 'new' || curView === 'inbox' ? 'home' : curView;
   n.innerHTML = [['home', '#/', 'home'], ['search', '#/search', 'search'], ['library', '#/library', 'library_music']]
     .map(([k, h, ic]) => `<a href="${h}" class="${cv === k ? 'on' : ''}">${icon(ic)}${esc(t(k))}</a>`).join('');
 }
@@ -391,7 +392,7 @@ function topBar(title, extra) {
   const av = S.me && S.me.av ? `<img src="${esc(S.me.av)}" alt="">` : '';
   return `<div class="top"><a class="avatar" href="#/settings">${av}</a>` +
     (title ? `<h1>${esc(title)}</h1>` : `<div class="logo"><img src="img/logo.webp" alt="mixo"></div><div class="sp"></div>`) +
-    (extra || `<a class="ibtn" href="#/settings">${icon('settings')}</a>`) + `</div>`;
+    (extra || `<a class="ibtn bell" href="#/inbox" aria-label="inbox">${icon('notifications')}${S.unread ? `<b>${S.unread > 9 ? '9+' : S.unread}</b>` : ''}</a><a class="ibtn" href="#/settings">${icon('settings')}</a>`) + `</div>`;
 }
 function trackRow(tr, i, opts = {}) {
   const liked = S.likedSet.has(tr.vid);
@@ -436,6 +437,129 @@ function errorBox() {
 }
 // reconnexion propre en redemandant l'autorisation YouTube
 function logoutTo() { fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {}).finally(() => { LS.del('tok'); location.href = '/api/login?c=1'; }); }
+
+/* ---------- Entre amis : envoyer dans Mixo, boîte « Reçus » ---------- */
+async function social(a, body, q) {
+  if (DEMO) return demoSocial(a, body, q);
+  const r = body ? await fetch('/api/social', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ a }, body)) })
+    : await fetch('/api/social?a=' + a + (q ? '&q=' + encodeURIComponent(q) : ''), { credentials: 'same-origin', cache: 'no-store' });
+  if (!r.ok) throw new Error('social ' + r.status);
+  return r.json();
+}
+const DEMO_PEOPLE = [{ cid: 'UCdemo1', name: 'Estelle Cohen', avatar: '' }, { cid: 'UCdemo2', name: 'Yentl Levi', avatar: '' }, { cid: 'UCdemo3', name: 'Dan Amar', avatar: '' }, { cid: 'UCdemo4', name: 'Sarah Benhamou', avatar: '' }];
+function demoSocial(a, body, q) {
+  const p = pool().concat([0, 1, 2, 3].map(i => ({ vid: 'v' + i, title: 'Titre ' + i, artist: 'Artiste', th: '' })));
+  if (a === 'friends') return Promise.resolve({ items: DEMO_PEOPLE.slice(0, 3), visible: LS.get('demoVis', true) });
+  if (a === 'search') return Promise.resolve({ items: DEMO_PEOPLE.filter(x => norm(x.name).includes(norm(q || ''))) });
+  if (a === 'unread') return Promise.resolve({ n: LS.get('demoRead', false) ? 0 : 2 });
+  if (a === 'inbox') return Promise.resolve({ items: [
+    { id: 3, kind: 'track', item: { vid: p[1].vid, title: p[1].title, artist: p[1].artist, th: p[1].th }, word: 'fire', created: new Date(Date.now() - 36e5 * 2).toISOString(), read: false, from_cid: 'UCdemo1', from_name: 'Estelle Cohen' },
+    { id: 2, kind: 'pl', item: { id: 'PLroute', name: 'Route du soir', th: p[3].th, count: 12 }, word: 'car', created: new Date(Date.now() - 36e5 * 26).toISOString(), read: false, from_cid: 'UCdemo3', from_name: 'Dan Amar' },
+    { id: 1, kind: 'react', item: { title: p[0].title }, word: 'love', created: new Date(Date.now() - 36e5 * 50).toISOString(), read: true, from_cid: 'UCdemo2', from_name: 'Yentl Levi' }] });
+  if (a === 'read') { LS.set('demoRead', true); return Promise.resolve({ ok: true }); }
+  if (a === 'visible') { LS.set('demoVis', body.on); return Promise.resolve({ ok: true }); }
+  if (a === 'send') { window.__sent = (window.__sent || []).concat([body]); return Promise.resolve({ ok: body.to.length }); }
+  return Promise.resolve({});
+}
+// nombre de nouveaux envois (cloche) : au démarrage, puis toutes les 90 s quand l'appli est ouverte
+function pollUnread() {
+  if (document.hidden) return;
+  social('unread').then(j => { const n = j.n | 0; if (n !== S.unread) { S.unread = n; const b = $('.bell'); if (b) { const old = b.querySelector('b'); if (old) old.remove(); if (n) b.insertAdjacentHTML('beforeend', `<b>${n > 9 ? '9+' : n}</b>`); } } }).catch(() => {});
+}
+let unreadTimer = 0;
+function startUnread() { pollUnread(); clearInterval(unreadTimer); unreadTimer = setInterval(pollUnread, 90000); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && unreadTimer) pollUnread(); });
+const avatarHTML = (p, cls) => p && p.avatar ? `<img class="${cls || 'pav'}" src="${esc(p.avatar)}" alt="">` : `<span class="${cls || 'pav'} ini">${esc(((p && (p.name || p.from_name)) || '?').trim().slice(0, 1).toUpperCase())}</span>`;
+// Envoyer à un ami Mixo : choisir la ou les personnes, un petit mot, envoyer
+function sendSheet(o) {
+  const sel = new Map();
+  let word = '';
+  sheet(`<h4>${esc(t('sendToFriend'))}</h4><div class="sub">${esc(o.title)}</div>` +
+    `<div class="sfield ss">${icon('search')}<input id="ss-q" type="search" autocomplete="off" placeholder="${esc(t('findFriend'))}"></div>` +
+    `<div id="ss-list" class="sslist">${loadingBox()}</div>` +
+    `<div class="sub-h">${esc(t('addWord'))}</div><div class="words" id="ss-words">${WORDS.map(w => `<button class="word" data-w="${w}">${esc(t('w_' + w))}</button>`).join('')}</div>` +
+    `<div class="ssbar"><button class="ssend" id="ss-send" disabled><span>${esc(t('send'))}</span></button></div>` +
+    `<button class="opt out" id="ss-out">${icon('share')}<span class="lb">${esc(t('shareOutside'))}<small>${esc(t('shareOutsideSub'))}</small></span></button>`);
+  const list = $('#ss-list'), btn = $('#ss-send');
+  let friends = [];
+  const row = p => `<button class="pp${sel.has(p.cid) ? ' on' : ''}" data-cid="${esc(p.cid)}">${avatarHTML(p)}<span class="nm">${esc(p.name)}</span><span class="ck">${icon(sel.has(p.cid) ? 'check_circle' : 'radio_button_unchecked', sel.has(p.cid))}</span></button>`;
+  const draw = (items, empty) => { list.innerHTML = items.length ? items.map(row).join('') : `<div class="note">${esc(empty)}</div>`; };
+  const upd = () => { btn.disabled = !sel.size; btn.querySelector('span').textContent = sel.size > 1 ? t('sendN', sel.size) : t('send'); };
+  social('friends').then(j => { friends = j.items || []; if (typeof j.visible === 'boolean') LS.set('visible', j.visible); if (!$('#ss-q').value) draw(friends, t('noFriends')); }).catch(() => draw([], t('errLoad')));
+  let qt = 0;
+  $('#ss-q').oninput = e => {
+    clearTimeout(qt); const q = e.target.value.trim();
+    if (q.length < 2) return draw(friends, t('noFriends'));
+    qt = setTimeout(() => social('search', null, q).then(j => draw(j.items || [], t('nobodyFound'))).catch(() => {}), 300);
+  };
+  list.onclick = e => {
+    const b = e.target.closest('[data-cid]'); if (!b) return;
+    const p = friends.concat([]).find(x => x.cid === b.dataset.cid) || { cid: b.dataset.cid, name: b.querySelector('.nm').textContent };
+    if (sel.has(p.cid)) sel.delete(p.cid); else if (sel.size < 10) sel.set(p.cid, p);
+    b.outerHTML = row(p); upd();
+  };
+  $('#ss-words').onclick = e => {
+    const b = e.target.closest('[data-w]'); if (!b) return;
+    word = word === b.dataset.w ? '' : b.dataset.w;
+    $('#ss-words').querySelectorAll('.word').forEach(x => x.classList.toggle('on', x.dataset.w === word));
+  };
+  $('#ss-out').onclick = () => { closeSheet(true); shareSheet(o); };
+  btn.onclick = async () => {
+    btn.disabled = true;
+    try {
+      let kind = o.vid ? 'track' : 'pl', item;
+      if (kind === 'track') item = { vid: o.vid, title: o.tr ? o.tr.title : o.title, artist: o.tr ? o.tr.artist : '', th: o.tr ? o.tr.th : `https://i.ytimg.com/vi/${o.vid}/mqdefault.jpg` };
+      else {
+        let id = o.id;
+        if (o.snapshot) id = await makeSnapshot(o, word);
+        item = { id, name: o.title, th: o.th || '', count: (o.list || []).length };
+      }
+      const j = await social('send', { to: [...sel.keys()], kind, item, word });
+      closeSheet();
+      toast(t('sentTo', [...sel.values()].map(p => p.name.split(' ')[0]).join(', ')));
+      if (!j.ok) toast(t('errLoad'));
+    } catch (err) { btn.disabled = false; toast(t('errLoad')); }
+  };
+}
+async function makeSnapshot(o, word) {
+  if (DEMO) return 'MXdemo0000';
+  const me = ((S.me && S.me.name) || '').trim().split(/\s+/)[0] || '';
+  const r = await fetch('/api/shared', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: o.title, th: o.th, by: me, word, items: o.list.slice(0, 300).map(x => ({ vid: x.vid, title: x.title, artist: x.artist, th: x.th, dur: x.dur || 0 })) }) });
+  const j = await r.json(); if (!j.id) throw new Error('snap'); return j.id;
+}
+// Boîte « Reçus »
+const REACTS = ['thanks', 'love', 'added'];
+async function vInbox() {
+  const v = $('#view');
+  v.innerHTML = topBar(t('inbox'), '<span></span>') + `<div id="ib">${loadingBox()}</div>`;
+  let items = [];
+  try { items = (await social('inbox')).items || []; } catch (e) { if (curView === 'inbox') $('#ib').innerHTML = errorBox(); return; }
+  if (curView !== 'inbox') return;
+  if (items.some(x => !x.read)) social('read', {}).then(() => { S.unread = 0; }).catch(() => {});
+  if (!items.length) { $('#ib').innerHTML = `<div class="center ibempty">${icon('forward_to_inbox')}<p>${esc(t('inboxEmpty'))}</p></div>`; return; }
+  $('#ib').innerHTML = items.map((m, i) => {
+    const who = `<div class="ibh">${avatarHTML(m)}<div><b>${esc(m.from_name || '')}</b><span>${esc(newAgo(Date.parse(m.created)))}${m.read ? '' : ' · <i class="nw">' + esc(t('newBadge')) + '</i>'}</span></div></div>`;
+    if (m.kind === 'react') return `<div class="ibm react">${who}<p>${esc(t('reacted', m.item.title || ''))} <b>${esc(t('w_' + m.word))}</b></p></div>`;
+    const it = m.item || {};
+    const card = m.kind === 'track'
+      ? `<button class="ibi" data-i="${i}"><img src="${esc(it.th || `https://i.ytimg.com/vi/${it.vid}/mqdefault.jpg`)}" alt=""><span class="tt"><b>${esc(it.title)}</b><small>${esc(it.artist)}</small></span>${PLAY_SVG}</button>`
+      : `<button class="ibi" data-i="${i}"><img src="${esc(it.th)}" alt=""><span class="tt"><b>${esc(it.name)}</b><small>${esc(t('list'))}${it.count ? ' · ' + esc(t('tracks', it.count)) : ''}</small></span>${icon('chevron_right')}</button>`;
+    return `<div class="ibm">${who}${m.word ? `<div class="bub">${esc(t('w_' + m.word))}</div>` : ''}${card}` +
+      `<div class="reacts">${REACTS.map(r => `<button data-r="${r}" data-i="${i}">${esc(t('w_' + r))}</button>`).join('')}</div></div>`;
+  }).join('');
+  $('#ib').onclick = e => {
+    const r = e.target.closest('[data-r]');
+    if (r) {
+      const m = items[+r.dataset.i]; r.parentNode.querySelectorAll('button').forEach(x => x.disabled = true); r.classList.add('on');
+      social('send', { to: [m.from_cid], kind: 'react', item: { title: m.item.title || m.item.name || '' }, word: r.dataset.r }).then(() => toast(t('reactSent', (m.from_name || '').split(' ')[0]))).catch(() => toast(t('errLoad')));
+      return;
+    }
+    const b = e.target.closest('.ibi'); if (!b) return;
+    const m = items[+b.dataset.i], it = m.item, qs = '?m=' + (m.word || '') + '&f=' + encodeURIComponent((m.from_name || '').split(' ')[0]);
+    if (m.kind === 'track') { const tr = mkTrack(it.vid, it.title, it.artist, it.th); tr.title = it.title; tr.artist = it.artist; playList([tr], 0, { type: 'share', name: t('fromFriend', (m.from_name || '').split(' ')[0]) }); }
+    else location.hash = '#/pl/' + encodeURIComponent(it.id) + qs;
+  };
+}
 
 /* ---------- Nouveautés ---------- */
 // styles (les listes sont calculées par le serveur une fois par jour, pour tout le monde)
@@ -890,7 +1014,7 @@ async function vPlaylist(id) {
     v.innerHTML = head(cover) + `<div class="pinfo"><h1>${esc(info.name)}</h1></div>` + loadingBox() + `</div>`;
     tint(info);
     try { await loadItems(id); } catch (e) { if (e.message !== 'auth') v.innerHTML = head(cover) + errorBox() + '</div>'; return; }
-    if (curView !== 'pl' || decodeURIComponent((location.hash.split('/')[2] || '')) !== id) return;
+    if (curView !== 'pl' || decodeURIComponent((location.hash.split('?')[0].split('/')[2] || '')) !== id) return;
   }
   const all = id === 'LIKED' ? S.liked : S.items[id];
   const k = getSort(id);
@@ -945,7 +1069,7 @@ async function vPlaylist(id) {
       else sortSheet(id, info.name);
     });
   const sv = $('#pl-save'); if (sv) sv.onclick = () => { toggleSaved(Object.assign({}, info, { count: all.length, th: info.th || (all[0] && all[0].th) })); route(true); };
-  const sh = $('#pl-share'); if (sh) sh.onclick = () => shareSheet({ title: info.name, id, th: info.th || (all[0] && all[0].th), list: all, snapshot: (info.own || id === 'LIKED') && !/^MX/.test(id) });
+  const sh = $('#pl-share'); if (sh) sh.onclick = () => sendSheet({ title: info.name, id, th: info.th || (all[0] && all[0].th), list: all, snapshot: (info.own || id === 'LIKED') && !/^MX/.test(id) });
 }
 function sortSheet(id, name) {
   const k = getSort(id);
@@ -1186,6 +1310,7 @@ function vSettings() {
     `<div class="grp"><h3>${esc(t('listening'))}</h3><button class="opt" id="set-live"><span class="lb">${esc(t('avoidLive'))}<small>${esc(t('avoidLiveSub'))}</small></span><span class="sw${avoidLive() ? ' on' : ''}"></span></button>` +
     (() => { const b = banList(); const items = b.a.map(x => ['a', x.k, x.name, t('artist')]).concat(b.v.map(x => ['v', x.vid, x.title, x.artist]));
       return items.length ? `<div class="sub-h">${esc(t('bannedList'))}</div>` + items.map(([z, k, n, sub]) => `<div class="opt ban"><span class="lb">${esc(n)}<small>${esc(sub)}</small></span><button class="unban" data-z="${z}" data-k="${esc(k)}">${esc(t('unban'))}</button></div>`).join('') : ''; })() + `</div>` +
+    `<div class="grp"><h3>${esc(t('friendsTitle'))}</h3><button class="opt" id="set-vis"><span class="lb">${esc(t('visibleOpt'))}<small>${esc(t('visibleSub'))}</small></span><span class="sw${LS.get('visible', true) ? ' on' : ''}"></span></button></div>` +
     `<div class="grp"><h3>${esc(t('braveTitle'))}</h3>` +
     (isAndroid ? `<button class="opt" id="set-brave"><span class="lb">${esc(t('setBraveOpen'))}<small>${esc(t('setBraveSub'))}</small></span><span class="sw${braveOn() ? ' on' : ''}"></span></button>` : '') +
     `<p>${esc(t('braveText'))}</p></div>` +
@@ -1196,6 +1321,7 @@ function vSettings() {
   $('#view').querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; LS.set('lang', S.lang); applyLang(); route(true); updateNow(); });
   $('#logout').onclick = logout;
   $('#view').querySelectorAll('.unban').forEach(b => b.onclick = () => { const l = banList(); if (b.dataset.z === 'a') l.a = l.a.filter(x => x.k !== b.dataset.k); else l.v = l.v.filter(x => x.vid !== b.dataset.k); LS.set('ban', l); vSettings(); });
+  $('#set-vis').onclick = () => { const on = !LS.get('visible', true); LS.set('visible', on); social('visible', { on }).catch(() => {}); vSettings(); };
   $('#set-live').onclick = () => { LS.set('avoidLive', !avoidLive()); lastSearch = { q: '', yt: null }; vSettings(); };
   const sb = $('#set-brave'); if (sb) sb.onclick = () => { LS.set('openBrave', !braveOn()); vSettings(); if (braveOn() && !isBrave) braveGate(true); };
 }
@@ -1272,7 +1398,7 @@ function trackSheet(tr, from) {
       else if (b.dataset.k === 'banv') ban('v', tr);
       else if (b.dataset.k === 'bana') ban('a', tr);
       else if (b.dataset.k === 'cover') { const c = LS.get('covers', {}); c[from.id] = isTopic(tr) ? `https://i.ytimg.com/vi/${tr.vid}/hqdefault.jpg` : (tr.th || `https://i.ytimg.com/vi/${tr.vid}/mqdefault.jpg`); LS.set('covers', c); toast(t('coverSet')); route(true); }
-      else if (b.dataset.k === 'share') afterNav(() => shareSheet({ title: tr.title + ' · ' + tr.artist, vid: tr.vid }));
+      else if (b.dataset.k === 'share') afterNav(() => sendSheet({ title: tr.title + ' · ' + tr.artist, vid: tr.vid, tr }));
       else window.open('https://www.youtube.com/watch?v=' + tr.vid, '_blank');
     });
 }
@@ -1945,7 +2071,7 @@ function bindPlayer() {
   $('#p-shuf').onclick = toggleShuffle; $('#p-rep').onclick = cycleRepeat;
   $('#p-like').onclick = () => P.q[P.i] && toggleLike(P.q[P.i]);
   $('#p-more').onclick = () => P.q[P.i] && trackSheet(P.q[P.i], P.from);
-  $('#p-share').onclick = () => { const tr = P.q[P.i]; tr && shareSheet({ title: tr.title + ' · ' + tr.artist, vid: tr.vid }); };
+  $('#p-share').onclick = () => { const tr = P.q[P.i]; tr && sendSheet({ title: tr.title + ' · ' + tr.artist, vid: tr.vid, tr }); };
   $('#p-add').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); addToSheet(tr); } };
   $('#p-art2').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); goArtist(tr); } };
   $('#p-alb').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); goAlbum(tr); } };
@@ -2048,6 +2174,7 @@ function startApp() {
   const pend = LS.get('pending', ''); if (pend) { LS.del('pending'); if (!/^#\/(t|pl)\//.test(location.hash)) history.replaceState(null, '', location.pathname + pend); }
   if (!started) { started = true; loadYT(); bindPlayer(); restoreNow(); history.replaceState({ root: 1 }, ''); armGuard(); }
   route(false); bootData();
+  if (DEMO) startUnread();
 }
 
 /* ---------- démarrage ---------- */
