@@ -2435,8 +2435,12 @@ function quickPlaces(which, isHome) {
   if (which === "from" && val("service") === "achat") return (val("shopping_list") + val("notes")).trim() ? [] : Store.getAddresses().filter(a => a.brand).sort(byCityFirst).slice(0, 6).map(a => ({ quick: true, icon: addrIcon(a), title: addrLabel(a), sub: "",
     match: addrLabel(a), apply: () => { applySavedAddr(which, a); after(); } }));
   const list = [{ quick: true, icon: "📍", title: t("myPosChip").replace(/^📍\s*/, ""), sub: t("qpPosSub"), apply: async () => {
-    const err = await locateInto(which);
-    if (err) (isHome ? showHomeErr : showError)(t(err)); else after();
+    // (patron, 01/12 : « le bouton ne marchait pas du tout, rien ne sortait ») on voit tout de suite que ça cherche,
+    // et l'erreur s'affiche en haut de l'écran (plus jamais un message caché plus bas dans la page)
+    const busy = toastCart(t("geoLocating"), 15000);
+    const err = await Promise.race([locateInto(which), new Promise(r => setTimeout(() => r(inAppBrowser() ? "geoInApp" : "geoNone"), 16000))]);
+    if (busy) busy.remove();
+    if (err) { toastCart(t(err), 6000); (isHome ? showHomeErr : showError)(t(err)); } else { toastCart(t("geoOk"), 2500); after(); }
   } }];
   // Livraison : chez le client, jamais à l'adresse d'un commerce enregistré (les commerces restent pour « Récupérer où ? »)
   const other = state.pick[which === "from" ? "to" : "from"];
@@ -6768,11 +6772,14 @@ function initHome() {
       try {
         // « 📍 Ma position » des raccourcis : le départ s'il est vide, sinon l'arrivée
         const which = g.dataset.hgeo === "auto" ? (!state.pick.from ? "from" : "to") : g.dataset.hgeo;
-        const err = await locateInto(which);
-        if (err) showHomeErr(t(err));
+        const busy = toastCart(t("geoLocating"), 15000);
+        const err = await Promise.race([locateInto(which), new Promise(r => setTimeout(() => r(inAppBrowser() ? "geoInApp" : "geoNone"), 16000))]);
+        if (busy) busy.remove();
+        if (err) { toastCart(t(err), 6000); showHomeErr(t(err)); }
         else {
+          toastCart(t("geoOk"), 2500);
           renderLive();
-          if (!val(prefixOf(which) + "_number").trim()) { showHomeErr(t("hmNeedNo")); homeNo(which).focus(); }
+          if (!val(prefixOf(which) + "_number").trim() && !(state.pick[which] && state.pick[which].gps)) { showHomeErr(t("hmNeedNo")); homeNo(which).focus(); }
         }
       } finally { g.disabled = false; g.classList.remove("busy"); }
       return;
@@ -11623,6 +11630,7 @@ function toastCart(msg, ms) {
   d.className = "cart-toast"; d.setAttribute("role", "status"); d.textContent = msg;
   document.body.appendChild(d);
   setTimeout(() => d.classList.add("out"), keep); setTimeout(() => d.remove(), keep + 400);
+  return d;
 }
 if ($("#tbCart")) {
   $("#tbCart").addEventListener("click", openOneCart);
