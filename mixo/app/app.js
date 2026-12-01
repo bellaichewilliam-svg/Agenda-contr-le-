@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.35';
+const VERSION = '1.36';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -121,11 +121,27 @@ async function yt(path, params = {}, opt = {}) {
   }
   return ytCall(path, params, opt);
 }
+// Compteur de la limite YouTube (vu dans l'espace patron) : on additionne ce que coûte chaque appel
+const QU = { u: 0, s: 0, t: 0 };
+function countQuota(path, opt) {
+  const cost = opt.method && opt.method !== 'GET' ? 50 : path === 'search' ? 100 : 1;
+  QU.u += cost; if (path === 'search') QU.s++;
+  if (!QU.t) QU.t = setTimeout(flushQuota, 15000);
+}
+function flushQuota() {
+  clearTimeout(QU.t); QU.t = 0;
+  if (!QU.u || DEMO) return;
+  const body = JSON.stringify({ type: 'quota', units: QU.u, searches: QU.s }); QU.u = 0; QU.s = 0;
+  fetch('/api/track', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body }).catch(() => {});
+}
+addEventListener('pagehide', flushQuota);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushQuota(); });
 async function ytCall(path, params = {}, opt = {}) {
-  if (DEMO) return demoApi(path, params, opt);
+  if (DEMO) { countQuota(path, opt); return demoApi(path, params, opt); }
   if ((!S.token || Date.now() > S.exp) && !(await refreshToken())) { expired(); throw new Error('auth'); }
   const u = new URL('https://www.googleapis.com/youtube/v3/' + path);
   Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null) u.searchParams.set(k, v); });
+  countQuota(path, opt);
   const r = await fetch(u, {
     method: opt.method || 'GET',
     headers: Object.assign({ Authorization: 'Bearer ' + S.token }, opt.body ? { 'Content-Type': 'application/json' } : {}),

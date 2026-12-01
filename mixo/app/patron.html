@@ -45,6 +45,14 @@ h2 small{font-size:12.5px;color:var(--tx2);font-weight:400}
 .row span:last-child{color:var(--tx2);font-variant-numeric:tabular-nums}
 .center{padding:70px 20px;text-align:center;color:var(--tx2);line-height:1.5}
 .center a{display:inline-block;margin-top:16px;height:42px;line-height:42px;padding:0 18px;border-radius:21px;background:var(--ac);color:#0B0B0E;font-weight:700}
+.quota{background:var(--s1);border-radius:14px;padding:14px;margin-top:10px}
+.quota .top2{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.quota b{font-size:26px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.quota .bar{height:10px;border-radius:5px;background:var(--s2);margin:10px 0 8px;overflow:hidden}
+.quota .bar i{display:block;height:100%;border-radius:5px;background:var(--ac)}
+.quota.warn .bar i{background:#FFB020}.quota.full .bar i{background:#FF5A4E}
+.quota p{font-size:12.5px;color:var(--tx2);line-height:1.45}
+.quota .alert{color:#FFB020;font-weight:600}.quota.full .alert{color:#FF5A4E}
 .two{display:grid;grid-template-columns:1fr;gap:0 24px}
 @media(min-width:640px){.two{grid-template-columns:1fr 1fr}.kpis{grid-template-columns:repeat(4,1fr)}}
 </style>
@@ -64,6 +72,30 @@ fetch('/api/admin', { credentials: 'same-origin', cache: 'no-store' }).then(asyn
   if (!r.ok) return $('#v').innerHTML = `<div class="center">La base des utilisateurs n'est pas encore branchée.</div>`;
   draw(j);
 }).catch(() => $('#v').innerHTML = `<div class="center">Impossible de charger. Vérifiez la connexion.</div>`);
+function quotaBox(q) {
+  if (!q) return '';
+  const LIM = 10000, u = q.units || 0, pct = Math.min(100, Math.round(u / LIM * 100));
+  const cls = pct >= 90 ? ' full' : pct >= 70 ? ' warn' : '';
+  // remise à zéro : minuit heure du Pacifique, affichée à l'heure d'Israël
+  const reset = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' }).format(nextPacificMidnight());
+  const left = Math.max(0, LIM - u), avg = q.searches ? Math.round(u / Math.max(1, q.searches)) : 100;
+  return `<h2>Limite YouTube <small>aujourd'hui</small></h2><div class="quota${cls}">
+    <div class="top2"><b>${u.toLocaleString('fr-FR')} <span style="font-size:15px;color:var(--tx2);font-weight:500">/ 10 000 points</span></b><span class="sub">${pct} %</span></div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <p>${q.searches || 0} recherche${(q.searches || 0) > 1 ? 's' : ''} YouTube aujourd'hui · encore environ <b style="font-size:inherit;letter-spacing:0">${Math.floor(left / 100)}</b> recherches possibles · remise à zéro à ${reset}.</p>
+    ${pct >= 90 ? '<p class="alert">Limite presque atteinte : la recherche, les albums et les artistes risquent de ne plus marcher jusqu\'à la remise à zéro. L\'écoute continue.</p>' : pct >= 70 ? '<p class="alert">Attention : plus de 70 % utilisés.</p>' : ''}
+    ${(q.days || []).length > 1 ? `<p style="margin-top:6px">7 derniers jours : ${(q.days || []).map(d => `${new Date(d.d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short' })} ${Math.round(d.units / 100)} %`).join(' · ')}</p>` : ''}
+  </div>`;
+}
+function nextPacificMidnight() {
+  // trouve la prochaine minuit à Los Angeles
+  const now = new Date();
+  for (let h = 1; h <= 25; h++) {
+    const d = new Date(Math.ceil(now / 36e5) * 36e5 + (h - 1) * 36e5);
+    if (new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Los_Angeles' }).format(d) % 24 === 0) return d;
+  }
+  return now;
+}
 function draw(j) {
   const days = j.per_day || [], max = Math.max(1, ...days.map(x => x.active || 0));
   let h = `<h1>Espace patron</h1><div class="sub">Mis à jour ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div>
@@ -74,6 +106,7 @@ function draw(j) {
     <div class="k"><b>${j.active_today || 0}</b><span>actifs aujourd'hui</span></div>
     <div class="k"><b>${j.plays_today || 0}</b><span>écoutes aujourd'hui</span></div>
   </div>
+  ${quotaBox(j.quota)}
   <h2>Personnes actives <small>14 derniers jours</small></h2>
   <div class="bars">${days.map(x => `<div style="height:${Math.round((x.active || 0) / max * 100)}%" title="${x.active} actifs"><span>${new Date(x.d).getDate()}</span></div>`).join('')}</div>
   <div class="two"><div><h2>Artistes les plus écoutés <small>7 jours</small></h2>${(j.top_artists || []).map(a => `<div class="row"><span>${esc(a.artist)}</span><span>${a.n}</span></div>`).join('') || '<div class="sub">Pas encore d\'écoutes.</div>'}</div>

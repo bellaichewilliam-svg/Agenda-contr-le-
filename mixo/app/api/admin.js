@@ -14,7 +14,8 @@ module.exports = async (req, res) => {
       if (b.action === 'allow' && typeof b.cid === 'string') { await DB.rpc('mixo_allow', { p_cid: b.cid, p_allowed: !!b.allowed }); return S.json(res, 200, { ok: true }); }
       return S.json(res, 400, { error: 'action' });
     }
-    S.json(res, 200, Object.assign(await DB.rpc('mixo_admin', {}), { me: cid }));
+    const [a, q] = await Promise.all([DB.rpc('mixo_admin', {}), DB.rpc('mixo_quota_get', {}).catch(() => null)]);
+    S.json(res, 200, Object.assign(a, { me: cid, quota: q }));
   }
   catch (e) { S.json(res, 500, { error: 'db' }); }
 };

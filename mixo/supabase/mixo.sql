@@ -106,3 +106,35 @@ create table if not exists mixo.taste (
 alter table mixo.taste enable row level security;
 -- fonctions public.mixo_taste_get(p_secret, p_cid) et public.mixo_taste_set(p_secret, p_cid, p_data) :
 -- même principe que mixo_visit (mot de passe serveur vérifié, taille limitée à 200 Ko).
+
+-- Compteur de la limite YouTube (10 000 points par jour pour tout Mixo, remise à zéro à minuit heure du Pacifique)
+create table if not exists mixo.quota_day (
+  day date primary key,
+  units integer not null default 0,
+  searches integer not null default 0
+);
+alter table mixo.quota_day enable row level security;
+create or replace function public.mixo_quota_add(p_secret text, p_units integer, p_searches integer)
+returns void language plpgsql security definer set search_path = mixo as $$
+begin
+  if not mixo._ok(p_secret) then raise exception 'forbidden'; end if;
+  insert into mixo.quota_day (day, units, searches)
+  values ((now() at time zone 'America/Los_Angeles')::date, greatest(0, least(p_units, 5000)), greatest(0, least(p_searches, 50)))
+  on conflict (day) do update set units = mixo.quota_day.units + excluded.units, searches = mixo.quota_day.searches + excluded.searches;
+end $$;
+create or replace function public.mixo_quota_get(p_secret text)
+returns json language plpgsql security definer set search_path = mixo as $$
+declare r json;
+begin
+  if not mixo._ok(p_secret) then raise exception 'forbidden'; end if;
+  select json_build_object(
+    'today', (now() at time zone 'America/Los_Angeles')::date,
+    'units', coalesce((select units from mixo.quota_day where day = (now() at time zone 'America/Los_Angeles')::date), 0),
+    'searches', coalesce((select searches from mixo.quota_day where day = (now() at time zone 'America/Los_Angeles')::date), 0),
+    'days', coalesce((select json_agg(json_build_object('d', day, 'units', units, 'searches', searches) order by day)
+                      from mixo.quota_day where day > (now() at time zone 'America/Los_Angeles')::date - 7), '[]'::json)
+  ) into r;
+  return r;
+end $$;
+grant execute on function public.mixo_quota_add(text, integer, integer) to anon;
+grant execute on function public.mixo_quota_get(text) to anon;
