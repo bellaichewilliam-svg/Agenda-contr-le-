@@ -20,7 +20,7 @@ h1 em{font-style:normal;color:var(--ac);display:block}
 .grid span.free{background:var(--ac)}
 .cap{margin-top:18px;font-size:25px;color:var(--tx2);font-weight:500}
 .cap b{color:var(--tx);font-weight:700}
-.feats{margin-top:44px;display:flex;flex-direction:column;gap:18px;width:540px}
+.feats{margin-top:38px;display:flex;flex-direction:column;gap:12px;width:540px}
 .f{display:flex;align-items:center;gap:20px;font-size:29px;font-weight:600;line-height:1.2}
 .f i{flex:none;width:52px;height:52px;border-radius:15px;background:var(--s1);display:flex;align-items:center;justify-content:center}
 .f i svg{width:28px;height:28px}
@@ -28,7 +28,8 @@ h1 em{font-style:normal;color:var(--ac);display:block}
 .phone img{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:52px;display:block}
 .cta{position:absolute;left:76px;right:76px;bottom:78px;height:132px;border-radius:66px;background:var(--ac);color:#0B0B0E;display:flex;align-items:center;justify-content:center;gap:16px;font-size:38px;font-weight:700;letter-spacing:-.5px}
 .cta b{font-weight:900;background:#0B0B0E;color:var(--ac);padding:8px 22px;border-radius:16px;letter-spacing:1px}
-.small{margin-top:30px;width:520px;font-size:23px;line-height:1.4;color:var(--tx2)}
+body:not(.story) .small{display:none}
+.small{margin-top:22px;width:520px;font-size:23px;line-height:1.4;color:var(--tx2)}
 html[dir=rtl] .phone{right:auto;left:-40px}
 html[dir=rtl] h1{letter-spacing:-1px;line-height:1.05}
 html[dir=rtl] .wrap{text-align:right}
@@ -58,17 +59,18 @@ const ico = {
   off: '<svg viewBox="0 0 24 24" fill="none" stroke="#ADF505" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h11"/><path d="M4 12h8"/><path d="M4 18h6"/><path d="M14 16l2.5 2.5L21 14"/></svg>',
   flow: '<svg viewBox="0 0 24 24" fill="none" stroke="#ADF505" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.2 6.6A6 6 0 1 0 18 17.6"/><path d="M5.8 17.4A6 6 0 1 0 6 6.4"/></svg>',
   yt: '<svg viewBox="0 0 24 24" fill="none" stroke="#ADF505" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+  more: '<svg viewBox="0 0 24 24" fill="none" stroke="#ADF505" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',
   free: '<svg viewBox="0 0 24 24" fill="none" stroke="#ADF505" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v9H4v-9"/><path d="M2 7h20v5H2z"/><path d="M12 21V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>'
 };
 const T = {
   fr: { pill: 'Bêta privée', h1: `Devenez<br>testeur.<em>Plus que ${free} places.</em>`, cap: `<b>${total - free} prises</b> sur ${total}`,
-        feats: [['yt', 'Votre musique YouTube, rangée'], ['off', 'Vos listes, sans doublons'], ['flow', 'Mon Flow, sans fin'], ['free', 'Gratuit']],
+        feats: [['yt', 'Votre musique YouTube, rangée'], ['off', 'Vos listes, sans doublons'], ['flow', 'Mon Flow, sans fin'], ['free', 'Gratuit'], ['more', 'Et plus encore…']],
         small: 'Testez avant tout le monde. Vos idées entrent dans l\'appli.', cta: 'Écrivez <b>MIXO</b> en privé' },
   he: { pill: 'בטא סגורה', h1: `הצטרפו<br>כבודקים.<em>נשארו רק ${free} מקומות.</em>`, cap: `<b>${total - free} תפוסים</b> מתוך ${total}`,
-        feats: [['yt', 'המוזיקה שלכם מיוטיוב, מסודרת'], ['off', 'הרשימות שלכם, בלי כפילויות'], ['flow', 'הפלואו שלי, בלי סוף'], ['free', 'בחינם']],
+        feats: [['yt', 'המוזיקה שלכם מיוטיוב, מסודרת'], ['off', 'הרשימות שלכם, בלי כפילויות'], ['flow', 'הפלואו שלי, בלי סוף'], ['free', 'בחינם'], ['more', 'ועוד הרבה…']],
         small: 'תנסו לפני כולם. הרעיונות שלכם ייכנסו לאפליקציה.', cta: 'שלחו <b>MIXO</b> בפרטי' },
   ru: { pill: 'Закрытая бета', h1: `Станьте<br>тестером.<em>Осталось ${free} мест.</em>`, cap: `<b>${total - free} занято</b> из ${total}`,
-        feats: [['yt', 'Ваша музыка с YouTube, по полочкам'], ['off', 'Плейлисты без повторов'], ['flow', 'Мой Flow без конца'], ['free', 'Бесплатно']],
+        feats: [['yt', 'Ваша музыка с YouTube, по полочкам'], ['off', 'Плейлисты без повторов'], ['flow', 'Мой Flow без конца'], ['free', 'Бесплатно'], ['more', 'И многое другое…']],
         small: 'Пробуйте первыми. Ваши идеи войдут в приложение.', cta: 'Напишите <b>MIXO</b> в личку' }
 }[lang];
 document.documentElement.lang = lang; document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
