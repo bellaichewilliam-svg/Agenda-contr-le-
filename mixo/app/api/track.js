@@ -24,12 +24,14 @@ module.exports = async (req, res) => {
       });
       res.setHeader('Set-Cookie', `${CID}=${S.seal(c.id)}; Path=/api; HttpOnly; Secure; SameSite=Lax; Max-Age=31536000`);
       const owner = c.id === process.env.MIXO_OWNER;
-      return S.json(res, 200, { ok: true, owner, allowed: owner || allowed === true, name: c.snippet.title });
+      const mode = owner ? 'ok' : await DB.rpc('mixo_mode', { p_cid: c.id }).catch(() => 'ok');
+      return S.json(res, 200, { ok: true, owner, allowed: owner || allowed === true, name: c.snippet.title, mode: mode || 'ok' });
     }
     if (b.type === 'quota') {
       const m = (req.headers.cookie || '').match(/(?:^|;\s*)mixo_cid=([^;]+)/);
-      if (!m || !S.open(m[1])) return S.json(res, 200, { ok: false });
-      await DB.rpc('mixo_quota_add', { p_units: Math.max(0, Math.min(5000, b.units | 0)), p_searches: Math.max(0, Math.min(50, b.searches | 0)) });
+      const qcid = m ? S.open(m[1]) : null;
+      if (!qcid) return S.json(res, 200, { ok: false });
+      await DB.rpc('mixo_quota_add2', { p_cid: qcid, p_units: Math.max(0, Math.min(5000, b.units | 0)), p_searches: Math.max(0, Math.min(50, b.searches | 0)) });
       return S.json(res, 200, { ok: true });
     }
     if (b.type === 'play') {

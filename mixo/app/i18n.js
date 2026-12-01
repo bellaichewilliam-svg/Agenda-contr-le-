@@ -1,6 +1,7 @@
 // Mixo : textes de l'appli en français, hébreu et russe.
 window.I18N = {
   fr: {
+    limitMsg: 'Recherche en pause pour aujourd\'hui. Votre musique continue, tout revient demain.', offTitle: 'Accès en pause', offText: 'Votre accès à Mixo est suspendu pour le moment.',
     bestRes: 'Meilleur résultat', artistL: 'Artiste', songsL: 'Titres', artistsL: 'Artistes', playlistsL: 'Playlists', seeAll: 'Tout voir', moreRes: 'Plus de résultats',
     findingAlt: 'Ce clip est bloqué ici : recherche de la version audio…',
     inviteTitle: 'Mixo est sur invitation', inviteText: n => (n ? n + ', votre' : 'Votre') + ' demande est envoyée. Vous pourrez entrer dès qu\'elle sera acceptée.',
@@ -65,6 +66,7 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' h ' : '') + m + ' min'
   },
   he: {
+    limitMsg: 'החיפוש מושהה להיום. המוזיקה ממשיכה, הכול חוזר מחר.', offTitle: 'הגישה מושהית', offText: 'הגישה שלכם ל-Mixo מושהית כרגע.',
     bestRes: 'התוצאה הטובה ביותר', artistL: 'אמן', songsL: 'שירים', artistsL: 'אמנים', playlistsL: 'פלייליסטים', seeAll: 'הצג הכול', moreRes: 'עוד תוצאות',
     findingAlt: 'הקליפ חסום כאן: מחפשים את גרסת האודיו…',
     inviteTitle: 'Mixo בהזמנה בלבד', inviteText: n => (n ? n + ', ' : '') + 'הבקשה שלכם נשלחה. תוכלו להיכנס ברגע שהיא תאושר.',
@@ -129,6 +131,7 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' שע׳ ' : '') + m + ' דק׳'
   },
   ru: {
+    limitMsg: 'Поиск на сегодня приостановлен. Музыка играет, завтра всё вернётся.', offTitle: 'Доступ приостановлен', offText: 'Ваш доступ к Mixo временно приостановлен.',
     bestRes: 'Лучший результат', artistL: 'Исполнитель', songsL: 'Треки', artistsL: 'Исполнители', playlistsL: 'Плейлисты', seeAll: 'Показать все', moreRes: 'Ещё результаты',
     findingAlt: 'Клип здесь заблокирован: ищем аудиоверсию…',
     inviteTitle: 'Mixo — только по приглашению', inviteText: n => (n ? n + ', ваш' : 'Ваш') + ' запрос отправлен. Вы сможете войти, как только его примут.',

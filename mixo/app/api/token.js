@@ -1,12 +1,20 @@
 // GET : dit si la connexion longue durée est en place sur le serveur.
 // POST : donne un nouveau jeton d'accès sans rien demander à l'utilisateur.
 const S = require('./_session');
+const DB = require('./_db');
 
 module.exports = async (req, res) => {
   if (req.method === 'GET') return S.json(res, 200, { configured: !!S.secret() });
   if (req.method !== 'POST') return S.json(res, 405, { error: 'method' });
   if (!S.sameOrigin(req)) return S.json(res, 403, { error: 'origin' });
   if (!S.secret()) return S.json(res, 503, { error: 'not_configured' });
+  // utilisateur désactivé par le patron : plus de nouveau jeton
+  const m = (req.headers.cookie || '').match(/(?:^|;\s*)mixo_cid=([^;]+)/);
+  const cid = m ? S.open(m[1]) : null;
+  if (cid && cid !== process.env.MIXO_OWNER && DB.ready()) {
+    const mode = await DB.rpc('mixo_mode', { p_cid: cid }).catch(() => 'ok');
+    if (mode === 'off') return S.json(res, 403, { error: 'off' });
+  }
   const rt = S.readCookie(req);
   if (!rt) return S.json(res, 401, { error: 'no_session' });
   const { ok, data } = await S.google({ refresh_token: rt, grant_type: 'refresh_token' });

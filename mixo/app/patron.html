@@ -53,6 +53,9 @@ h2 small{font-size:12.5px;color:var(--tx2);font-weight:400}
 .quota.warn .bar i{background:#FFB020}.quota.full .bar i{background:#FF5A4E}
 .quota p{font-size:12.5px;color:var(--tx2);line-height:1.45}
 .quota .alert{color:#FFB020;font-weight:600}.quota.full .alert{color:#FF5A4E}
+.mode{display:block;margin:6px 0 0 auto;height:30px;border-radius:15px;border:0;background:var(--s2);color:var(--tx);font:inherit;font-size:12px;font-weight:600;padding:0 10px}
+.mode.nosearch{background:#3A2E10;color:#FFB020}.mode.off{background:#3A1614;color:#FF5A4E}
+.pts{display:block;font-size:11.5px;color:var(--tx3);margin-top:2px}
 .two{display:grid;grid-template-columns:1fr;gap:0 24px}
 @media(min-width:640px){.two{grid-template-columns:1fr 1fr}.kpis{grid-template-columns:repeat(4,1fr)}}
 </style>
@@ -116,8 +119,17 @@ function draw(j) {
   $('#v').innerHTML = h;
   const users = j.users || [];
   const list = q => { q = (q || '').toLowerCase(); $('#us').innerHTML = users.filter(u => !q || (u.name || '').toLowerCase().includes(q)).map(u =>
-    `<div class="u">${u.avatar ? `<img src="${esc(u.avatar)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<div class="t"><b>${esc(u.name || 'Sans nom')}${(Date.now() - new Date(u.first_seen)) < 864e5 ? '<span class="badge">NOUVEAU</span>' : ''}</b><span>Inscrit le ${d(u.first_seen)} · ${esc(LANG[u.lang] || u.lang || '')}</span></div><div class="n"><b>${u.plays || 0}</b>écoutes · ${ago(u.last_seen)}</div></div>`).join(''); };
+    `<div class="u">${u.avatar ? `<img src="${esc(u.avatar)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<div class="t"><b>${esc(u.name || 'Sans nom')}${(Date.now() - new Date(u.first_seen)) < 864e5 ? '<span class="badge">NOUVEAU</span>' : ''}</b><span>Inscrit le ${d(u.first_seen)} · ${esc(LANG[u.lang] || u.lang || '')}</span></div><div class="n"><b>${u.plays || 0}</b>écoutes · ${ago(u.last_seen)}${u.units ? `<span class="pts">${u.units} pts YouTube aujourd'hui</span>` : ''}${u.cid === j.me ? '' : `<select class="mode ${esc(u.mode || 'ok')}" data-cid="${esc(u.cid)}"><option value="ok"${(u.mode || 'ok') === 'ok' ? ' selected' : ''}>Accès normal</option><option value="nosearch"${u.mode === 'nosearch' ? ' selected' : ''}>Écoute seulement</option><option value="off"${u.mode === 'off' ? ' selected' : ''}>Désactivé</option></select>`}</div></div>`).join(''); };
   list(''); $('#q').oninput = e => list(e.target.value);
+  $('#us').onchange = async e => {
+    const sel = e.target.closest('.mode'); if (!sel) return;
+    const u = users.find(x => x.cid === sel.dataset.cid), was = (u && u.mode) || 'ok', mode = sel.value;
+    if (mode === 'off' && !confirm('Désactiver cette personne ? Elle ne pourra plus utiliser Mixo.')) { sel.value = was; return; }
+    sel.disabled = true;
+    const r = await fetch('/api/admin', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'mode', cid: sel.dataset.cid, mode }) }).catch(() => null);
+    sel.disabled = false;
+    if (r && r.ok) { if (u) u.mode = mode; sel.className = 'mode ' + mode; } else { sel.value = was; alert('Impossible, réessayez.'); }
+  };
   $('#us').onclick = async e => {
     const b = e.target.closest('.al'); if (!b) return;
     if (b.dataset.a === '0' && !confirm('Retirer l\'accès à Mixo pour cette personne ?')) return;

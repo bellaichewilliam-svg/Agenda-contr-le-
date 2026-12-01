@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.36';
+const VERSION = '1.37';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -80,7 +80,7 @@ let refreshing = null;
 function refreshToken() {
   if (!S.server) return Promise.resolve(false);
   if (refreshing) return refreshing;
-  refreshing = fetch('/api/token', { method: 'POST', credentials: 'same-origin' }).then(r => r.ok ? r.json() : null)
+  refreshing = fetch('/api/token', { method: 'POST', credentials: 'same-origin' }).then(r => { if (r.status === 403) return r.json().then(j => { if (j && j.error === 'off') offGate(); return null; }).catch(() => null); return r.ok ? r.json() : null; })
     .then(j => { if (j && j.access_token) { setToken(j.access_token, j.expires_in); return true; } return false; })
     .catch(() => false).finally(() => { refreshing = null; });
   return refreshing;
@@ -115,10 +115,12 @@ async function yt(path, params = {}, opt = {}) {
     const key = Object.keys(params).sort().map(k => k + '=' + params[k]).join('&').toLowerCase();
     const hit = memGet('search', key, 7 * 864e5);
     if (hit) return hit;
+    if (searchPaused()) { limitNotice(); throw new Error('quota'); }
     const j = slim(await ytCall(path, params, opt));
     memSet('search', key, j, 120);
     return j;
   }
+  if (opt.method && opt.method !== 'GET' && LS.get('mode', 'ok') === 'nosearch') { limitNotice(); throw new Error('quota'); }
   return ytCall(path, params, opt);
 }
 // Compteur de la limite YouTube (vu dans l'espace patron) : on additionne ce que coûte chaque appel
@@ -156,7 +158,7 @@ async function ytCall(path, params = {}, opt = {}) {
       if (!opt.retried && await refreshToken()) return ytCall(path, params, Object.assign({}, opt, { retried: true }));
       expired(); throw new Error('auth');
     }
-    if (/quota/i.test(reason + JSON.stringify(j))) { toast(t('quota')); throw new Error('quota'); }
+    if (/quota/i.test(reason + JSON.stringify(j))) { LS.set('qhit', pacificDay()); limitNotice(); throw new Error('quota'); }
     throw new Error(reason || ('http ' + r.status));
   }
   return r.status === 204 ? {} : r.json();
@@ -223,10 +225,25 @@ function trackVisit() {
   fetch('/api/track', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + S.token }, body: JSON.stringify({ type: 'visit', lang: S.lang }) })
     .then(r => r.json()).then(j => {
       if (j && j.owner) { S.owner = true; LS.set('owner', true); refresh(['settings']); }
-      if (j && j.ok) { LS.del('blocked'); pullTaste(); }
+      if (j && j.ok) { LS.del('blocked'); pullTaste(); LS.set('mode', j.mode || 'ok'); if (j.mode === 'off') offGate(); }
     }).catch(() => {});
 }
 // Mixo est sur invitation : tant que le patron n'a pas autorisé la personne, l'appli reste fermée
+// désactivé par le patron
+function offGate() {
+  LS.set('mode', 'off');
+  try { P.ready && P.yt.pauseVideo(); } catch (e) {}
+  let g = $('#invite-gate'); if (g) g.remove();
+  g = document.createElement('div'); g.id = 'invite-gate';
+  g.innerHTML = `<div class="biglogo">mix<i>o</i></div><h2>${esc(t('offTitle'))}</h2><p class="tag">${esc(t('offText'))}</p><button class="stay" id="inv-out">${esc(t('logout'))}</button>`;
+  document.body.appendChild(g);
+  $('#inv-out').onclick = logout;
+}
+// recherche en pause (limite du jour atteinte, ou réglage du patron) : un seul message simple, la musique continue
+const pacificDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
+const searchPaused = () => LS.get('mode', 'ok') === 'nosearch' || LS.get('qhit', '') === pacificDay();
+let limitShown = 0;
+function limitNotice() { if (Date.now() - limitShown < 20000 || curView === 'search') return; limitShown = Date.now(); toast(t('limitMsg')); }
 function inviteGate(name) {
   LS.set('blocked', true);
   try { P.ready && P.yt.pauseVideo(); } catch (e) {}
@@ -943,7 +960,7 @@ function vSearch() {
     const sl = $('#s-loc'); if (sl) { sl.innerHTML = loc.map((x, i) => trackRow(x, i)).join(''); bindRows(sl, loc, { type: 'search', name: s }); }
     if (ytl) {
       const sy = $('#s-yt'), open = lastSearch.open, shown = open ? ytl : ytl.slice(0, 8);
-      sy.innerHTML = ytl.length ? shown.map((x, i) => trackRow(x, i)).join('') + (!open && ytl.length > 8 ? `<button class="see-all" id="s-all">${esc(t('seeAll'))} (${ytl.length})</button>` : '') : `<div class="note">${esc(t('noResult'))}</div>`;
+      sy.innerHTML = ytl.length ? shown.map((x, i) => trackRow(x, i)).join('') + (!open && ytl.length > 8 ? `<button class="see-all" id="s-all">${esc(t('seeAll'))} (${ytl.length})</button>` : '') : `<div class="note${lastSearch.paused ? ' paused' : ''}">${esc(lastSearch.paused ? t('limitMsg') : t('noResult'))}</div>`;
       bindRows(sy, ytl, { type: 'search', name: s });
       const sa = $('#s-all'); if (sa) sa.onclick = e => { e.stopPropagation(); lastSearch.open = true; draw(); };
     }
@@ -971,7 +988,7 @@ function vSearch() {
       const r = await searchYT(s);
       if (lastSearch.q !== s) return;
       lastSearch = Object.assign({ q: s, yt: r.tracks, open: false }, r);
-    } catch (e) { lastSearch.yt = []; }
+    } catch (e) { lastSearch.yt = []; lastSearch.paused = e.message === 'quota'; }
     if (curView === 'search') draw();
   };
   // suggestions pendant la frappe (gratuites : elles ne comptent pas dans la limite YouTube)

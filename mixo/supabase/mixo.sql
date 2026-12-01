@@ -138,3 +138,10 @@ begin
 end $$;
 grant execute on function public.mixo_quota_add(text, integer, integer) to anon;
 grant execute on function public.mixo_quota_get(text) to anon;
+
+-- Accès de chaque utilisateur, réglé par le patron : 'ok' (normal), 'nosearch' (écoute seulement), 'off' (désactivé)
+-- + points YouTube consommés par personne et par jour. Fonctions : mixo_quota_add2, mixo_mode, mixo_mode_set, mixo_user_extra
+-- (même principe : mot de passe serveur vérifié par mixo._ok ; voir la migration « mixo_user_modes »).
+alter table mixo.users add column if not exists mode text not null default 'ok';
+create table if not exists mixo.quota_user (day date not null, cid text not null, units integer not null default 0, searches integer not null default 0, primary key (day, cid));
+alter table mixo.quota_user enable row level security;
