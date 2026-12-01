@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.66';
+const VERSION = '1.67';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -1995,7 +1995,8 @@ function vSettings() {
     `<p>${esc(t('braveText'))}</p></div>` +
     ((S.owner || LS.get('owner', false)) ? `<div class="grp"><a class="opt" href="/patron.html">${icon('insights')}<span class="lb">${esc(t('patron'))}</span>${icon('chevron_right')}</a></div>` : '') +
     `<div class="grp"><button class="opt" id="logout">${icon('logout')}<span class="lb">${esc(t('logout'))}</span></button>` +
-    `<a class="opt" href="/confidentialite.html">${icon('shield')}<span class="lb">${esc(t('privacy'))}</span>${icon('chevron_right')}</a></div>` +
+    `<a class="opt" href="/confidentialite.html">${icon('shield')}<span class="lb">${esc(t('privacy'))}</span>${icon('chevron_right')}</a>` +
+    `<a class="opt" href="/terms.html">${icon('description')}<span class="lb">${esc(t('terms'))}</span>${icon('chevron_right')}</a></div>` +
     `<div class="ver">Mixo ${VERSION}</div>`;
   $('#view').querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; LS.set('lang', S.lang); applyLang(); route(true); updateNow(); });
   $('#logout').onclick = logout;
@@ -2901,7 +2902,7 @@ function showLogin() {
   if (/^#\/(t|pl)\//.test(location.hash)) LS.set('pending', location.hash);
   const l = $('#login'); l.hidden = false; $('#app').hidden = true; $('#nav').hidden = true;
   l.innerHTML = `<div class="biglogo"><img src="img/logo.webp" alt="mixo"></div><p class="tag">${esc(t('tagline'))}</p>` +
-    `<button class="gbtn" id="g-in">${GLOGO}<span>${esc(t('login'))}</span></button><small>${esc(t('loginNote'))} <a class="plink" href="/confidentialite.html">${esc(t('privacy'))}</a></small>` +
+    `<button class="gbtn" id="g-in">${GLOGO}<span>${esc(t('login'))}</span></button><small>${esc(t('loginNote'))} <a class="plink" href="/confidentialite.html">${esc(t('privacy'))}</a> · <a class="plink" href="/terms.html">${esc(t('terms'))}</a></small>` +
     `<div class="langs">${Object.keys(I18N).map(k => `<button class="chip${k === S.lang ? ' on' : ''}" data-lang="${k}">${esc(I18N[k].name)}</button>`).join('')}</div>`;
   l.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; LS.set('lang', S.lang); applyLang(); showLogin(); });
   $('#g-in').onclick = () => signIn().then(startApp).catch(() => toast(t('errLoad')));
