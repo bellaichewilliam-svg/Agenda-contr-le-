@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.60';
+const VERSION = '1.61';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -887,7 +887,6 @@ const noCover = u => !u || /d41d8cd98f00b204e9800998ecf8427e/.test(u);
 async function findNow(tr, quiet) {
   if (noCover(tr.th)) tr.th = '';
   if (!quiet) toast(t('impFinding'));
-  try { const j = await impApi(null, { a: 'match', items: [{ title: tr.title, artist: tr.artist, url: tr.url || '' }] }); const v = (j.vids || [])[0]; if (v) { tr.vid = v; if (!tr.th) tr.th = `https://i.ytimg.com/vi/${v}/mqdefault.jpg`; return true; } } catch (e) {}
   try {
     const sr = await yt('search', { part: 'snippet', type: 'video', videoCategoryId: '10', maxResults: 5, q: (tr.artist ? tr.artist + ' ' : '') + tr.title });
     const p = (sr.items || []).find(x => / - Topic$/.test(x.snippet.channelTitle || '')) || (sr.items || [])[0];
@@ -2584,7 +2583,7 @@ function loadChunk(i, start, tries) {
   const tr = P.q[i]; if (!tr) return;
   if (!tr.vid) {
     // titre importé pas encore retrouvé : on le cherche, sinon on passe au suivant
-    P.i = i; updateNow();
+    P.i = i; updateNow(); clearTimeout(P.wantT);
     findNow(tr, (tries || 0) > 0).then(ok => {
       if (P.q[i] !== tr) return;
       if (ok) { keepFound(); loadChunk(i, start); return; }
