@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.71';
+const VERSION = '1.72';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -318,6 +318,17 @@ async function loadLiked() {
   const n = it.length;
   S.liked = it.map((v, i) => mkTrack(v.id, v.snippet.title, v.snippet.channelTitle, thumb(v.snippet), { added: n - i, pos: i, dur: iso(v.contentDetails.duration), ch: v.snippet.channelId }));
   S.likedSet = new Set(S.liked.map(x => x.vid));
+  // J'aime pas encore envoyés à YouTube (limite du jour atteinte) : on les affiche quand même, puis on les envoie
+  const q = LS.get('likeQ', []);
+  q.forEach(x => { if (x.r === 'like' && !S.likedSet.has(x.vid)) { S.likedSet.add(x.vid); if (x.tr) S.liked.unshift(Object.assign({}, x.tr, { added: n + 1 })); } else if (x.r === 'none' && S.likedSet.has(x.vid)) { S.likedSet.delete(x.vid); S.liked = S.liked.filter(y => y.vid !== x.vid); } });
+  if (q.length) setTimeout(flushLikes, 3000);
+}
+async function flushLikes() {
+  let q = LS.get('likeQ', []); if (!q.length || searchPaused()) return;
+  for (const x of q.slice()) {
+    try { await yt('videos/rate', { id: x.vid, rating: x.r }, { method: 'POST' }); q = q.filter(y => y.vid !== x.vid); LS.set('likeQ', q); }
+    catch (e) { if (e.message === 'quota') return; q = q.filter(y => y.vid !== x.vid); LS.set('likeQ', q); }
+  }
 }
 async function loadItems(id) {
   if (id === 'LIKED') { if (!S.liked) await loadLiked(); return S.liked; }
@@ -2446,10 +2457,15 @@ async function toggleLike(tr) {
   if (was) { S.likedSet.delete(tr.vid); if (S.liked) S.liked = S.liked.filter(x => x.vid !== tr.vid); }
   else { S.likedSet.add(tr.vid); if (S.liked) S.liked.unshift(Object.assign({}, tr, { added: (S.liked[0] ? S.liked[0].added : 0) + 1 })); }
   markRows(); updateLikeBtns(); toast(t(was ? 'unlikedOk' : 'likedOk'));
-  try { await yt('videos/rate', { id: tr.vid, rating: was ? 'none' : 'like' }, { method: 'POST' }); }
+  const rating = was ? 'none' : 'like';
+  const queue = () => { const q = LS.get('likeQ', []).filter(x => x.vid !== tr.vid); q.push({ vid: tr.vid, r: rating, tr: { vid: tr.vid, title: tr.title, artist: tr.artist, th: tr.th, ch: tr.ch, chName: tr.chName, dur: tr.dur } }); LS.set('likeQ', q.slice(-200)); };
+  // limite YouTube atteinte : le cœur reste comme vous l'avez mis, Mixo l'envoie à YouTube dès que la limite revient
+  if (searchPaused()) { queue(); return; }
+  try { await yt('videos/rate', { id: tr.vid, rating }, { method: 'POST' }); LS.set('likeQ', LS.get('likeQ', []).filter(x => x.vid !== tr.vid)); }
   catch (e) {
+    if (e.message === 'quota') { queue(); return; }
     if (was) S.likedSet.add(tr.vid); else S.likedSet.delete(tr.vid);
-    markRows(); updateLikeBtns();
+    markRows(); updateLikeBtns(); if (e.message !== 'auth') toast(t('errLoad'));
   }
 }
 
