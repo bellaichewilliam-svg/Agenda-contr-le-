@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.33';
+const VERSION = '1.34';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -109,7 +109,7 @@ function memSet(name, key, val, max) {
   try { LS.set('m.' + name, m); } catch (e) { LS.set('m.' + name, {}); }
 }
 // une recherche YouTube coûte 100 points sur 10 000 par jour : on garde la réponse 7 jours
-const slim = j => ({ items: (j.items || []).map(x => ({ id: x.id, snippet: { title: x.snippet.title, channelTitle: x.snippet.channelTitle, channelId: x.snippet.channelId, thumbnails: { medium: (x.snippet.thumbnails || {}).medium || (x.snippet.thumbnails || {}).high || (x.snippet.thumbnails || {}).default } } })) });
+const slim = j => ({ nextPageToken: j.nextPageToken || null, items: (j.items || []).map(x => ({ id: x.id, snippet: { title: x.snippet.title, channelTitle: x.snippet.channelTitle, channelId: x.snippet.channelId, thumbnails: { medium: (x.snippet.thumbnails || {}).medium || (x.snippet.thumbnails || {}).high || (x.snippet.thumbnails || {}).default } } })) });
 async function yt(path, params = {}, opt = {}) {
   if (path === 'search' && !opt.method) {
     const key = Object.keys(params).sort().map(k => k + '=' + params[k]).join('&').toLowerCase();
@@ -844,6 +844,41 @@ function bindDrag(box, id, getList) {
 
 /* ---------- Recherche ---------- */
 let lastSearch = { q: '', yt: null };
+const WANTS_LIVE = /\b(live|concert|unplugged|en direct|cover|reprise|karaok[eé]|sped up|slowed|nightcore|8d|festival|session|tiny desk|tour)\b|הופעה|קונצרט|קאבר|концерт|лайв|кавер|караоке/i;
+const WANTS_REMIX = /\b(remix|rmx|edit|mashup|mash-up|extended|club|bootleg|phonk|bass boosted|lofi|lo-fi|techno|house|version)\b|רמיקס|ремикс/i;
+const chBase = t => norm(String(t || '').replace(/ - Topic$/i, '').replace(/VEVO$/i, '').replace(/\b(official|officiel)\b/ig, ''));
+async function searchYT(s, page) {
+  const j = await yt('search', { part: 'snippet', type: 'video,channel,playlist', maxResults: 50, q: s, pageToken: page || undefined });
+  const its = j.items || [];
+  // détails des vidéos (1 point) : catégorie Musique, durée, lecture autorisée hors YouTube
+  const ids = its.filter(x => x.id.videoId).map(x => x.id.videoId), info = {};
+  try { if (ids.length) { const d = await yt('videos', { part: 'snippet,contentDetails,status', id: ids.join(',') }); (d.items || []).forEach(x => info[x.id] = { cat: x.snippet.categoryId, dur: iso(x.contentDetails.duration), emb: !(x.status && x.status.embeddable === false) }); } } catch (e) { if (e.message === 'quota') throw e; }
+  const ns = norm(s), words = ns.split(' ').filter(w => w.length > 1);
+  let tracks = its.filter(x => x.id.videoId && (!info[x.id.videoId] || info[x.id.videoId].emb)).map((x, i) => {
+    const inf = info[x.id.videoId] || {};
+    const tr = mkTrack(x.id.videoId, decodeHTML(x.snippet.title), x.snippet.channelTitle, thumb(x.snippet), { added: 0, pos: i, ch: x.snippet.channelId, dur: inf.dur, cat: inf.cat });
+    const hay = norm(tr.title + ' ' + tr.artist + ' ' + tr.chName), cb = chBase(tr.chName);
+    tr.score = (50 - i) / 25 + (isTopic(tr) ? 3 : 0) + (cb && (ns.includes(cb) || cb === norm(tr.artist)) ? 2 : 0) + (words.every(w => hay.includes(w)) ? 3 : 0) + (inf.cat === '10' ? 1 : 0);
+    return tr;
+  });
+  const music = tracks.filter(x => x.cat === '10');
+  if (music.length >= 5) tracks = music;
+  if (avoidLive()) { const wl = WANTS_LIVE.test(s), wr = WANTS_REMIX.test(s); tracks = tracks.filter(x => !(isLiveOnly(x) && !wl) && !(isRemix(x) && !wr)); }
+  tracks.sort((a, b) => b.score - a.score);
+  const keys = new Set(); tracks = tracks.filter(x => { const k = dupKey(x); if (keys.has(k)) return false; keys.add(k); return true; });
+  const chans = its.filter(x => x.id.channelId && !x.id.videoId && !x.id.playlistId).map(x => ({ ch: x.id.channelId, name: decodeHTML(x.snippet.channelTitle || x.snippet.title).replace(/ - Topic$/i, ''), th: thumb(x.snippet), topic: / - Topic$/i.test(x.snippet.channelTitle || x.snippet.title || ''), base: chBase(x.snippet.channelTitle || x.snippet.title) }));
+  const pls = its.filter(x => x.id.playlistId).map(x => ({ id: x.id.playlistId, name: decodeHTML(x.snippet.title).replace(/^Album\s*[-·:]\s*/i, ''), th: thumb(x.snippet), count: 0, chName: decodeHTML(x.snippet.channelTitle || '').replace(/ - Topic$/i, ''), own: false, album: /^OLAK5uy_/.test(x.id.playlistId) || / - Topic$/i.test(x.snippet.channelTitle || '') }));
+  pls.forEach(p => S.plMeta[p.id] = S.plMeta[p.id] || p);
+  // meilleur résultat : l'artiste dont le nom est dans la recherche (sa chaîne Topic de préférence, avec ses albums)
+  const hits = chans.filter(c => c.base.length >= 2 && (' ' + ns + ' ').includes(' ' + c.base + ' ')).sort((a, b) => b.base.length - a.base.length || b.topic - a.topic);
+  let best = hits[0] ? Object.assign({}, hits[0]) : null;
+  if (best) { const tp = hits.find(c => c.topic && c.base === best.base); const vis = hits.find(c => !c.topic && c.base === best.base && c.th); if (tp) best.ch = tp.ch; if (vis) best.th = vis.th; best.name = (vis || best).name; }
+  // « Titre - Artiste » écrit à l'envers par certaines chaînes : on remet l'artiste à sa place
+  const names = new Set(chans.map(c => c.base).concat(best ? [best.base] : []));
+  tracks.forEach(x => { if (names.has(norm(x.title)) && !names.has(norm(x.artist))) { const a = x.title; x.title = x.artist; x.artist = a; } });
+  if (names.size) { const k2 = new Set(); tracks = tracks.filter(x => { const k = dupKey(x); if (k2.has(k)) return false; k2.add(k); return true; }); }
+  return { tracks, best, artists: chans.filter(c => !best || c.base !== best.base).filter((c, i, a) => a.findIndex(d => d.base === c.base) === i).slice(0, 8), albums: pls.filter(p => p.album), pls: pls.filter(p => !p.album).slice(0, 4), next: j.nextPageToken || null };
+}
 function vSearch() {
   const v = $('#view');
   v.innerHTML = `<form class="sfield" id="s-form">${icon('search')}<input id="s-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(t('searchPh'))}" value="${esc(lastSearch.q)}"><button type="button" id="s-x">${icon('close')}</button></form><div id="s-res"></div>`;
@@ -871,7 +906,16 @@ function vSearch() {
       h += `<h2 class="sec">${esc(t('inLibrary'))}</h2>` + pls.map(p => `<a class="li" href="#/pl/${encodeURIComponent(p.id)}"><img src="${esc(p.th)}" alt=""><div class="t"><b>${esc(p.name)}</b><span>${esc(t('list'))} · ${esc(t('tracks', p.count))}</span></div></a>`).join('') + `<div id="s-loc"></div>`;
     }
     const ytl = lastSearch.q === s && lastSearch.yt;
-    h += `<h2 class="sec">${esc(t('onYouTube'))}</h2><div id="s-yt">${ytl ? '' : `<div class="note">${esc(t('searchHint'))}</div>`}</div>`;
+    const R = searched ? lastSearch : null;
+    let top = '';
+    if (R && R.best) top += `<h2 class="sec">${esc(t('bestRes'))}</h2><div class="best"><a href="#/artist/${encodeURIComponent(R.best.ch)}/${encodeURIComponent(R.best.name)}"><img class="round" src="${esc(R.best.th)}" alt=""><span class="t"><b>${esc(R.best.name)}</b><small>${esc(t('artistL'))}</small></span></a><button class="bplay" id="s-bplay" aria-label="play">${icon('play_arrow', true)}</button></div>`;
+    top += `<h2 class="sec">${esc(R ? t('songsL') : t('onYouTube'))}</h2><div id="s-yt">${ytl ? '' : `<div class="note">${esc(t('searchHint'))}</div>`}</div>`;
+    if (R && R.albums && R.albums.length) top += `<h2 class="sec">${esc(t('albums'))}</h2><div class="row">` + R.albums.map(p => `<a class="card" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><b>${esc(p.name)}</b><span>${esc(p.chName)}</span></a>`).join('') + `</div>`;
+    if (R && R.artists && R.artists.length) top += `<h2 class="sec">${esc(t('artistsL'))}</h2><div class="row">` + R.artists.map(c => `<a class="card round" href="#/artist/${encodeURIComponent(c.ch)}/${encodeURIComponent(c.name)}"><img loading="lazy" src="${esc(c.th)}" alt=""><b>${esc(c.name)}</b><span>${esc(t('artistL'))}</span></a>`).join('') + `</div>`;
+    if (R && R.pls && R.pls.length) top += `<h2 class="sec">${esc(t('playlistsL'))}</h2>` + R.pls.map(p => `<a class="li" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><div class="t"><b>${esc(p.name)}</b><span>${esc(p.chName)}</span></div></a>`).join('');
+    if (R && R.next && ytl) top += `<button class="more-res" id="s-more">${esc(t('moreRes'))}</button>`;
+    // après une recherche, YouTube d'abord ; votre bibliothèque ensuite
+    if (R) { const lib = h.indexOf('<h2 class="sec">' + esc(t('inLibrary'))); h = lib >= 0 ? h.slice(0, lib) + top + h.slice(lib) : h + top; } else h += top;
     res.innerHTML = h;
     res.onclick = e => {
       const fill = e.target.closest('[data-fill]');
@@ -881,7 +925,24 @@ function vSearch() {
     };
     if (!searched) loadSug(s);
     const sl = $('#s-loc'); if (sl) { sl.innerHTML = loc.map((x, i) => trackRow(x, i)).join(''); bindRows(sl, loc, { type: 'search', name: s }); }
-    if (ytl) { const sy = $('#s-yt'); sy.innerHTML = ytl.length ? ytl.map((x, i) => trackRow(x, i)).join('') : `<div class="note">${esc(t('noResult'))}</div>`; bindRows(sy, ytl, { type: 'search', name: s }); }
+    if (ytl) {
+      const sy = $('#s-yt'), open = lastSearch.open, shown = open ? ytl : ytl.slice(0, 8);
+      sy.innerHTML = ytl.length ? shown.map((x, i) => trackRow(x, i)).join('') + (!open && ytl.length > 8 ? `<button class="see-all" id="s-all">${esc(t('seeAll'))} (${ytl.length})</button>` : '') : `<div class="note">${esc(t('noResult'))}</div>`;
+      bindRows(sy, ytl, { type: 'search', name: s });
+      const sa = $('#s-all'); if (sa) sa.onclick = e => { e.stopPropagation(); lastSearch.open = true; draw(); };
+    }
+    const bp = $('#s-bplay'); if (bp && R) bp.onclick = () => { const mine = ytl.filter(x => chBase(x.chName) === R.best.base || norm(x.artist) === R.best.base); playList(mine.length ? mine : ytl, 0, { type: 'search', name: R.best.name }); };
+    const sm = $('#s-more'); if (sm) sm.onclick = async () => {
+      sm.disabled = true; sm.innerHTML = '<span class="spin sm"></span>';
+      try {
+        const r = await searchYT(s, lastSearch.next);
+        const have = new Set(lastSearch.yt.map(dupKey));
+        lastSearch.yt = lastSearch.yt.concat(r.tracks.filter(x => !have.has(dupKey(x))));
+        lastSearch.albums = lastSearch.albums.concat(r.albums.filter(p => !lastSearch.albums.some(a => a.id === p.id)));
+        lastSearch.next = r.next; lastSearch.open = true;
+      } catch (e) { lastSearch.next = null; }
+      if (curView === 'search' && lastSearch.q === s) draw();
+    };
   };
   const runYT = async () => {
     const s = q.value.trim(); if (!s) return;
@@ -890,12 +951,10 @@ function vSearch() {
     lastSearch = { q: s, yt: null }; draw();
     const sy = $('#s-yt'); if (sy) sy.innerHTML = loadingBox();
     try {
-      const j = await yt('search', { part: 'snippet', type: 'video', videoCategoryId: '10', maxResults: 25, q: s });
-      lastSearch.yt = (j.items || []).map((x, i) => mkTrack(x.id.videoId, decodeHTML(x.snippet.title), x.snippet.channelTitle, thumb(x.snippet), { added: 0, pos: i, ch: x.snippet.channelId }));
-      // si on tape soi-même « live » (ou concert…), on veut le live : on ne filtre pas
-      const wantsLive = /\b(live|concert|unplugged|en direct|cover|reprise|karaok[eé]|sped up|slowed|nightcore|8d|festival|session|tiny desk|tour)\b|הופעה|קונצרט|קאבר|концерт|лайв|кавер|караоке/i.test(s);
-      const wantsRemix = /\b(remix|rmx|edit|mashup|mash-up|extended|club|bootleg|phonk|bass boosted|lofi|lo-fi|techno|house|version)\b|רמיקס|ремикс/i.test(s);
-      if (avoidLive()) lastSearch.yt = lastSearch.yt.filter(x => !(isLiveOnly(x) && !wantsLive) && !(isRemix(x) && !wantsRemix));
+      // si on tape soi-même « live », « remix »… on les veut : searchYT ne les retire pas
+      const r = await searchYT(s);
+      if (lastSearch.q !== s) return;
+      lastSearch = Object.assign({ q: s, yt: r.tracks, open: false }, r);
     } catch (e) { lastSearch.yt = []; }
     if (curView === 'search') draw();
   };

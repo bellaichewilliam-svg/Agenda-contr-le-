@@ -344,3 +344,15 @@ h2.sec.hs button .ms{font-size:22px}
 #invite-gate h2{font-size:22px;font-weight:700;margin-top:18px}
 #invite-gate p.tag{font-size:16px;color:var(--tx2);margin-top:10px;line-height:1.45;max-width:300px}
 #invite-gate .stay{margin-top:22px;font-size:14px;color:var(--tx2);text-decoration:underline;text-underline-offset:3px}
+/* recherche : meilleur résultat, tout voir, plus de résultats */
+.best{display:flex;align-items:center;gap:14px;margin:0 16px;padding:14px;background:var(--s1);border-radius:14px}
+.best a{display:flex;align-items:center;gap:14px;flex:1;min-width:0}
+.best img{width:84px;height:84px;border-radius:50%;object-fit:cover;flex:none;background:var(--s2)}
+.best .t{min-width:0}
+.best .t b{display:block;font-size:21px;font-weight:700;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.best .t small{display:block;font-size:13px;color:var(--tx2);margin-top:3px}
+.best .bplay{width:52px;height:52px;border-radius:50%;background:var(--ac);color:#0B0B0E;display:flex;align-items:center;justify-content:center;flex:none}
+.best .bplay .ms{font-size:30px}
+.see-all,.more-res{display:block;margin:8px 16px 4px;height:40px;padding:0 18px;border-radius:20px;background:var(--s2);color:var(--tx);font-size:14px;font-weight:600}
+.more-res{margin:22px auto 10px}
+.spin.sm{width:18px;height:18px;border-width:2px;display:inline-block;vertical-align:middle}
