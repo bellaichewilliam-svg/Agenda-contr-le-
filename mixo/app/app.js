@@ -4,16 +4,31 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.67';
+const VERSION = '1.68';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
 const $ = s => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('mixo.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('mixo.' + k, JSON.stringify(v)); } catch (e) {} if (window.SYNC_KEYS && SYNC_KEYS.includes(k) && !window.syncApplying) scheduleSync(); },
+  set(k, v) {
+    const str = JSON.stringify(v);
+    try { localStorage.setItem('mixo.' + k, str); }
+    catch (e) {
+      // mémoire du téléphone pleine : on vide les réserves (recherches, artistes…) puis on réessaie,
+      // pour que la reprise de la lecture et les réglages soient toujours enregistrés
+      try { freeSpace(k); localStorage.setItem('mixo.' + k, str); } catch (e2) {}
+    }
+    if (window.SYNC_KEYS && SYNC_KEYS.includes(k) && !window.syncApplying) scheduleSync();
+  },
   del(k) { try { localStorage.removeItem('mixo.' + k); } catch (e) {} }
 };
+function freeSpace(keep) {
+  try {
+    const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^mixo\.(m\.|pl\.|items\.)/.test(k) && k !== 'mixo.' + keep) ks.push([k, (localStorage.getItem(k) || '').length]); }
+    ks.sort((a, b) => b[1] - a[1]).forEach(([k]) => localStorage.removeItem(k));
+  } catch (e) {}
+}
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const icon = (n, f) => `<span class="ms${f ? ' f' : ''}">${n}</span>`;
@@ -117,7 +132,7 @@ async function yt(path, params = {}, opt = {}) {
     if (hit) return hit;
     if (searchPaused()) { limitNotice(); throw new Error('quota'); }
     const j = slim(await ytCall(path, params, opt));
-    memSet('search', key, j, 120);
+    memSet('search', key, j, 60);
     return j;
   }
   if (opt.method && opt.method !== 'GET' && LS.get('mode', 'ok') === 'nosearch') { limitNotice(); throw new Error('quota'); }
@@ -2349,7 +2364,7 @@ async function vArtist(ch, name) {
       // les vrais albums d'abord, puis les autres listes de l'artiste
       a.albums.sort((x, y) => (/^OLAK5uy_/.test(y.id) ? 1 : 0) - (/^OLAK5uy_/.test(x.id) ? 1 : 0));
       a.albums.forEach(p => S.plMeta[p.id] = p);
-      artistCache[ch] = a; memSet('artist2', ch, a, 60);
+      artistCache[ch] = a; memSet('artist2', ch, a, 25);
     } catch (e) { if (e.message === 'auth') return; artistCache[ch] = { name, av: '', subs: 0, tracks: [], albums: [] }; }
     if (!location.hash.startsWith('#/artist/' + encodeURIComponent(ch))) return;
   }
@@ -2656,7 +2671,7 @@ function onYTState(e) {
     if (P.q[P.i + 1] && !P.q[P.i + 1].vid) findAhead(P.i + 1);
     if (tr && P.counted !== P.i + tr.vid) { P.counted = P.i + tr.vid; noteListen(P.cur); P.cur = { tr, max: 0, dur: tr.dur || 0 }; countPlay(tr); }
     updateNow(); markRows(); saveNow();
-  } else if (st === 2) { P.playing = false; updatePlayBtns(); markRows(); }
+  } else if (st === 2) { P.playing = false; updatePlayBtns(); markRows(); saveNow(); }
   else if (st === 0) {
     const last = P.yt.getPlaylistIndex() === P.clen - 1;
     if (P.rep === 'one') { P.yt.seekTo(0); P.yt.playVideo(); return; }
