@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.29';
+const VERSION = '1.30';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -151,7 +151,11 @@ function clean(raw, ch) {
 function mkTrack(vid, raw, ch, th, extra) { const c = clean(raw, ch); return Object.assign({ vid, title: c.title, artist: c.artist, th, chName: String(ch || ''), raw: String(raw || '') }, extra); }
 // versions live : seulement quand « live » désigne un concert (pas « Live Forever »)
 const LIVE = /[\(\[]\s*(live|en direct|en concert|unplugged|concert)\b|[\-–|]\s*(live|en direct|en concert|unplugged|concert)\s*($|[\d(\[]|at\b|from\b|in\b|on\b|à\b|au\b|@)|\blive\s+(at|from|in|on|à|au|@)\b|\bmtv unplugged\b|\(([^)]*\s)?live(\s[^)]*)?\)|\[([^\]]*\s)?live(\s[^\]]*)?\]|הופעה חיה|קונצרט|\(лайв|концерт/i;
-const isLive = tr => !!tr && LIVE.test(tr.raw || tr.title || '');
+// concerts, plateaux télé, festivals, sessions filmées
+const LIVE2 = /\blive\s*$|^\s*live\s*[:|]|\b(live performance|live session|acoustic session|tiny desk|live lounge|colors show|a colors show|jools holland|saturday night live|snl|tonight show|late show|late late show|kimmel|fallon|ellen show|grammys?|awards?|vmas?|super bowl|halftime|rock in rio|glastonbury|coachella|wembley|woodstock|lollapalooza|tomorrowland|festival|world tour|tour \d{4}|rehearsal|soundcheck|bootleg|en vivo|ao vivo|dal vivo|in concert|olympia|bercy|zenith|zénith|stade de france|paléo|vieilles charrues|nrj music|taratata|performs)\b/i;
+// reprises (covers) et versions bricolées : karaoké, accéléré, ralenti, 8D…
+const COVER = /\b(cover|covers|covered by|reprise|karaok[eé]|tribute|sped up|speed up|slowed|reverb|nightcore|8d|8d audio|fan ?made|ai cover|parody|parodie)\b|קאבר|кавер|караоке/i;
+const isLive = tr => { if (!tr) return false; const s = tr.raw || tr.title || ''; return LIVE.test(s) || LIVE2.test(s) || COVER.test(s); };
 const avoidLive = () => LS.get('avoidLive', true);
 // saut automatique seulement dans ce que Mixo choisit (mix, Flow, ambiances, listes des autres), jamais dans vos listes
 const autoCtx = () => P.from && (P.from.type === 'mix' || P.from.type === 'flow' || (P.from.type === 'pl' && !(S.playlists || []).some(p => p.id === P.from.id) && P.from.id !== 'LIKED'));
@@ -858,7 +862,7 @@ function vSearch() {
       const j = await yt('search', { part: 'snippet', type: 'video', videoCategoryId: '10', maxResults: 25, q: s });
       lastSearch.yt = (j.items || []).map((x, i) => mkTrack(x.id.videoId, decodeHTML(x.snippet.title), x.snippet.channelTitle, thumb(x.snippet), { added: 0, pos: i, ch: x.snippet.channelId }));
       // si on tape soi-même « live » (ou concert…), on veut le live : on ne filtre pas
-      const wantsLive = /\b(live|concert|unplugged|en direct)\b|הופעה|קונצרט|концерт|лайв/i.test(s);
+      const wantsLive = /\b(live|concert|unplugged|en direct|cover|reprise|karaok[eé]|sped up|slowed|nightcore|8d|festival|session|tiny desk|tour)\b|הופעה|קונצרט|קאבר|концерт|лайв|кавер|караоке/i.test(s);
       if (avoidLive() && !wantsLive) lastSearch.yt = lastSearch.yt.filter(x => !isLive(x));
     } catch (e) { lastSearch.yt = []; }
     if (curView === 'search') draw();
@@ -1326,12 +1330,40 @@ function startMix(seed, cont, label) {
   const from = { type: 'mix', name: lbl || t('mixName', (cont && P.mix ? P.mix.first : seed).title) };
   const first = cont && P.mix ? P.mix.first : seed;
   if (DEMO || !P.ready) { P.mix = { seed, first, label: lbl, built: true }; return fallbackMix(seed, from); }
-  P.cued = false; P.mix = { seed, first, label: lbl, built: false, tries: 0 };
-  P.q = [seed]; P.orig = [seed]; P.i = 0; P.shuf = false; P.from = from; P.chunk = 0; P.clen = 1; P.skip = true;
-  P.yt.loadPlaylist({ list: 'RD' + seed.vid, listType: 'playlist', index: cont ? 1 : 0 });
-  P.playing = true; updateNow(); markRows(); watchStart();
-  if (!cont) toast(t('mixStarted'));
-  setTimeout(() => buildMix(seed, from), 2500);
+  const played = cont && P.mix && P.mix.played ? P.mix.played : new Set();
+  played.add(seed.vid);
+  P.cued = false; P.mix = { seed, first, label: lbl, built: false, tries: 0, played };
+  if (!cont) {
+    // le titre choisi démarre tout de suite, la suite (triée) arrive derrière
+    P.q = [seed]; P.orig = [seed]; P.i = 0; P.shuf = false; P.from = from;
+    loadChunk(0, 0); P.playing = true; updateNow(); markRows(); watchStart();
+    toast(t('mixStarted'));
+  }
+  cleanMix(seed, from, cont).catch(() => null).then(ok => {
+    if (ok || !P.mix || P.mix.seed !== seed) return;
+    // plan B : le mix YouTube tel quel (les lives sont passés à la lecture)
+    P.q = [seed]; P.orig = [seed]; P.i = 0; P.shuf = false; P.from = from; P.chunk = 0; P.clen = 1; P.skip = true;
+    P.yt.loadPlaylist({ list: 'RD' + seed.vid, listType: 'playlist', index: cont ? 1 : 0 });
+    P.playing = true; updateNow(); markRows(); watchStart();
+    setTimeout(() => buildMix(seed, from), 2500);
+  });
+}
+// suite du mix sans lives, reprises, titres masqués, doublons ni titres déjà passés dans ce mix
+async function cleanMix(seed, from, cont) {
+  const ids = await mixIds(seed.vid);
+  if (!ids.length || !P.mix || P.mix.seed !== seed) return false;
+  const det = await detailsOf(ids.filter(id => !P.mix.played.has(id)));
+  if (!P.mix || P.mix.seed !== seed) return true;
+  const keys = new Set([dupKey(seed)]), rest = [];
+  det.forEach(x => { const k = dupKey(x); if (keys.has(k) || isBanned(x) || (avoidLive() && isLive(x)) || (x.dur && (x.dur > 900 || x.dur < 60))) return; keys.add(k); rest.push(x); });
+  if (rest.length < 3) return false;
+  rest.forEach(x => P.mix.played.add(x.vid));
+  P.mix.built = true;
+  if (cont) { playList(rest, 0, from, false, true); return true; }
+  if (P.q[0] !== seed) return true;
+  P.q = [seed].concat(rest);
+  P.orig = P.q.slice(); updateNow(); markRows(); saveNow();
+  return true;
 }
 async function buildMix(seed, from) {
   if (!P.mix || P.mix.seed !== seed) return;
@@ -1364,7 +1396,7 @@ async function fallbackMix(seed, from) {
 // Reprise : la lecture en cours (titre, position, suite de la liste) est gardée sur le téléphone
 function saveNow(pos) {
   if (!P.q.length || P.i < 0) return;
-  const a = Math.max(0, P.i - 20), q = P.q.slice(a, P.i + 180).map(x => ({ vid: x.vid, title: x.title, artist: x.artist, th: x.th, ch: x.ch, chName: x.chName, dur: x.dur }));
+  const a = Math.max(0, P.i - 20), q = P.q.slice(a, P.i + 180).map(x => ({ vid: x.vid, title: x.title, artist: x.artist, th: x.th, ch: x.ch, chName: x.chName, dur: x.dur, raw: x.raw }));
   LS.set('now', { q, i: P.i - a, from: P.from, t: pos != null ? pos : (P.ready && !P.cued && P.yt.getCurrentTime ? P.yt.getCurrentTime() : P.cued ? P.restoreT : ((LS.get('now', {}) || {}).t || 0)), shuf: P.shuf });
 }
 function restoreNow() {
