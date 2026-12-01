@@ -25,6 +25,18 @@ async function deezerTracks(kind, id) {
   return out.slice(0, 1000);
 }
 
+let spTok = null;
+async function spotifyAppToken() {
+  const id = process.env.SPOTIFY_CLIENT_ID, sec = process.env.SPOTIFY_CLIENT_SECRET;
+  if (!id || !sec) return null;
+  if (spTok && spTok.e > Date.now()) return spTok.t;
+  const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: 'Basic ' + Buffer.from(id + ':' + sec).toString('base64') }, body: 'grant_type=client_credentials' });
+  const j = await r.json().catch(() => ({}));
+  if (!j.access_token) return null;
+  spTok = { t: j.access_token, e: Date.now() + (j.expires_in - 60) * 1000 };
+  return spTok.t;
+}
+async function getJSON2(u, tk) { const r = await fetch(u, { headers: { Authorization: 'Bearer ' + tk } }); if (!r.ok) throw new Error('http ' + r.status); return r.json(); }
 async function matchOne(it) {
   const key = 'm:' + crypto.createHash('sha1').update(norm(it.artist) + '|' + norm(it.title)).digest('hex').slice(0, 20);
   try { const c = await DB.rpc('mixo_cache_get', { p_k: key }); if (c && c.data && c.data.v !== undefined) return c.data.v; } catch (e) {}
@@ -66,6 +78,27 @@ module.exports = async (req, res) => {
         }
         const j = await getJSON(`https://api.deezer.com/${d.kind}/${d.id}`);
         return S.json(res, 200, { kind: d.kind, lists: [{ id: String(d.id), name: s(j.title, 100), th: img(j.picture_medium || j.cover_medium), count: j.nb_tracks | 0, src: d.kind }] });
+      }
+      // Spotify sans connexion : listes publiques (lien de liste ou de profil), avec l'accès « appli » de Mixo
+      if (q.a === 'spotify') {
+        const tk = await spotifyAppToken();
+        if (!tk) return S.json(res, 503, { error: 'spotify_off' });
+        const mm = s(q.url, 300).match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(playlist|user|album)\/([\w.-]+)/);
+        if (!mm) return S.json(res, 400, { error: 'link' });
+        const sp = u => getJSON2(u, tk);
+        if (mm[1] === 'user') {
+          const j = await sp(`https://api.spotify.com/v1/users/${encodeURIComponent(mm[2])}/playlists?limit=50`);
+          return S.json(res, 200, { kind: 'profile', lists: (j.items || []).filter(Boolean).map(p => ({ id: p.id, name: s(p.name, 100), th: img(p.images && p.images[0] && p.images[0].url), count: (p.tracks && p.tracks.total) | 0, src: 'playlist' })) });
+        }
+        const j = await sp(`https://api.spotify.com/v1/${mm[1]}s/${mm[2]}?fields=id,name,images,tracks.total`);
+        return S.json(res, 200, { kind: mm[1], lists: [{ id: mm[2], name: s(j.name, 100), th: img(j.images && j.images[0] && j.images[0].url), count: (j.tracks && j.tracks.total) | 0, src: mm[1] }] });
+      }
+      if (q.a === 'spotifypl' && /^[\w]{10,40}$/.test(q.id || '')) {
+        const tk = await spotifyAppToken(); if (!tk) return S.json(res, 503, { error: 'spotify_off' });
+        const album = q.kind === 'album';
+        let u = album ? `https://api.spotify.com/v1/albums/${q.id}/tracks?limit=50` : `https://api.spotify.com/v1/playlists/${q.id}/tracks?limit=100`, out = [];
+        for (let k = 0; k < 12 && u; k++) { const j = await getJSON2(u, tk); (j.items || []).forEach(x => { const tr = album ? x : x && x.track; if (tr && tr.name) out.push({ vid: '', title: s(tr.name, 160), artist: s((tr.artists || []).map(a => a.name).join(', '), 100), th: img(tr.album && tr.album.images && (tr.album.images[1] || tr.album.images[0] || {}).url), dur: Math.round((tr.duration_ms || 0) / 1000), url: s(tr.external_urls && tr.external_urls.spotify, 200) }); }); u = j.next; }
+        return S.json(res, 200, { items: out.slice(0, 1000) });
       }
       if (q.a === 'deezerpl' && /^\d+$/.test(q.id || '')) return S.json(res, 200, { items: await deezerTracks(q.kind === 'album' ? 'album' : 'playlist', q.id) });
       return S.json(res, 400, { error: 'a' });

@@ -168,3 +168,8 @@ create table if not exists mixo.profiles (cid text primary key, lists jsonb not 
 
 -- Avis et idées des utilisateurs (vus dans l'espace patron) : fonctions mixo_feedback_add / _list / _done (migration « mixo_feedback »)
 create table if not exists mixo.feedback (id bigserial primary key, cid text not null, kind text not null default 'idea', text text not null, created timestamptz not null default now(), done boolean not null default false);
+
+-- Suivre une liste d'ami (mixo.list_follow, champ active) + messages « added » quand il y ajoute des titres ;
+-- abonnements visibles (followingN) ; personnes recommandées. Fonctions mixo_list_follow_set, mixo_list_follows,
+-- mixo_list_followers, mixo_list_added, mixo_recommended, mixo_profile_get : migration « mixo_list_follow_reco ».
+create table if not exists mixo.list_follow (cid text not null, list_id text not null, owner text not null default '', active boolean not null default true, created timestamptz not null default now(), primary key (cid, list_id));

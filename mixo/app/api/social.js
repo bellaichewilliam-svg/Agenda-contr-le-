@@ -30,6 +30,9 @@ module.exports = async (req, res) => {
       if (a === 'profile') return S.json(res, 200, (await DB.rpc('mixo_profile_get', { p_viewer: cid, p_cid: s(req.query.cid, 60) })) || { none: true });
       if (a === 'following') return S.json(res, 200, { items: await DB.rpc('mixo_following', { p_cid: cid }) });
       if (a === 'flists') return S.json(res, 200, { items: await DB.rpc('mixo_friend_lists', { p_cid: cid }) });
+      if (a === 'reco') return S.json(res, 200, { items: await DB.rpc('mixo_recommended', { p_cid: cid }) });
+      if (a === 'lfollows') return S.json(res, 200, { items: await DB.rpc('mixo_list_follows', { p_cid: cid }) });
+      if (a === 'lfcount') return S.json(res, 200, { n: await DB.rpc('mixo_list_followers', { p_list: s(req.query.id, 20) }) });
       if (a === 'search') return S.json(res, 200, { items: await DB.rpc('mixo_user_search', { p_cid: cid, p_q: s(req.query.q, 40) }) });
       return S.json(res, 400, { error: 'a' });
     }
@@ -45,6 +48,7 @@ module.exports = async (req, res) => {
       return S.json(res, ok ? 200 : 400, { ok });
     }
     if (b.a === 'follow' && typeof b.cid === 'string') { await DB.rpc('mixo_follow_set', { p_cid: cid, p_fcid: s(b.cid, 60), p_on: !!b.on }); return S.json(res, 200, { ok: true }); }
+    if (b.a === 'lfollow' && /^MX[\w-]{8}$/.test(b.id || '')) { await DB.rpc('mixo_list_follow_set', { p_cid: cid, p_list: b.id, p_owner: s(b.owner, 40), p_on: !!b.on }); return S.json(res, 200, { ok: true }); }
     if (b.a === 'share') { await DB.rpc('mixo_share_set', { p_cid: cid, p_on: !!b.on }); return S.json(res, 200, { ok: true }); }
     // publier ses listes pour les personnes qui nous suivent : une copie des titres par liste (id stable)
     if (b.a === 'publish') {
@@ -56,7 +60,13 @@ module.exports = async (req, res) => {
         if (!items.length) continue;
         const id = 'MX' + crypto.createHash('sha256').update(cid + ':' + l.id).digest('base64url').slice(0, 8);
         const name = s(l.name, 100) || 'Mixo', th = yimg(l.th) || items[0].th;
-        await DB.rpc('mixo_cache_set', { p_k: 'pl:' + id, p_data: { name, th, by: s(b.by, 40), word: '', items } });
+        // titres ajoutés depuis la dernière publication : on garde la date d'arrivée de chaque titre et on prévient les abonnés de la liste
+        let old = null; try { old = await DB.rpc('mixo_cache_get', { p_k: 'pl:' + id }); } catch (e) {}
+        const oldItems = (old && old.data && old.data.items) || null, seenAt = new Map((oldItems || []).map(x => [x.vid, x.t || 0])), now = Date.now();
+        items.forEach(x => { x.t = seenAt.has(x.vid) ? seenAt.get(x.vid) : (oldItems ? now : 0); });
+        await DB.rpc('mixo_cache_set', { p_k: 'pl:' + id, p_data: { name, th, by: s(b.by, 40), owner: cid, word: '', items } });
+        const added = oldItems ? items.filter(x => !seenAt.has(x.vid)) : [];
+        if (added.length) await DB.rpc('mixo_list_added', { p_owner: cid, p_list: id, p_item: { id, name, th, n: added.length, titles: added.slice(0, 3).map(x => (x.artist ? x.artist + ' - ' : '') + x.title), vids: added.slice(0, 10).map(x => x.vid) } }).catch(() => {});
         meta.push({ id, name, th, count: items.length });
       }
       await DB.rpc('mixo_profile_set', { p_cid: cid, p_lists: meta });
