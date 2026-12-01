@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.70';
+const VERSION = '1.71';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -247,8 +247,11 @@ async function loadMe() {
 // statistiques pour l'espace patron (nom de la chaîne, langue, écoutes) : voir la page de confidentialité
 function trackVisit() {
   if (DEMO || !S.server || !S.token) return;
-  fetch('/api/track', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + S.token }, body: JSON.stringify({ type: 'visit', lang: S.lang }) })
+  let anon = LS.get('anon', ''); if (!anon) { anon = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(16).padStart(2, '0')).join(''); LS.set('anon', anon); }
+  fetch('/api/track', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + S.token }, body: JSON.stringify({ type: 'visit', lang: S.lang, anon, name: LS.get('myName', '') }) })
     .then(r => r.json()).then(j => {
+      // compte sans chaîne YouTube : on demande un prénom une fois, pour que le patron et les amis le reconnaissent
+      if (j && j.nochannel && !LS.get('myName', '') && !LS.get('askedName', false)) { LS.set('askedName', true); setTimeout(() => inputSheet(t('askName'), t('askNamePh'), t('save'), nm => { LS.set('myName', nm.slice(0, 60)); closeSheet(); trackVisit(); }), 1500); }
       if (j && j.owner) { S.owner = true; LS.set('owner', true); refresh(['settings']); }
       if (j && j.ok) { LS.del('blocked'); pullTaste(); startUnread(); setTimeout(publishLists, 8000); setTimeout(syncImports, 2500); social('lfollows').then(r => LS.set('lfollows', r.items || [])).catch(() => {}); LS.set('mode', j.mode || 'ok'); if (j.mode === 'off') offGate(); }
     }).catch(() => {});

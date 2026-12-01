@@ -14,8 +14,16 @@ module.exports = async (req, res) => {
       if (!tok) return S.json(res, 400, { error: 'token' });
       const r = await fetch('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true', { headers: { Authorization: 'Bearer ' + tok } });
       const j = await r.json().catch(() => ({}));
-      const c = j.items && j.items[0];
-      if (!c) return S.json(res, 200, { ok: false, nochannel: true });
+      let c = j.items && j.items[0], nochan = false;
+      if (!c) {
+        // compte Google sans chaîne YouTube : on le reconnaît par son identifiant Google, et par le prénom qu'il a donné
+        const ti = await fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(tok)).then(r => r.json()).catch(() => ({}));
+        const anon = /^[a-z0-9]{12,40}$/i.test(b.anon || '') ? b.anon : '';
+        const gid = /^\d{5,40}$/.test(String(ti.sub || '')) ? 'g:' + ti.sub : (anon ? 'a:' + anon : '');
+        if (!gid) return S.json(res, 200, { ok: false, nochannel: true });
+        const nm = String(b.name || '').replace(/[<>]/g, '').trim().slice(0, 60);
+        c = { id: gid, snippet: { title: nm ? nm + ' (sans chaîne)' : 'Sans chaîne YouTube', thumbnails: {} } }; nochan = true;
+      }
       const th = c.snippet.thumbnails || {};
       DB.rpc('mixo_quota_add', { p_units: 1, p_searches: 0 }).catch(() => {});
       const allowed = await DB.rpc('mixo_visit2', {
@@ -25,7 +33,7 @@ module.exports = async (req, res) => {
       res.setHeader('Set-Cookie', `${CID}=${S.seal(c.id)}; Path=/api; HttpOnly; Secure; SameSite=Lax; Max-Age=31536000`);
       const owner = c.id === process.env.MIXO_OWNER;
       const mode = owner ? 'ok' : await DB.rpc('mixo_mode', { p_cid: c.id }).catch(() => 'ok');
-      return S.json(res, 200, { ok: true, owner, allowed: owner || allowed === true, name: c.snippet.title, mode: mode || 'ok' });
+      return S.json(res, 200, { ok: true, owner, allowed: owner || allowed === true, name: c.snippet.title, mode: mode || 'ok', nochannel: nochan });
     }
     if (b.type === 'quota') {
       const m = (req.headers.cookie || '').match(/(?:^|;\s*)mixo_cid=([^;]+)/);
