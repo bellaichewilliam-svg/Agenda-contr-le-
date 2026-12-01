@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.64';
+const VERSION = '1.65';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -885,7 +885,7 @@ async function spotifyBack() {
 // Deezer donne parfois une pochette vide (image blanche) : on la remplace par l'image YouTube
 const noCover = u => !u || /d41d8cd98f00b204e9800998ecf8427e/.test(u);
 async function findNow(tr, quiet) {
-  if (noCover(tr.th)) tr.th = '';
+  if (noCover(tr.th)) tr.th = ''; tr.qfail = false;
   if (!quiet) toast(t('impFinding'));
   try {
     const sr = await yt('search', { part: 'snippet', type: 'video', videoCategoryId: '10', maxResults: 5, q: (tr.artist ? tr.artist + ' ' : '') + tr.title });
@@ -899,21 +899,31 @@ const nextFind = {};
 async function findAhead(i) {
   const tr = P.q[i]; if (!tr || tr.vid || nextFind[i + ':' + tr.title]) return;
   nextFind[i + ':' + tr.title] = 1;
-  if (await findNow(tr, true)) { keepFound(); growChunk(); }
+  if (await findNow(tr, true)) { keepFound(); growChunk(); } else if (tr.qfail) delete nextFind[i + ':' + tr.title];
 }
 // le lecteur YouTube ne connaît que les titres déjà retrouvés : dès que le suivant est trouvé, on l'ajoute
 // (sinon « suivant » sur l'écran verrouillé ou dans le volet ne fait rien)
 function growChunk() {
-  if (!P.ready || P.cued || P.i !== P.chunk + P.clen - 1) return;
-  let b = P.chunk + P.clen; while (b < P.q.length && b < P.chunk + CH && P.q[b].vid) b++;
-  if (b === P.chunk + P.clen) return;
+  if (!P.ready || P.cued || kOf(P.i) < 0) return;
+  const m = buildMap(P.i);
+  if (P.map && m.length === P.map.length && m.every((x, k) => x === P.map[k])) return;
   let st = -1, tm = 0; try { st = P.yt.getPlayerState(); tm = P.yt.getCurrentTime() || 0; } catch (e) {}
   if (st !== 1) return;
-  const ids = P.q.slice(P.chunk, b).map(x => x.vid);
-  P.clen = ids.length; P.skip = true;
-  P.yt.loadPlaylist(ids, P.i - P.chunk, tm);
+  setMap(m); P.skip = true;
+  P.yt.loadPlaylist(m.map(k => P.q[k].vid), m.indexOf(P.i), tm);
   P.yt.setLoop(false);
 }
+// Le lecteur YouTube reçoit les titres déjà retrouvés, à la suite, en sautant ceux pas encore trouvés :
+// il enchaîne tout seul, même écran éteint. P.map = position dans la file Mixo de chaque titre du lecteur.
+const qAt = k => P.map ? P.map[k] : P.chunk + k;
+const kOf = i => P.map ? P.map.indexOf(i) : (i >= P.chunk && i < P.chunk + P.clen ? i - P.chunk : -1);
+function buildMap(i) {
+  const m = [i]; let a = i - 1, n = 0;
+  while (a >= 0 && n < 20) { if (P.q[a].vid) { m.unshift(a); n++; } a--; }
+  let b = i + 1; while (b < P.q.length && m.length < CH) { if (P.q[b].vid) m.push(b); b++; }
+  return m;
+}
+function setMap(m) { P.map = m; P.chunk = m[0]; P.clen = m.length; }
 let keepT = 0;
 function keepFound() {
   clearTimeout(keepT);
@@ -2494,7 +2504,7 @@ function startMix(seed, cont, label) {
   cleanMix(seed, from, cont).catch(() => null).then(ok => {
     if (ok || !P.mix || P.mix.seed !== seed) return;
     // plan B : le mix YouTube tel quel (les lives sont passés à la lecture)
-    P.q = [seed]; P.orig = [seed]; P.i = 0; P.shuf = false; P.from = from; P.chunk = 0; P.clen = 1; P.skip = true;
+    P.q = [seed]; P.orig = [seed]; P.i = 0; P.shuf = false; P.from = from; P.chunk = 0; P.clen = 1; P.map = null; P.skip = true;
     P.yt.loadPlaylist({ list: 'RD' + seed.vid, listType: 'playlist', index: cont ? 1 : 0 });
     P.playing = true; updateNow(); markRows(); watchStart();
     setTimeout(() => buildMix(seed, from), 2500);
@@ -2531,7 +2541,7 @@ async function buildMix(seed, from) {
   } catch (e) { return; }
   if (!P.mix || P.mix.seed !== seed) return;
   P.q = ids.map((id, n) => Object.assign(map.get(id) || { vid: id, title: '', artist: '', th: `https://i.ytimg.com/vi/${id}/mqdefault.jpg` }, { pos: n }));
-  P.orig = P.q.slice(); P.chunk = 0; P.clen = ids.length; P.mix.built = true;
+  P.orig = P.q.slice(); P.chunk = 0; P.clen = ids.length; P.map = null; P.mix.built = true;
   try { P.i = Math.max(0, P.yt.getPlaylistIndex()); } catch (e) {}
   updateNow(); markRows(); saveNow();
 }
@@ -2588,18 +2598,19 @@ function loadChunk(i, start, tries) {
       if (P.q[i] !== tr) return;
       if (ok) { keepFound(); loadChunk(i, start); return; }
       tr.nomatch = true;
-      if (!tr.qfail && (tries || 0) < 4 && i + 1 < P.q.length) loadChunk(i + 1, 0, (tries || 0) + 1);
-      else { P.playing = false; updatePlayBtns(); if (tr.qfail) limitNotice && limitNotice(); }
+      if (!tr.qfail && (tries || 0) < 3 && i + 1 < P.q.length) { loadChunk(i + 1, 0, (tries || 0) + 1); return; }
+      // limite YouTube atteinte ou titres introuvables : on passe au prochain titre déjà retrouvé
+      let j = i + 1; while (j < P.q.length && !P.q[j].vid) j++;
+      if (j < P.q.length) { P.i = j; updateNow(); loadChunk(j, 0); }
+      else { P.playing = false; updatePlayBtns(); }
+      if (tr.qfail) limitNotice();
     });
     return;
   }
   // on ne charge que les titres déjà retrouvés, à la suite (YouTube passe tout seul de l'un à l'autre)
-  let a = i; while (a > 0 && a > i - 20 && P.q[a - 1].vid) a--;
-  let b = i + 1; while (b < P.q.length && b < a + CH && P.q[b].vid) b++;
-  P.chunk = a;
-  const ids = P.q.slice(a, b).map(x => x.vid);
-  P.clen = ids.length; P.skip = true;
-  P.yt.loadPlaylist(ids, i - P.chunk, start || 0);
+  const m = buildMap(i); setMap(m);
+  P.skip = true;
+  P.yt.loadPlaylist(m.map(k => P.q[k].vid), m.indexOf(i), start || 0);
   P.yt.setLoop(false);
   checkLoaded(i, start, 0);
 }
@@ -2613,10 +2624,11 @@ function checkLoaded(i, start, n) {
     let cur = ''; try { cur = (P.yt.getVideoData() || {}).video_id || ''; } catch (e) {}
     if (!cur || cur === want) return;
     if (n === 0) {
-      P.skip = true; P.yt.loadPlaylist(P.q.slice(P.chunk, P.chunk + P.clen).map(x => x.vid), P.i - P.chunk, start || 0);
+      const m = buildMap(P.i); setMap(m);
+      P.skip = true; P.yt.loadPlaylist(m.map(k => P.q[k].vid), m.indexOf(P.i), start || 0);
       checkLoaded(P.i, start, 1);
     } else if (n === 1) {
-      P.chunk = P.i; P.clen = 1; P.skip = true;
+      setMap([P.i]); P.skip = true;
       P.yt.loadPlaylist([want], 0, start || 0);
       checkLoaded(P.i, start, 2);
     }
@@ -2625,8 +2637,8 @@ function checkLoaded(i, start, n) {
 function onYTState(e) {
   const st = e.data;
   if (st === 1) {
-    const idx = P.chunk + P.yt.getPlaylistIndex();
-    if (idx !== P.i && P.rep === 'one' && !P.skip && P.prevI >= 0) { P.skip = true; P.yt.playVideoAt(P.prevI - P.chunk); return; }
+    const idx = qAt(P.yt.getPlaylistIndex());
+    if (idx !== P.i && P.rep === 'one' && !P.skip && P.prevI >= 0 && kOf(P.prevI) >= 0) { P.skip = true; P.yt.playVideoAt(kOf(P.prevI)); return; }
     P.skip = false; P.i = idx; P.prevI = idx; P.playing = true; P.want = false; $('.art').classList.remove('needtap');
     const tr = P.q[P.i];
     if (tr && autoCtx() && (isBanned(tr) || (avoidLive() && isLive(tr))) && (P.liveSkips || 0) < 25 && P.i + 1 < P.q.length) {
@@ -2642,7 +2654,8 @@ function onYTState(e) {
     const last = P.yt.getPlaylistIndex() === P.clen - 1;
     if (P.rep === 'one') { P.yt.seekTo(0); P.yt.playVideo(); return; }
     if (last) {
-      if (P.chunk + P.clen < P.q.length) loadChunk(P.chunk + P.clen, 0);
+      const after = qAt(P.clen - 1) + 1;
+      if (after < P.q.length) loadChunk(after, 0);
       else if (P.mix) startMix(P.q[P.i], true);
       else if (P.from && P.from.type === 'flow') flowAgain();
       else if (P.rep === 'all') loadChunk(0, 0);
@@ -2655,18 +2668,18 @@ function next() {
   if (!P.q.length) return;
   if (P.i + 1 >= P.q.length) { if (P.mix) startMix(P.q[P.i], true); else if (P.from && P.from.type === 'flow') flowAgain(); else if (P.rep === 'all') loadChunk(0, 0); return; }
   P.skip = true;
-  const inChunk = P.ready && P.i + 1 < P.chunk + P.clen;
+  const k = P.ready ? kOf(P.i + 1) : -1;
   P.i++; updateNow();
-  if (inChunk) P.yt.nextVideo(); else loadChunk(P.i, 0);
+  if (k >= 0) P.yt.playVideoAt(k); else loadChunk(P.i, 0);
 }
 function prev() {
   if (!P.q.length) return;
   if (P.ready && P.yt.getCurrentTime && P.yt.getCurrentTime() > 3) { P.yt.seekTo(0); return; }
   if (P.i <= 0) { P.ready && P.yt.seekTo(0); return; }
   P.skip = true;
-  const inChunk = P.ready && P.i - 1 >= P.chunk;
+  const k = P.ready ? kOf(P.i - 1) : -1;
   P.i--; updateNow();
-  if (inChunk) P.yt.previousVideo(); else loadChunk(P.i, 0);
+  if (k >= 0) P.yt.playVideoAt(k); else loadChunk(P.i, 0);
 }
 function toggle() {
   if (!P.ready || !P.q.length) return;
@@ -2752,7 +2765,7 @@ function updateNow() {
   $('#l-add').textContent = t('qAdd'); $('#l-art').textContent = t('qArt'); $('#l-alb').textContent = t('qAlb'); $('#l-mix').textContent = t('qMix'); $('#l-share').textContent = t('share');
   $('#p-art2').style.visibility = '';
   nl.innerHTML = `<h5>${esc(t('upNext'))}</h5>` + nx.map((x, k) => trackRow(x, P.i + 1 + k).replace(/<button class="ibtn lkb[\s\S]*?<\/button><button class="ibtn" data-act="more">[\s\S]*?<\/button>/, '')).join('');
-  nl.onclick = e => { const r = e.target.closest('.tr'); if (!r) return; const j = +r.dataset.i; P.skip = true; const inC = P.ready && j >= P.chunk && j < P.chunk + P.clen; P.i = j; updateNow(); if (inC) P.yt.playVideoAt(j - P.chunk); else loadChunk(j, 0); };
+  nl.onclick = e => { const r = e.target.closest('.tr'); if (!r) return; const j = +r.dataset.i; P.skip = true; const kc = P.ready ? kOf(j) : -1; P.i = j; updateNow(); if (kc >= 0) P.yt.playVideoAt(kc); else loadChunk(j, 0); };
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({ title: tr.title, artist: tr.artist, album: 'Mixo', artwork: [{ src: `https://i.ytimg.com/vi/${tr.vid}/hqdefault.jpg`, sizes: '480x360', type: 'image/jpeg' }] });
   }
@@ -2861,7 +2874,7 @@ function swipe(zone, moving, onTap) {
         }, 200);
       } else moving.style.transform = '';
     }
-    if (go === 'next') next(); else if (go === 'prev') { P.skip = true; if (P.i > 0) { const inC = P.ready && P.i - 1 >= P.chunk; P.i--; updateNow(); if (inC) P.yt.previousVideo(); else loadChunk(P.i, 0); } }
+    if (go === 'next') next(); else if (go === 'prev') { P.skip = true; if (P.i > 0) { const kc = P.ready ? kOf(P.i - 1) : -1; P.i--; updateNow(); if (kc >= 0) P.yt.playVideoAt(kc); else loadChunk(P.i, 0); } }
     else if (!moved && onTap) onTap();
     if (horiz) zone.dataset.swiped = '1';
     x0 = null;
