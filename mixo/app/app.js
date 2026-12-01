@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.48';
+const VERSION = '1.49';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -271,12 +271,13 @@ const allPls = () => (S.playlists || []).concat(savedPls().filter(p => !(S.playl
 async function plMeta(id) {
   if (S.plMeta[id] && !(/^MX/.test(id) && !(S.items[id] && S.items[id].length))) return S.plMeta[id];
   if (/^MX/.test(id)) {
+    if (DEMO && S.__imp && S.__imp[id]) { const b = S.__imp[id], n0 = b.items.length; S.items[id] = S.items[id] || b.items.map((x, i) => Object.assign({}, x, { added: n0 - i, pos: i })); return S.plMeta[id] = S.plMeta[id] || { id, name: b.name, th: b.th, count: n0, own: false, shared: true }; }
     if (DEMO && /^MXdemo/.test(id)) { if (!S.liked) await loadLiked().catch(() => {}); DEMO_PEOPLE.forEach(demoFriendLists); if (S.plMeta[id]) return S.plMeta[id]; }
     const r = await fetch('/api/shared?id=' + encodeURIComponent(id)).catch(() => null);
     const j = r && r.ok ? await r.json() : null;
     if (!j) return S.plMeta[id] = { id, name: '', th: '', own: false };
     const n = j.items.length;
-    S.items[id] = j.items.map((x, i) => Object.assign(mkTrack(x.vid, x.title, '', x.th || `https://i.ytimg.com/vi/${x.vid}/mqdefault.jpg`, { added: n - i, pos: i, dur: x.dur || undefined }), { title: x.title, artist: x.artist }));
+    S.items[id] = j.items.map((x, i) => Object.assign(mkTrack(x.vid || '', x.title, '', x.th || (x.vid ? `https://i.ytimg.com/vi/${x.vid}/mqdefault.jpg` : ''), { added: n - i, pos: i, dur: x.dur || undefined }), { title: x.title, artist: x.artist, url: x.url || '' }));
     return S.plMeta[id] = { id, name: j.name, th: j.th, count: n, chName: j.by ? t('sharedBy', j.by) : '', own: false, shared: true };
   }
   const j = await yt('playlists', { part: 'snippet,contentDetails', id });
@@ -365,6 +366,7 @@ const navStack = [];
 function routeTitle(a, b, c) {
   if (a === 'search') return t('search'); if (a === 'library') return t('library'); if (a === 'settings') return t('settings');
   if (a === 'new') return t('newTitle'); if (a === 'inbox') return t('inbox'); if (a === 'friends') return t('friendsTitle');
+  if (a === 'import') return t('impTitle');
   if (a === 'u') return ((S.users || {})[b] || {}).name || t('friendsTitle'); if (a === 'artist') return c || '';
   if (a === 'pl') { const i = plInfo(b); return i.liked ? t('liked') : i.name || ''; }
   if (a === 't') return '';
@@ -425,6 +427,7 @@ function route(keep) {
   else if (a === 'new') vNew(b);
   else if (a === 'inbox') vInbox();
   else if (a === 'u') vUser(b);
+  else if (a === 'import') vImport();
   else if (a === 'friends') vFriends();
   else vHome();
   renderNav();
@@ -433,7 +436,7 @@ function route(keep) {
 function refresh(views) { if (views.includes(curView)) route(true); }
 window.addEventListener('hashchange', () => route(false));
 function renderNav() {
-  const n = $('#nav'), cv = curView === 'pl' ? 'library' : curView === 'artist' ? 'search' : curView === 'new' || curView === 'inbox' || curView === 'u' || curView === 'friends' ? 'home' : curView;
+  const n = $('#nav'), cv = curView === 'pl' ? 'library' : curView === 'artist' ? 'search' : curView === 'new' || curView === 'inbox' || curView === 'u' || curView === 'friends' ? 'home' : curView === 'import' ? 'library' : curView;
   n.innerHTML = [['home', '#/', 'home'], ['search', '#/search', 'search'], ['library', '#/library', 'library_music']]
     .map(([k, h, ic]) => `<a href="${h}" class="${cv === k ? 'on' : ''}">${icon(ic)}${esc(t(k))}</a>`).join('');
 }
@@ -633,6 +636,183 @@ async function vInbox() {
     if (m.kind === 'track') { const tr = mkTrack(it.vid, it.title, it.artist, it.th); tr.title = it.title; tr.artist = it.artist; playList([tr], 0, { type: 'share', name: t('fromFriend', (m.from_name || '').split(' ')[0]) }); }
     else location.hash = '#/pl/' + encodeURIComponent(it.id) + qs;
   };
+}
+
+/* ---------- Importer sa musique (Spotify, Deezer, autre service) ---------- */
+// Spotify : identifiant public de l'appli Spotify de Mixo (developer.spotify.com). Vide = pas encore activé.
+const SPOTIFY_ID = '';
+const SP_REDIRECT = location.origin + '/';
+async function impApi(q, body) {
+  if (DEMO) return demoImport(q, body);
+  const r = body ? await fetch('/api/import', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    : await fetch('/api/import?' + new URLSearchParams(q), { credentials: 'same-origin' });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'http');
+  return j;
+}
+function demoImport(q, body) {
+  const P0 = pool();
+  if (q && q.a === 'deezer') return Promise.resolve({ kind: 'profile', lists: [{ id: '11', name: 'Coups de cœur', th: P0[0] && P0[0].th, count: 42 }, { id: '12', name: 'Soirée', th: P0[2] && P0[2].th, count: 18 }, { id: '13', name: 'Voiture', th: P0[4] && P0[4].th, count: 25 }] });
+  if (q && q.a === 'deezerpl') return Promise.resolve({ items: P0.slice(0, 8).map(x => ({ vid: '', title: x.title, artist: x.artist, th: x.th, dur: 200, url: 'https://www.deezer.com/track/' + x.vid })) });
+  if (body && body.a === 'save') { const id = 'MXimp' + String(body.srcId).slice(-3).padStart(3, '0') + 'x'; S.__imp = S.__imp || {}; S.__imp[id] = body; return Promise.resolve({ id }); }
+  if (body && body.a === 'match') return new Promise(r => setTimeout(() => r({ vids: body.items.map(it => (P0.find(x => x.title === it.title) || {}).vid || null) }), 300));
+  return Promise.resolve({});
+}
+function vImport() {
+  const v = $('#view');
+  const card = (k, ic, title, sub, extra) => `<button class="impc" data-k="${k}"><span class="ii ${k}">${icon(ic)}</span><span class="tt"><b>${esc(title)}</b><small>${esc(sub)}</small></span>${extra || icon('chevron_right')}</button>`;
+  v.innerHTML = topBar(t('impTitle'), '<span></span>') + `<p class="implead">${esc(t('impLead'))}</p>` +
+    card('spotify', 'graphic_eq', 'Spotify', SPOTIFY_ID ? t('impSpotify') : t('impSpotifyOff')) +
+    card('deezer', 'equalizer', 'Deezer', t('impDeezer')) +
+    card('paste', 'content_paste', t('impOther'), t('impOtherSub')) +
+    card('ytm', 'smart_display', 'YouTube Music', t('impYtm'), icon('check_circle', 1)) +
+    `<p class="impnote">${esc(t('impNote'))}</p>`;
+  v.querySelector('.impc[data-k=ytm]').disabled = true;
+  v.onclick = e => {
+    const b = e.target.closest('.impc'); if (!b) return;
+    if (b.dataset.k === 'deezer') deezerSheet();
+    else if (b.dataset.k === 'paste') pasteSheet();
+    else if (b.dataset.k === 'spotify') { if (SPOTIFY_ID) spotifyLogin(); else toast(t('impSpotifyOff')); }
+  };
+}
+// choisir quelles listes importer (toutes cochées)
+function pickListsSheet(title, lists, onGo) {
+  const sel = new Set(lists.map(l => l.id));
+  sheet(`<h4>${esc(title)}</h4><div class="sub">${esc(t('impPick'))}</div><div class="sslist">` +
+    lists.map(l => `<button class="pp on" data-id="${esc(l.id)}">${l.th ? `<img class="pav sq" src="${esc(l.th)}" alt="">` : `<span class="pav ini">${icon('queue_music')}</span>`}<span class="nm">${esc(l.name)}<small>${esc(t('tracks', l.count))}</small></span><span class="ck">${icon('check_circle', 1)}</span></button>`).join('') +
+    `</div><div class="ssbar"><button class="ssend" id="pk-go"><span>${esc(t('impGo', lists.length))}</span></button></div>`);
+  const btn = $('#pk-go');
+  $('#sheet .sslist').onclick = e => {
+    const b = e.target.closest('[data-id]'); if (!b) return;
+    if (sel.has(b.dataset.id)) sel.delete(b.dataset.id); else sel.add(b.dataset.id);
+    const on = sel.has(b.dataset.id); b.classList.toggle('on', on); b.querySelector('.ck').innerHTML = icon(on ? 'check_circle' : 'radio_button_unchecked', on);
+    btn.disabled = !sel.size; btn.querySelector('span').textContent = t('impGo', sel.size);
+  };
+  btn.onclick = () => { const pick = lists.filter(l => sel.has(l.id)); closeSheet(); afterNav(() => onGo(pick)); };
+}
+// enregistre les listes dans Mixo (Bibliothèque) puis lance la recherche des titres sur YouTube
+async function saveImported(src, lists, getItems) {
+  let n = 0, firstId = null;
+  for (const l of lists) {
+    toast(t('impProgress', n + 1, lists.length, l.name));
+    try {
+      const items = await getItems(l);
+      if (!items.length) continue;
+      const j = await impApi(null, { a: 'save', name: l.name, th: l.th || '', src, srcId: l.id, items });
+      const saved = LS.get('savedPl', []).filter(p => p.id !== j.id);
+      saved.unshift({ id: j.id, name: l.name, th: l.th || (items[0] && items[0].th) || '', count: items.length, chName: t('impFrom', src === 'spotify' ? 'Spotify' : src === 'deezer' ? 'Deezer' : t('impOther')) });
+      LS.set('savedPl', saved);
+      delete S.plMeta[j.id]; delete S.items[j.id];
+      if (DEMO) { const n0 = items.length; S.items[j.id] = items.map((x, i) => Object.assign({}, x, { added: n0 - i, pos: i })); S.plMeta[j.id] = Object.assign({ id: j.id, own: false, shared: true }, saved[0]); }
+      if (!firstId) firstId = j.id;
+      n++;
+    } catch (e) { if (e.message === 'auth') return; }
+  }
+  if (!n) return toast(t('errLoad'));
+  toast(t('impDone', n));
+  location.hash = n === 1 ? '#/pl/' + encodeURIComponent(firstId) : '#/library';
+}
+function deezerSheet() {
+  inputSheet(t('impDeezerTitle'), t('impDeezerPh'), t('impNext'), async url => {
+    closeSheet(); toast(t('loading'));
+    await new Promise(r => setTimeout(r, 250));
+    try {
+      const j = await impApi({ a: 'deezer', url });
+      if (!j.lists || !j.lists.length) return toast(t('impNoList'));
+      const go = lists => saveImported('deezer', lists, l => impApi({ a: 'deezerpl', id: l.id, kind: l.src === 'album' ? 'album' : 'playlist' }).then(r => r.items || []));
+      if (j.lists.length === 1) go(j.lists); else afterNav(() => pickListsSheet('Deezer', j.lists, go));
+    } catch (e) { toast(e.message === 'link' ? t('impBadLink') : t('errLoad')); }
+  });
+  const f = $('#sheet'); if (f) f.insertAdjacentHTML('beforeend', `<p class="impnote sh">${esc(t('impDeezerHelp'))}</p>`);
+}
+function pasteSheet() {
+  sheet(`<h4>${esc(t('impOther'))}</h4><div class="sub">${esc(t('impPasteHelp'))}</div>` +
+    `<div class="fbwrap"><input id="ps-n" class="psn" placeholder="${esc(t('listName'))}" autocomplete="off"></div>` +
+    `<div class="fbwrap"><textarea id="ps-t" rows="8" placeholder="${esc(t('impPastePh'))}"></textarea></div>` +
+    `<div class="ssbar"><button class="ssend" id="ps-go" disabled><span>${esc(t('impNext'))}</span></button></div>`);
+  const ta = $('#ps-t'), btn = $('#ps-go');
+  const parse = () => ta.value.split(/\n+/).map(l => l.replace(/^\s*\d+[.)]\s*/, '').trim()).filter(Boolean).map(l => {
+    const c = l.split(/\s+[-–—|]\s+|\t|;|,(?=\s*[^\s])/).map(x => x.trim()).filter(Boolean);
+    return c.length >= 2 ? { vid: '', artist: c[0], title: c[1], th: '', dur: 0, url: '' } : { vid: '', artist: '', title: c[0], th: '', dur: 0, url: '' };
+  });
+  ta.oninput = () => { const n = parse().length; btn.disabled = !n; btn.querySelector('span').textContent = n ? t('impGoTitles', n) : t('impNext'); };
+  btn.onclick = () => { const items = parse().slice(0, 1000); const name = $('#ps-n').value.trim() || t('impMyList'); closeSheet(); afterNav(() => saveImported('paste', [{ id: String(Date.now()), name, th: '', count: items.length }], () => Promise.resolve(items))); };
+}
+// Spotify : connexion sécurisée (PKCE, sans mot de passe stocké chez nous), lecture des listes et des titres likés
+async function spotifyLogin() {
+  const rnd = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => ('0' + x.toString(16)).slice(-2)).join('');
+  const verifier = rnd(48), state = 'sp' + rnd(8);
+  const dig = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+  const challenge = btoa(String.fromCharCode(...new Uint8Array(dig))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  sessionStorage.setItem('mixo.sp', JSON.stringify({ verifier, state }));
+  location.href = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({ client_id: SPOTIFY_ID, response_type: 'code', redirect_uri: SP_REDIRECT, code_challenge_method: 'S256', code_challenge: challenge, state, scope: 'playlist-read-private playlist-read-collaborative user-library-read' });
+}
+async function spotifyBack() {
+  const u = new URLSearchParams(location.search), code = u.get('code'), state = u.get('state') || '';
+  if (!code || !/^sp/.test(state)) return false;
+  history.replaceState(null, '', location.pathname + '#/import');
+  let st = {}; try { st = JSON.parse(sessionStorage.getItem('mixo.sp') || '{}'); } catch (e) {}
+  if (st.state !== state) { toast(t('errLoad')); return true; }
+  try {
+    const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: SP_REDIRECT, client_id: SPOTIFY_ID, code_verifier: st.verifier }) });
+    const tk = (await r.json()).access_token; if (!tk) throw new Error('tok');
+    const sp = async u => { const x = await fetch(u, { headers: { Authorization: 'Bearer ' + tk } }); if (!x.ok) throw new Error('sp'); return x.json(); };
+    let lists = [], next = 'https://api.spotify.com/v1/me/playlists?limit=50';
+    while (next && lists.length < 200) { const j = await sp(next); (j.items || []).forEach(p => p && lists.push({ id: p.id, name: p.name, th: (p.images && p.images[0] && p.images[0].url) || '', count: (p.tracks && p.tracks.total) || 0 })); next = j.next; }
+    const liked = await sp('https://api.spotify.com/v1/me/tracks?limit=1').catch(() => null);
+    if (liked && liked.total) lists.unshift({ id: 'liked', name: t('impSpLiked'), th: '', count: liked.total });
+    const items = async l => {
+      let out = [], n = l.id === 'liked' ? 'https://api.spotify.com/v1/me/tracks?limit=50' : `https://api.spotify.com/v1/playlists/${l.id}/tracks?limit=100`;
+      while (n && out.length < 1000) { const j = await sp(n); (j.items || []).forEach(x => { const tr = x && x.track; if (tr && tr.name) out.push({ vid: '', title: tr.name, artist: (tr.artists || []).map(a => a.name).join(', '), th: (tr.album && tr.album.images && (tr.album.images[1] || tr.album.images[0]) || {}).url || '', dur: Math.round((tr.duration_ms || 0) / 1000), url: (tr.external_urls && tr.external_urls.spotify) || '' }); }); n = j.next; }
+      return out;
+    };
+    if (!lists.length) return toast(t('impNoList')), true;
+    setTimeout(() => pickListsSheet('Spotify', lists, ls => saveImported('spotify', ls, items)), 600);
+  } catch (e) { toast(t('impSpotifyErr')); }
+  return true;
+}
+// recherche des titres d'une liste importée sur YouTube, en tâche de fond (sans utiliser la limite YouTube)
+const matching = {};
+async function matchImported(id) {
+  if (matching[id]) return; matching[id] = true;
+  try {
+    let saveCount = 0;
+    while (true) {
+      const list = S.items[id]; if (!list) break;
+      const todo = list.filter(x => !x.vid && !x.nomatch).slice(0, 5);
+      if (!todo.length) break;
+      let j;
+      try { j = await impApi(null, { a: 'match', items: todo.map(x => ({ title: x.title, artist: x.artist, url: x.url || '' })) }); }
+      catch (e) { if (e.message === 'auth' || e.message === 'login') break; await new Promise(r => setTimeout(r, 20000)); continue; }
+      let slow = false;
+      todo.forEach((x, k) => { const v = (j.vids || [])[k]; if (v === undefined) slow = true; else if (v) { x.vid = v; if (!x.th) x.th = `https://i.ytimg.com/vi/${v}/mqdefault.jpg`; } else x.nomatch = true; });
+      saveCount += todo.length;
+      updImportBar(id);
+      if (saveCount >= 25) { saveCount = 0; saveMatched(id); }
+      await new Promise(r => setTimeout(r, slow ? 60000 : (DEMO ? 300 : 6500)));
+    }
+    saveMatched(id);
+  } finally { matching[id] = false; updImportBar(id); }
+}
+function saveMatched(id) {
+  const meta = S.plMeta[id] || {}, list = S.items[id]; if (!list) return;
+  // pochette : l'image du premier titre retrouvé si la liste n'en avait pas
+  if (!meta.th) { const f = list.find(x => x.th); if (f) { meta.th = f.th; const sv = LS.get('savedPl', []), e = sv.find(p => p.id === id); if (e && !e.th) { e.th = f.th; LS.set('savedPl', sv); } } }
+  if (DEMO) return;
+  impApi(null, { a: 'save', name: meta.name, th: meta.th, src: 'keep', srcId: id, items: list }).catch(() => {});
+}
+function importBarHTML(id) {
+  const list = S.items[id] || [], done = list.filter(x => x.vid || x.nomatch).length;
+  if (!list.length || done >= list.length) return '';
+  return `<div class="impbar" id="impbar"><span>${esc(t('impMatching', done, list.length))}</span><i style="width:${Math.round(done / list.length * 100)}%"></i></div>`;
+}
+let impRedraw = 0;
+function updImportBar(id) {
+  const b = $('#impbar');
+  if (curView !== 'pl' || decodeURIComponent((location.hash.split('?')[0].split('/')[2] || '')) !== id) return;
+  const html = importBarHTML(id);
+  if (b) { if (html) b.outerHTML = html; else b.remove(); }
+  clearTimeout(impRedraw); impRedraw = setTimeout(() => { if (curView === 'pl') route(true); }, 1500);
 }
 
 /* ---------- Avis et idées pour le patron ---------- */
@@ -1174,6 +1354,7 @@ function vLibrary() {
     const L = libSorted(k);
     h += `<div id="lib-rows">` + L.map(p => `<a class="li" data-id="${esc(p.id)}" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><div class="t"><b>${esc(p.name)}</b><span>${esc(t(p.own ? 'list' : 'savedList'))} · ${esc(t('tracks', p.count))}</span></div>${k === 'custom' ? `<span class="ibtn drag">${icon('drag_indicator')}</span>` : ''}</a>`).join('') + `</div>`;
     if (!L.length) h += `<div class="soon">${icon('info')}<span>${esc(t(S.noChannel ? 'noChannel' : 'noPl'))}</span></div>`;
+    h += `<a class="li" href="#/import"><span class="lk addc imp">${icon('download')}</span><div class="t"><b>${esc(t('impTitle'))}</b><span>${esc(t('impSub'))}</span></div></a>`;
     h += `<button class="li" id="lib-new"><span class="lk addc">${icon('add')}</span><div class="t"><b>${esc(t('newList'))}</b></div></button>` +
       `<button class="li" id="lib-link"><span class="lk addc">${icon('link')}</span><div class="t"><b>${esc(t('addByLink'))}</b><span>${esc(t('addByLinkSub'))}</span></div></button>`;
   }
@@ -1248,7 +1429,7 @@ async function vPlaylist(id) {
   const kl = k === 'custom' ? 's_custom' : k === 'yt' ? 's_yt' : 's_' + k;
   const av = S.me && S.me.av ? `<img src="${esc(S.me.av)}" alt="">` : '';
   let h = head(cover) +
-    shareMsgHTML() + `<div class="pinfo"><h1>${esc(info.name)}</h1><div class="own">${info.own ? av + esc(t('yourList')) : esc(info.chName || t('savedList'))}</div><div class="meta" id="pl-meta" data-id="${esc(id)}">${esc(metaText(id, all))}</div></div>` +
+    shareMsgHTML() + importBarHTML(id) + `<div class="pinfo"><h1>${esc(info.name)}</h1><div class="own">${info.own ? av + esc(t('yourList')) : esc(info.chName || t('savedList'))}</div><div class="meta" id="pl-meta" data-id="${esc(id)}">${esc(metaText(id, all))}</div></div>` +
     `<div class="pact"><button class="ibtn" id="pl-share">${icon('share')}</button>` +
     (!info.own ? `<button class="ibtn${savedPls().some(p => p.id === id) ? ' on' : ''}" id="pl-save">${icon(savedPls().some(p => p.id === id) ? 'library_add_check' : 'library_add')}</button>` : '') + `<span class="sp"></span>` +
     `<button class="ibtn" id="pl-shuf">${icon('shuffle')}</button><button class="btnplay" id="pl-play">${PLAY_SVG}</button></div>` +
@@ -1295,6 +1476,7 @@ async function vPlaylist(id) {
       else if (b.dataset.k === 'uncover') { const c = LS.get('covers', {}); delete c[id]; LS.set('covers', c); route(true); }
       else sortSheet(id, info.name);
     });
+  if ((all || []).some(x => !x.vid && !x.nomatch)) matchImported(id);
   const sv = $('#pl-save'); if (sv) sv.onclick = () => { toggleSaved(Object.assign({}, info, { count: all.length, th: info.th || (all[0] && all[0].th) })); route(true); };
   const sh = $('#pl-share'); if (sh) sh.onclick = () => sendSheet({ title: info.name, id, th: info.th || (all[0] && all[0].th), list: all, snapshot: (info.own || id === 'LIKED') && !/^MX/.test(id) });
 }
@@ -1637,8 +1819,9 @@ function trackSheet(tr, from) {
 /* ---------- Gérer les listes ---------- */
 function addMenu() {
   sheet(`<button class="opt" data-k="new">${icon('add')}<span class="lb">${esc(t('newList'))}</span></button>` +
-    `<button class="opt" data-k="link">${icon('link')}<span class="lb">${esc(t('addByLink'))}<small>${esc(t('addByLinkSub'))}</small></span></button>`,
-    e => { const b = e.target.closest('[data-k]'); if (!b) return; closeSheet(); afterNav(() => b.dataset.k === 'new' ? newListSheet() : linkSheet()); });
+    `<button class="opt" data-k="link">${icon('link')}<span class="lb">${esc(t('addByLink'))}<small>${esc(t('addByLinkSub'))}</small></span></button>` +
+    `<button class="opt" data-k="imp">${icon('download')}<span class="lb">${esc(t('impTitle'))}<small>${esc(t('impSub'))}</small></span></button>`,
+    e => { const b = e.target.closest('[data-k]'); if (!b) return; closeSheet(); afterNav(() => b.dataset.k === 'new' ? newListSheet() : b.dataset.k === 'imp' ? (location.hash = '#/import') : linkSheet()); });
 }
 function inputSheet(title, ph, okLabel, onOk) {
   sheet(`<h4>${esc(title)}</h4><form class="inform" id="in-form"><input id="in-v" placeholder="${esc(ph)}" autocomplete="off"><button class="okbtn">${esc(okLabel)}</button></form>`);
@@ -1708,8 +1891,8 @@ const dupKey = x => norm(x.artist) + '|' + norm(x.title).replace(/\s+/g, ' ').tr
 function findDupes(list) {
   const seen = new Set(), d = new Set();
   list.slice().sort((a, b) => a.added - b.added).forEach(x => {
-    const k1 = 'v:' + x.vid, k2 = 't:' + dupKey(x);
-    if (seen.has(k1) || (x.title && seen.has(k2))) d.add(x); else { seen.add(k1); if (x.title) seen.add(k2); }
+    const k1 = x.vid ? 'v:' + x.vid : '', k2 = 't:' + dupKey(x);
+    if ((k1 && seen.has(k1)) || (x.title && seen.has(k2))) d.add(x); else { if (k1) seen.add(k1); if (x.title) seen.add(k2); }
   });
   return d;
 }
@@ -2109,6 +2292,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveN
 function playList(list, idx, from, shuffle, keepMix) {
   P.cued = false; if (!keepMix) P.mix = null;
   if (!list || !list.length) return;
+  if (list.some(x => !x.vid)) {
+    const want = list[idx];
+    if (want && !want.vid) { toast(t('impSearching')); return; }
+    list = list.filter(x => x.vid); idx = Math.max(0, list.indexOf(want));
+    if (!list.length) { toast(t('impSearching')); return; }
+  }
   let q = list.slice(); P.orig = q.slice();
   P.shuf = !!shuffle;
   if (shuffle) { const first = q.splice(idx, 1)[0]; shuffleArr(q); q.unshift(first); idx = 0; }
@@ -2411,6 +2600,7 @@ function showLogin() {
 }
 let started = false;
 function startApp() {
+  if (/[?&]code=/.test(location.search) && /[?&]state=sp/.test(location.search)) setTimeout(() => spotifyBack(), 1200);
   $('#login').hidden = true; $('#app').hidden = false; $('#nav').hidden = false;
   const pend = LS.get('pending', ''); if (pend) { LS.del('pending'); if (!/^#\/(t|pl)\//.test(location.hash)) history.replaceState(null, '', location.pathname + pend); }
   if (!started) { started = true; loadYT(); bindPlayer(); restoreNow(); history.replaceState({ root: 1 }, ''); armGuard(); }
