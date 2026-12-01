@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.47';
+const VERSION = '1.48';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -635,6 +635,27 @@ async function vInbox() {
   };
 }
 
+/* ---------- Avis et idées pour le patron ---------- */
+function feedbackSheet() {
+  let kind = 'idea';
+  sheet(`<h4>${esc(t('fbTitle'))}</h4><div class="sub">${esc(t('fbSub'))}</div>` +
+    `<div class="words" id="fb-k">${[['idea', 'fbIdea'], ['bug', 'fbBug'], ['other', 'fbOther']].map(([k, l]) => `<button class="word${k === kind ? ' on' : ''}" data-k="${k}">${esc(t(l))}</button>`).join('')}</div>` +
+    `<div class="fbwrap"><textarea id="fb-t" maxlength="2000" rows="5" placeholder="${esc(t('fbPh'))}"></textarea></div>` +
+    `<div class="ssbar"><button class="ssend" id="fb-send" disabled><span>${esc(t('send'))}</span></button></div>`);
+  const ta = $('#fb-t'), btn = $('#fb-send');
+  ta.oninput = () => { btn.disabled = ta.value.trim().length < 2; };
+  $('#fb-k').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; kind = b.dataset.k; $('#fb-k').querySelectorAll('.word').forEach(x => x.classList.toggle('on', x === b)); };
+  btn.onclick = async () => {
+    btn.disabled = true;
+    try {
+      if (!DEMO) { const r = await fetch('/api/feedback', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, text: ta.value.trim() }) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'x'); }
+      else window.__fb = { kind, text: ta.value.trim() };
+      closeSheet(); toast(t('fbThanks'));
+    } catch (e) { btn.disabled = false; toast(e.message === 'slow' ? t('fbSlow') : t('errLoad')); }
+  };
+  setTimeout(() => ta.focus(), 250);
+}
+
 /* ---------- Profils d'amis : suivre, voir et écouter leurs listes ---------- */
 S.users = S.users || {};
 const followBtn = (u) => `<button class="follow${u.following ? ' on' : ''}" data-fol="${esc(u.cid)}">${esc(u.following ? t('following') : t('follow'))}</button>`;
@@ -861,7 +882,9 @@ function vHome() {
     h += `<h2 class="sec hs">${esc(t('yourLists'))}<button id="h-sort">${icon('swap_vert')}</button></h2><div class="row">` +
       pls.map(p => `<a class="card" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><b>${esc(p.name)}</b><span>${esc(t('tracks', p.count))}</span></a>`).join('') + `</div>`;
   }
+  h += `<button class="fbhome" id="h-fb">${icon('lightbulb')}<span><b>${esc(t('fbTitle'))}</b><small>${esc(t('fbHome'))}</small></span>${icon('chevron_right')}</button>`;
   $('#view').innerHTML = h;
+  $('#h-fb').onclick = feedbackSheet;
   $('#flow-go').onclick = () => { if (P.from && P.from.type === 'flow' && P.q.length) return toggle(); startFlow(false); };
   $('#view').querySelectorAll('[data-fm]').forEach(b => b.onclick = () => { LS.set('flowMode', b.dataset.fm); $('#view').querySelectorAll('[data-fm]').forEach(x => x.classList.toggle('on', x === b)); });
   const hm = $('#h-mix'); if (hm) hm.onclick = e => { const c = e.target.closest('[data-i]'); if (c) { const a = tops[+c.dataset.i]; startMix(a.tr, false, t('mixName', a.artist)); } };
@@ -1514,6 +1537,7 @@ function vSettings() {
     `<div class="grp"><h3>${esc(t('listening'))}</h3><button class="opt" id="set-live"><span class="lb">${esc(t('avoidLive'))}<small>${esc(t('avoidLiveSub'))}</small></span><span class="sw${avoidLive() ? ' on' : ''}"></span></button>` +
     (() => { const b = banList(); const items = b.a.map(x => ['a', x.k, x.name, t('artist')]).concat(b.v.map(x => ['v', x.vid, x.title, x.artist]));
       return items.length ? `<div class="sub-h">${esc(t('bannedList'))}</div>` + items.map(([z, k, n, sub]) => `<div class="opt ban"><span class="lb">${esc(n)}<small>${esc(sub)}</small></span><button class="unban" data-z="${z}" data-k="${esc(k)}">${esc(t('unban'))}</button></div>`).join('') : ''; })() + `</div>` +
+    `<div class="grp"><button class="opt fbopt" id="set-fb">${icon('lightbulb')}<span class="lb">${esc(t('fbTitle'))}<small>${esc(t('fbSub'))}</small></span>${icon('chevron_right')}</button></div>` +
     `<div class="grp"><h3>${esc(t('friendsTitle'))}</h3><button class="opt" id="set-vis"><span class="lb">${esc(t('visibleOpt'))}<small>${esc(t('visibleSub'))}</small></span><span class="sw${LS.get('visible', true) ? ' on' : ''}"></span></button>` +
     `<button class="opt" id="set-share"><span class="lb">${esc(t('shareListsOpt'))}<small>${esc(t('shareListsSub'))}</small></span><span class="sw${LS.get('shareLists', true) ? ' on' : ''}"></span></button>` +
     `<a class="opt" href="#/friends">${icon('group')}<span class="lb">${esc(t('friendsTitle'))}</span>${icon('chevron_right')}</a></div>` +
@@ -1527,6 +1551,7 @@ function vSettings() {
   $('#view').querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; LS.set('lang', S.lang); applyLang(); route(true); updateNow(); });
   $('#logout').onclick = logout;
   $('#view').querySelectorAll('.unban').forEach(b => b.onclick = () => { const l = banList(); if (b.dataset.z === 'a') l.a = l.a.filter(x => x.k !== b.dataset.k); else l.v = l.v.filter(x => x.vid !== b.dataset.k); LS.set('ban', l); vSettings(); });
+  $('#set-fb').onclick = feedbackSheet;
   $('#set-share').onclick = () => { const on = !LS.get('shareLists', true); LS.set('shareLists', on); LS.del('pubAt'); social('share', { on }).catch(() => {}); if (on) setTimeout(publishLists, 500); vSettings(); };
   $('#set-vis').onclick = () => { const on = !LS.get('visible', true); LS.set('visible', on); social('visible', { on }).catch(() => {}); vSettings(); };
   $('#set-live').onclick = () => { LS.set('avoidLive', !avoidLive()); lastSearch = { q: '', yt: null }; vSettings(); };

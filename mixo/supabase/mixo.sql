@@ -165,3 +165,6 @@ create table if not exists mixo.msgs (id bigserial primary key, from_cid text no
 -- voir les migrations « mixo_profiles_follow » et « mixo_follow_flag ».
 create table if not exists mixo.ufollow (cid text not null, fcid text not null, created timestamptz not null default now(), active boolean not null default true, primary key (cid, fcid));
 create table if not exists mixo.profiles (cid text primary key, lists jsonb not null default '[]'::jsonb, share boolean not null default true, updated timestamptz not null default now());
+
+-- Avis et idées des utilisateurs (vus dans l'espace patron) : fonctions mixo_feedback_add / _list / _done (migration « mixo_feedback »)
+create table if not exists mixo.feedback (id bigserial primary key, cid text not null, kind text not null default 'idea', text text not null, created timestamptz not null default now(), done boolean not null default false);

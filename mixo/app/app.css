@@ -540,3 +540,14 @@ h2.sec .cnt{font-size:14px;color:var(--tx3);font-weight:600;margin-inline-start:
 .card.fcta b{white-space:normal}
 .card.fcta span{white-space:normal}
 #fr-form{margin:4px 16px 8px}
+
+/* Avis et idées */
+.fbwrap{padding:4px 16px 8px}
+.fbwrap textarea{width:100%;border:0;border-radius:14px;background:var(--s2);color:var(--tx);font:inherit;font-size:15px;line-height:1.45;padding:12px 14px;resize:none;outline:0}
+.opt.fbopt .ms:first-child{color:var(--ac)}
+.fbhome{display:flex;align-items:center;gap:12px;margin:22px 16px 6px;width:calc(100% - 32px);padding:14px;border-radius:16px;background:var(--s1);text-align:start}
+.fbhome>.ms:first-child{width:40px;height:40px;border-radius:50%;background:var(--ac);color:#0B0B0E;display:flex;align-items:center;justify-content:center;flex:none}
+.fbhome span{flex:1;min-width:0}
+.fbhome b{display:block;font-size:15px;font-weight:700}
+.fbhome small{display:block;font-size:12.5px;color:var(--tx2);margin-top:2px}
+.fbhome>.ms:last-child{color:var(--tx3)}

@@ -56,6 +56,14 @@ h2 small{font-size:12.5px;color:var(--tx2);font-weight:400}
 .mode{display:block;margin:6px 0 0 auto;height:30px;border-radius:15px;border:0;background:var(--s2);color:var(--tx);font:inherit;font-size:12px;font-weight:600;padding:0 10px}
 .mode.nosearch{background:#3A2E10;color:#FFB020}.mode.off{background:#3A1614;color:#FF5A4E}
 .pts{display:block;font-size:11.5px;color:var(--tx3);margin-top:2px}
+.fb{background:var(--s1);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.fb.done{opacity:.45}
+.fb .h{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--tx2)}
+.fb .h b{color:var(--tx);font-size:14px}
+.fb .k{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--s2);color:var(--tx)}
+.fb .k.idea{background:var(--ac);color:#0B0B0E}.fb .k.bug{background:#FF5A4E;color:#fff}
+.fb p{margin-top:8px;font-size:14.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.fb button{margin-top:10px;height:30px;padding:0 12px;border-radius:15px;border:0;background:var(--s2);color:var(--tx);font:inherit;font-size:12px;font-weight:600}
 .two{display:grid;grid-template-columns:1fr;gap:0 24px}
 @media(min-width:640px){.two{grid-template-columns:1fr 1fr}.kpis{grid-template-columns:repeat(4,1fr)}}
 </style>
@@ -75,6 +83,13 @@ fetch('/api/admin', { credentials: 'same-origin', cache: 'no-store' }).then(asyn
   if (!r.ok) return $('#v').innerHTML = `<div class="center">La base des utilisateurs n'est pas encore branchée.</div>`;
   draw(j);
 }).catch(() => $('#v').innerHTML = `<div class="center">Impossible de charger. Vérifiez la connexion.</div>`);
+function fbBox(list) {
+  list = list || [];
+  const KIND = { idea: 'Idée', bug: 'Problème', other: 'Autre' }, open = list.filter(x => !x.done).length;
+  return `<h2>Avis et idées des utilisateurs <small>${open} à lire</small></h2><div id="fbl">` + (list.length ? list.map(f =>
+    `<div class="fb${f.done ? ' done' : ''}"><div class="h"><span class="k ${esc(f.kind)}">${KIND[f.kind] || 'Autre'}</span><b>${esc(f.name || 'Sans nom')}</b><span>${ago(f.created)}</span></div><p>${esc(f.text)}</p><button data-fb="${f.id}" data-d="${f.done ? 0 : 1}">${f.done ? 'Remettre à lire' : 'Marquer comme traité'}</button></div>`).join('')
+    : '<div class="sub">Pas encore de message. Les utilisateurs écrivent depuis Mixo : Réglages → « Une idée pour Mixo ? ».</div>') + `</div>`;
+}
 function quotaBox(q) {
   if (!q) return '';
   const LIM = 10000, u = q.units || 0, pct = Math.min(100, Math.round(u / LIM * 100));
@@ -110,6 +125,7 @@ function draw(j) {
     <div class="k"><b>${j.plays_today || 0}</b><span>écoutes aujourd'hui</span></div>
   </div>
   ${quotaBox(j.quota)}
+  ${fbBox(j.feedback)}
   <h2>Personnes actives <small>14 derniers jours</small></h2>
   <div class="bars">${days.map(x => `<div style="height:${Math.round((x.active || 0) / max * 100)}%" title="${x.active} actifs"><span>${new Date(x.d).getDate()}</span></div>`).join('')}</div>
   <div class="two"><div><h2>Artistes les plus écoutés <small>7 jours</small></h2>${(j.top_artists || []).map(a => `<div class="row"><span>${esc(a.artist)}</span><span>${a.n}</span></div>`).join('') || '<div class="sub">Pas encore d\'écoutes.</div>'}</div>
@@ -121,6 +137,13 @@ function draw(j) {
   const list = q => { q = (q || '').toLowerCase(); $('#us').innerHTML = users.filter(u => !q || (u.name || '').toLowerCase().includes(q)).map(u =>
     `<div class="u">${u.avatar ? `<img src="${esc(u.avatar)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<div class="t"><b>${esc(u.name || 'Sans nom')}${(Date.now() - new Date(u.first_seen)) < 864e5 ? '<span class="badge">NOUVEAU</span>' : ''}</b><span>Inscrit le ${d(u.first_seen)} · ${esc(LANG[u.lang] || u.lang || '')}</span></div><div class="n"><b>${u.plays || 0}</b>écoutes · ${ago(u.last_seen)}${u.units ? `<span class="pts">${u.units} pts YouTube aujourd'hui</span>` : ''}${u.cid === j.me ? '' : `<select class="mode ${esc(u.mode || 'ok')}" data-cid="${esc(u.cid)}"><option value="ok"${(u.mode || 'ok') === 'ok' ? ' selected' : ''}>Accès normal</option><option value="nosearch"${u.mode === 'nosearch' ? ' selected' : ''}>Écoute seulement</option><option value="off"${u.mode === 'off' ? ' selected' : ''}>Désactivé</option></select>`}</div></div>`).join(''); };
   list(''); $('#q').oninput = e => list(e.target.value);
+  const fbl = $('#fbl'); if (fbl) fbl.onclick = async e => {
+    const b = e.target.closest('[data-fb]'); if (!b) return; b.disabled = true;
+    const done = b.dataset.d === '1';
+    const r = await fetch('/api/admin', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'fbdone', id: +b.dataset.fb, done }) }).catch(() => null);
+    if (r && r.ok) { const box = b.closest('.fb'); box.classList.toggle('done', done); b.dataset.d = done ? '0' : '1'; b.textContent = done ? 'Remettre à lire' : 'Marquer comme traité'; } else alert('Impossible, réessayez.');
+    b.disabled = false;
+  };
   $('#us').onchange = async e => {
     const sel = e.target.closest('.mode'); if (!sel) return;
     const u = users.find(x => x.cid === sel.dataset.cid), was = (u && u.mode) || 'ok', mode = sel.value;
