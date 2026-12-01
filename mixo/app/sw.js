@@ -1,6 +1,6 @@
 // Mixo : garde l'appli disponible même avec une connexion faible (la musique, elle, vient toujours de YouTube).
-const V = 'mixo-55';
-const SHELL = ['./', 'index.html', 'app.css?v=55', 'app.js?v=55', 'i18n.js?v=55', 'manifest.webmanifest', 'icons/icon-192.png', 'img/logo.webp'];
+const V = 'mixo-56';
+const SHELL = ['./', 'index.html', 'app.css?v=56', 'app.js?v=56', 'i18n.js?v=56', 'manifest.webmanifest', 'icons/icon-192.png', 'img/logo.webp'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

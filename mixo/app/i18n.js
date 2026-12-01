@@ -1,6 +1,7 @@
 // Mixo : textes de l'appli en français, hébreu et russe.
 window.I18N = {
   fr: {
+    impFinding: 'Recherche de ce titre…', impNotFound: 'Titre introuvable sur YouTube.',
     dzUseLink: 'Importer ce lien Deezer', dzNobody: 'Aucun profil Deezer trouvé avec ce nom. Essayez votre nom exact, ou collez le lien de votre profil ou d\'une playlist.',
     dzPrivate: 'Ce profil Deezer est privé : ses listes ne sont pas visibles. Dans Deezer → Mon compte → Paramètres de confidentialité, rendez votre profil et vos playlists publics, puis réessayez. Ou utilisez une des solutions ci-dessous.', dzEmpty: 'Aucune liste visible sur ce profil. Vérifiez que c\'est bien votre compte (vous en avez peut-être deux), ou que vos listes sont publiques.', dzNoUser: 'Ce profil Deezer est introuvable. Vérifiez le lien.', dzFileSub: 'Deezer → Mon compte → Mes données personnelles : toutes vos listes, même privées', dzTmm: 'Transférer avec TuneMyMusic', dzTmmSub: 'Connexion à Deezer, puis vers YouTube Music : vos listes apparaissent ensuite dans Mixo',
     dzCard: 'Tapez votre nom Deezer, c\'est tout', dzHow: 'Tapez le nom de votre profil Deezer, touchez le vôtre : toutes vos listes arrivent.', dzNamePh: 'Votre nom Deezer ou un lien', dzNameHelp: 'Le nom affiché sur votre profil Deezer.', dzByLink: 'Ou coller le lien de votre profil', impSpGoogle: 'Connexion en un geste (ou « Continuer avec Google »)',
@@ -77,6 +78,7 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' h ' : '') + m + ' min'
   },
   he: {
+    impFinding: 'מחפשים את השיר…', impNotFound: 'השיר לא נמצא ביוטיוב.',
     dzUseLink: 'לייבא את הקישור הזה מ-Deezer', dzNobody: 'לא נמצא פרופיל Deezer בשם הזה. נסו את השם המדויק או הדביקו קישור לפרופיל או לפלייליסט.',
     dzPrivate: 'פרופיל ה-Deezer הזה פרטי: הרשימות לא גלויות. ב-Deezer ← החשבון שלי ← הגדרות פרטיות, הפכו את הפרופיל והפלייליסטים לציבוריים ונסו שוב. או השתמשו באחת האפשרויות למטה.', dzEmpty: 'אין רשימות גלויות בפרופיל הזה. ודאו שזה החשבון שלכם (אולי יש לכם שניים) ושהרשימות ציבוריות.', dzNoUser: 'פרופיל ה-Deezer לא נמצא. בדקו את הקישור.', dzFileSub: 'Deezer ← החשבון שלי ← הנתונים האישיים שלי: כל הרשימות, גם הפרטיות', dzTmm: 'העברה עם TuneMyMusic', dzTmmSub: 'התחברות ל-Deezer ואז ל-YouTube Music: הרשימות יופיעו ב-Mixo',
     dzCard: 'הקלידו את השם שלכם ב-Deezer, וזהו', dzHow: 'הקלידו את שם הפרופיל ב-Deezer ובחרו בו: כל הרשימות מגיעות.', dzNamePh: 'השם שלכם ב-Deezer או קישור', dzNameHelp: 'השם שמופיע בפרופיל Deezer שלכם.', dzByLink: 'או להדביק קישור לפרופיל', impSpGoogle: 'התחברות בנגיעה (או « המשך עם Google »)',
@@ -153,6 +155,7 @@ window.I18N = {
     hours: (h, m) => (h ? h + ' שע׳ ' : '') + m + ' דק׳'
   },
   ru: {
+    impFinding: 'Ищем этот трек…', impNotFound: 'Трек не найден на YouTube.',
     dzUseLink: 'Импортировать эту ссылку Deezer', dzNobody: 'Профиль Deezer с таким именем не найден. Попробуйте точное имя или вставьте ссылку на профиль или плейлист.',
     dzPrivate: 'Этот профиль Deezer закрыт: плейлисты не видны. В Deezer → Мой аккаунт → Настройки конфиденциальности сделайте профиль и плейлисты публичными и попробуйте снова. Или воспользуйтесь вариантами ниже.', dzEmpty: 'В этом профиле нет видимых плейлистов. Проверьте, что это ваш аккаунт (возможно, их два) и что плейлисты публичные.', dzNoUser: 'Профиль Deezer не найден. Проверьте ссылку.', dzFileSub: 'Deezer → Мой аккаунт → Мои личные данные: все плейлисты, даже закрытые', dzTmm: 'Перенести через TuneMyMusic', dzTmmSub: 'Вход в Deezer, затем в YouTube Music: плейлисты появятся в Mixo',
     dzCard: 'Просто введите имя в Deezer', dzHow: 'Введите имя профиля Deezer и выберите свой: все плейлисты будут перенесены.', dzNamePh: 'Имя в Deezer или ссылка', dzNameHelp: 'Имя, которое показано в вашем профиле Deezer.', dzByLink: 'Или вставьте ссылку на профиль', impSpGoogle: 'Вход в одно касание (или « Продолжить с Google »)',

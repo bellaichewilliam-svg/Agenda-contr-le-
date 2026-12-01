@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.53';
+const VERSION = '1.54';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -225,7 +225,7 @@ function trackVisit() {
   fetch('/api/track', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + S.token }, body: JSON.stringify({ type: 'visit', lang: S.lang }) })
     .then(r => r.json()).then(j => {
       if (j && j.owner) { S.owner = true; LS.set('owner', true); refresh(['settings']); }
-      if (j && j.ok) { LS.del('blocked'); pullTaste(); startUnread(); setTimeout(publishLists, 8000); social('lfollows').then(r => LS.set('lfollows', r.items || [])).catch(() => {}); LS.set('mode', j.mode || 'ok'); if (j.mode === 'off') offGate(); }
+      if (j && j.ok) { LS.del('blocked'); pullTaste(); startUnread(); setTimeout(publishLists, 8000); setTimeout(syncImports, 2500); social('lfollows').then(r => LS.set('lfollows', r.items || [])).catch(() => {}); LS.set('mode', j.mode || 'ok'); if (j.mode === 'off') offGate(); }
     }).catch(() => {});
 }
 // Mixo est sur invitation : tant que le patron n'a pas autorisé la personne, l'appli reste fermée
@@ -881,10 +881,31 @@ async function spotifyBack() {
   } catch (e) { toast(t('impSpotifyErr')); }
   return true;
 }
+// un titre touché : on le cherche tout de suite
+async function findNow(tr) {
+  toast(t('impFinding'));
+  try { const j = await impApi(null, { a: 'match', items: [{ title: tr.title, artist: tr.artist, url: tr.url || '' }] }); const v = (j.vids || [])[0]; if (v) { tr.vid = v; if (!tr.th) tr.th = `https://i.ytimg.com/vi/${v}/mqdefault.jpg`; return true; } } catch (e) {}
+  try {
+    const sr = await yt('search', { part: 'snippet', type: 'video', videoCategoryId: '10', maxResults: 5, q: (tr.artist ? tr.artist + ' ' : '') + tr.title });
+    const p = (sr.items || []).find(x => / - Topic$/.test(x.snippet.channelTitle || '')) || (sr.items || [])[0];
+    if (p) { tr.vid = p.id.videoId; tr.nomatch = false; if (!tr.th) tr.th = thumb(p.snippet); return true; }
+  } catch (e) { if (e.message === 'quota') return false; }
+  toast(t('impNotFound')); return false;
+}
+// mes listes importées, sur tous mes appareils (gardées sur le serveur)
+async function syncImports() {
+  if (DEMO || !S.server) return;
+  try {
+    const j = await impApi({ a: 'mine' }), sv = LS.get('savedPl', []); let ch = false;
+    (j.items || []).forEach(p => { if (!sv.some(x => x.id === p.id)) { sv.push({ id: p.id, name: p.name, th: p.th || '', count: p.count, chName: t('impFrom', p.src === 'spotify' ? 'Spotify' : p.src === 'deezer' ? 'Deezer' : t('impOther')) }); ch = true; } });
+    if (ch) { LS.set('savedPl', sv); refresh(['library', 'home']); }
+  } catch (e) {}
+}
 // recherche des titres d'une liste importée sur YouTube, en tâche de fond (sans utiliser la limite YouTube)
 const matching = {};
+let slowCount = 0;
 async function matchImported(id) {
-  if (matching[id]) return; matching[id] = true;
+  if (matching[id]) return; matching[id] = true; slowCount = 0;
   try {
     let saveCount = 0;
     while (true) {
@@ -896,6 +917,7 @@ async function matchImported(id) {
       catch (e) { if (e.message === 'auth' || e.message === 'login') break; await new Promise(r => setTimeout(r, 20000)); continue; }
       let slow = false;
       todo.forEach((x, k) => { const v = (j.vids || [])[k]; if (v === undefined) slow = true; else if (v) { x.vid = v; if (!x.th) x.th = `https://i.ytimg.com/vi/${v}/mqdefault.jpg`; } else x.nomatch = true; });
+      if (slow && todo.every((x, k) => (j.vids || [])[k] === undefined)) { slowCount = (slowCount || 0) + 1; if (slowCount >= 3) break; } else slowCount = 0;
       saveCount += todo.length;
       updImportBar(id);
       if (saveCount >= 25) { saveCount = 0; saveMatched(id); }
@@ -909,7 +931,7 @@ function saveMatched(id) {
   // pochette : l'image du premier titre retrouvé si la liste n'en avait pas
   if (!meta.th) { const f = list.find(x => x.th); if (f) { meta.th = f.th; const sv = LS.get('savedPl', []), e = sv.find(p => p.id === id); if (e && !e.th) { e.th = f.th; LS.set('savedPl', sv); } } }
   if (DEMO) return;
-  impApi(null, { a: 'save', name: meta.name, th: meta.th, src: 'keep', srcId: id, items: list }).catch(() => {});
+  impApi(null, { a: 'save', name: meta.name, th: meta.th, keepId: id, items: list }).catch(() => {});
 }
 function importBarHTML(id) {
   const list = S.items[id] || [], done = list.filter(x => x.vid || x.nomatch).length;
@@ -2503,7 +2525,7 @@ function playList(list, idx, from, shuffle, keepMix) {
   if (!list || !list.length) return;
   if (list.some(x => !x.vid)) {
     const want = list[idx];
-    if (want && !want.vid) { toast(t('impSearching')); return; }
+    if (want && !want.vid) { findNow(want).then(ok => { if (ok) playList(list, list.indexOf(want), from, shuffle, keepMix); }); return; }
     list = list.filter(x => x.vid); idx = Math.max(0, list.indexOf(want));
     if (!list.length) { toast(t('impSearching')); return; }
   }

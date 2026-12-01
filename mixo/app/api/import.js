@@ -65,7 +65,7 @@ async function spotifyAppToken() {
 }
 async function getJSON2(u, tk) { const r = await fetch(u, { headers: { Authorization: 'Bearer ' + tk } }); if (!r.ok) throw new Error('http ' + r.status); return r.json(); }
 async function matchOne(it) {
-  const key = 'm:' + crypto.createHash('sha1').update(norm(it.artist) + '|' + norm(it.title)).digest('hex').slice(0, 20);
+  const key = 'm2:' + crypto.createHash('sha1').update(norm(it.artist) + '|' + norm(it.title)).digest('hex').slice(0, 20);
   try { const c = await DB.rpc('mixo_cache_get', { p_k: key }); if (c && c.data && c.data.v !== undefined) return c.data.v; } catch (e) {}
   let url = /^https:\/\/(www\.)?(deezer\.com|open\.spotify\.com)\//.test(it.url || '') ? it.url : '';
   if (!url && (it.title || it.artist)) {
@@ -77,9 +77,15 @@ async function matchOne(it) {
     } catch (e) {}
   }
   if (!url) return null;
-  const r = await fetch('https://api.song.link/v1-alpha.1/links?userCountry=IL&url=' + encodeURIComponent(url));
+  const r = await fetch('https://api.song.link/v1-alpha.1/links?userCountry=IL&url=' + encodeURIComponent(url) + (process.env.SONGLINK_KEY ? '&key=' + encodeURIComponent(process.env.SONGLINK_KEY) : ''), { headers: { 'User-Agent': 'Mozilla/5.0 (Mixo)' } });
   if (r.status === 429) throw new Error('slow');
-  if (!r.ok) { await DB.rpc('mixo_cache_set', { p_k: key, p_data: { v: null } }).catch(() => {}); return null; }
+  if (!r.ok) {
+    const body = await r.text().catch(() => '');
+    console.log('[songlink]', r.status, body.slice(0, 200));
+    if (r.status === 404) await DB.rpc('mixo_cache_set', { p_k: key, p_data: { v: null } }).catch(() => {});
+    if (r.status === 401 || r.status === 403 || r.status >= 500) throw new Error('slow');
+    return null;
+  }
   const j = await r.json(), l = j.linksByPlatform || {};
   const yu = (l.youtubeMusic && l.youtubeMusic.url) || (l.youtube && l.youtube.url) || '';
   const m = yu.match(/[?&]v=([\w-]{11})/);
@@ -96,6 +102,7 @@ module.exports = async (req, res) => {
   try {
     if (req.method === 'GET') {
       const q = req.query || {};
+      if (q.a === 'mine') return S.json(res, 200, { items: await DB.rpc('mixo_imports', { p_cid: cid }) });
       if (q.a === 'deezer') {
         const d = await resolveDeezer(s(q.url, 300));
         if (!d) return S.json(res, 400, { error: 'link' });
@@ -143,8 +150,14 @@ module.exports = async (req, res) => {
       const items = (Array.isArray(b.items) ? b.items : []).slice(0, 1000).filter(x => x && (x.title || x.vid))
         .map(x => ({ vid: /^[\w-]{11}$/.test(x.vid || '') ? x.vid : '', title: s(x.title, 160), artist: s(x.artist, 100), th: img(x.th), dur: Math.max(0, Math.min(36000, x.dur | 0)), url: /^https:\/\/(www\.)?(deezer\.com|open\.spotify\.com)\//.test(x.url || '') ? s(x.url, 200) : '' }));
       if (!items.length) return S.json(res, 400, { error: 'empty' });
-      const id = 'MX' + crypto.createHash('sha256').update(cid + ':imp:' + s(b.src, 20) + ':' + s(b.srcId, 80)).digest('base64url').slice(0, 8);
-      await DB.rpc('mixo_cache_set', { p_k: 'pl:' + id, p_data: { name: s(b.name, 100) || 'Mixo', th: img(b.th) || items[0].th, by: '', word: '', src: s(b.src, 20), items } });
+      let id = 'MX' + crypto.createHash('sha256').update(cid + ':imp:' + s(b.src, 20) + ':' + s(b.srcId, 80)).digest('base64url').slice(0, 8), src = s(b.src, 20);
+      // mise à jour d'une liste déjà importée (titres retrouvés) : même lien, seulement par son propriétaire
+      if (/^MX[\w-]{8}$/.test(b.keepId || '')) {
+        const old = await DB.rpc('mixo_cache_get', { p_k: 'pl:' + b.keepId }).catch(() => null);
+        if (!old || !old.data || old.data.owner !== cid) return S.json(res, 403, { error: 'owner' });
+        id = b.keepId; src = old.data.src;
+      }
+      await DB.rpc('mixo_cache_set', { p_k: 'pl:' + id, p_data: { name: s(b.name, 100) || 'Mixo', th: img(b.th) || items[0].th, by: '', word: '', src, owner: cid, items } });
       return S.json(res, 200, { id });
     }
     if (b.a === 'match') {
