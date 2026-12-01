@@ -16,10 +16,10 @@ function item(kind, it) {
 }
 
 // regroupement (compte gratuit Vercel : 12 fonctions au plus) : /api/feedback, /api/shared et /api/new passent par ici
-const SUB = { feedback: './_feedback', shared: './_shared', new: './_new' };
+const SUB = { feedback: require('./_feedback'), shared: require('./_shared'), new: require('./_new') };
 module.exports = async (req, res) => {
   const fn = req.query && req.query.fn;
-  if (fn && SUB[fn]) return require(SUB[fn])(req, res);
+  if (fn && SUB[fn]) return SUB[fn](req, res);
   return main(req, res);
 };
 async function main(req, res) {
