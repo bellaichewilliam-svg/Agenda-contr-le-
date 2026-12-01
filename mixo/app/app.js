@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.68';
+const VERSION = '1.69';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2477,7 +2477,8 @@ function loadYT() {
         onStateChange: onYTState,
         onError: () => {
           // le titre en erreur est celui où YouTube vient d'arriver (P.i peut encore être l'ancien)
-          try { const k = P.yt.getPlaylistIndex(); if (k >= 0 && qAt(k) != null && qAt(k) !== P.i) { P.i = qAt(k); updateNow(); } } catch (e) {}
+          // YouTube est passé tout seul au titre suivant, qui est bloqué : on se cale dessus (jamais en arrière)
+          try { const k = P.yt.getPlaylistIndex(), i = k >= 0 ? qAt(k) : null; if (i != null && i > P.i && !P.skip) { P.i = i; updateNow(); } } catch (e) {}
           playAlt();
         }
       }
@@ -2486,22 +2487,28 @@ function loadYT() {
   const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
 }
 // Titre bloqué par sa maison de disques (lecture hors YouTube interdite) : on joue la version audio officielle du même titre
+// passer au titre suivant après une erreur : on recharge le lecteur (en erreur, il n'obéit plus à « titre suivant »)
+function skipErr() {
+  P.errRun = (P.errRun || 0) + 1;
+  if (P.errRun > 15 || P.i + 1 >= P.q.length) { P.playing = false; updatePlayBtns(); return; }
+  P.i++; updateNow(); P.skip = true; loadChunk(P.i, 0);
+}
 async function playAlt() {
   const tr = P.q[P.i];
-  if (!tr) return setTimeout(next, 600);
+  if (!tr) return skipErr();
   P.altTried = P.altTried || new Set();
-  if (P.altTried.has(tr.vid)) { toast(t('unavailable')); return next(); }
+  if (P.altTried.has(tr.vid)) { toast(t('unavailable')); return skipErr(); }
   P.altTried.add(tr.vid);
   const cache = LS.get('alt', {});
   let alt = cache[tr.vid];
   // limite YouTube atteinte : pas de recherche possible, on passe tout de suite au suivant (écran éteint compris)
-  if (alt === undefined && searchPaused()) { toast(t('unavailable')); return next(); }
+  if (alt === undefined && searchPaused()) { toast(t('unavailable')); return skipErr(); }
   if (alt === undefined) {
     toast(t('findingAlt'));
     try { const tp = await resolveTopic(tr); alt = tp && tp.vid && tp.vid !== tr.vid ? tp.vid : null; cache[tr.vid] = alt; LS.set('alt', cache); }
     catch (e) { alt = null; }
   }
-  if (!alt || P.altTried.has(alt) || P.q[P.i] !== tr) { if (P.q[P.i] === tr) { toast(t('unavailable')); next(); } return; }
+  if (!alt || P.altTried.has(alt) || P.q[P.i] !== tr) { if (P.q[P.i] === tr) { toast(t('unavailable')); skipErr(); } return; }
   P.altTried.add(alt);
   P.q[P.i] = Object.assign({}, tr, { vid: alt, th: `https://i.ytimg.com/vi/${alt}/hqdefault.jpg`, chName: tr.artist + ' - Topic', raw: tr.title });
   loadChunk(P.i, 0); updateNow();
@@ -2661,7 +2668,7 @@ function onYTState(e) {
   if (st === 1) {
     const idx = qAt(P.yt.getPlaylistIndex());
     if (idx !== P.i && P.rep === 'one' && !P.skip && P.prevI >= 0 && kOf(P.prevI) >= 0) { P.skip = true; P.yt.playVideoAt(kOf(P.prevI)); return; }
-    P.skip = false; P.i = idx; P.prevI = idx; P.playing = true; P.want = false; $('.art').classList.remove('needtap');
+    P.skip = false; P.errRun = 0; P.i = idx; P.prevI = idx; P.playing = true; P.want = false; $('.art').classList.remove('needtap');
     const tr = P.q[P.i];
     if (tr && autoCtx() && (isBanned(tr) || (avoidLive() && isLive(tr))) && (P.liveSkips || 0) < 25 && P.i + 1 < P.q.length) {
       P.liveSkips = (P.liveSkips || 0) + 1; if (P.liveSkips === 1 && isLive(tr)) toast(t('liveSkipped'));
