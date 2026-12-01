@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.63';
+const VERSION = '1.64';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2628,7 +2628,6 @@ function onYTState(e) {
     const idx = P.chunk + P.yt.getPlaylistIndex();
     if (idx !== P.i && P.rep === 'one' && !P.skip && P.prevI >= 0) { P.skip = true; P.yt.playVideoAt(P.prevI - P.chunk); return; }
     P.skip = false; P.i = idx; P.prevI = idx; P.playing = true; P.want = false; $('.art').classList.remove('needtap');
-    if (P.freshV !== P.i + ':' + (P.q[P.i] || {}).vid) { P.freshV = P.i + ':' + (P.q[P.i] || {}).vid; P.freshT = Date.now() + 4000; clearTimeout(P.freshTm); P.freshTm = setTimeout(updCover, 4100); }
     const tr = P.q[P.i];
     if (tr && autoCtx() && (isBanned(tr) || (avoidLive() && isLive(tr))) && (P.liveSkips || 0) < 25 && P.i + 1 < P.q.length) {
       P.liveSkips = (P.liveSkips || 0) + 1; if (P.liveSkips === 1 && isLive(tr)) toast(t('liveSkipped'));
@@ -2716,16 +2715,8 @@ function pumpTitle(txt) {
 }
 const PLAY_SVG = '<svg class="lp" viewBox="0 0 100 100" aria-hidden="true"><polygon points="37,30 75,50 37,70" fill="#0B0B0E" stroke="#0B0B0E" stroke-width="9" stroke-linejoin="round"/></svg>';
 const PAUSE_SVG = '<svg class="lp" viewBox="0 0 100 100" aria-hidden="true"><rect x="33" y="29" width="12" height="42" rx="4.5" fill="#0B0B0E"/><rect x="55" y="29" width="12" height="42" rx="4.5" fill="#0B0B0E"/></svg>';
-// pochette par-dessus la vidéo : quand rien ne joue, et pendant les 4 premières secondes d'un titre
-function updCover() {
-  const a = $('.art'), c = $('#p-cov'); if (!a || !c) return;
-  const tr = P.q[P.i];
-  if (tr) { const u = tr.vid ? `https://i.ytimg.com/vi/${tr.vid}/hqdefault.jpg` : (tr.th || ''); if (c.dataset.u !== u) { c.dataset.u = u; c.style.backgroundImage = u ? `url("${u}")` : ''; } }
-  a.classList.toggle('cv', !P.playing || Date.now() < (P.freshT || 0));
-}
 function updatePlayBtns() {
   $('#player').classList.toggle('playing', !!P.playing);
-  updCover();
   const ic = P.playing ? 'pause' : 'play_arrow';
   $('#p-play').innerHTML = P.playing ? PAUSE_SVG : PLAY_SVG;
   updFlowCard();

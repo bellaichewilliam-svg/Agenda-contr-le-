@@ -62,10 +62,6 @@ Le formulaire est en anglais : copier les réponses ci-dessous telles quelles.
 - Google répond par e-mail, souvent en 1 à 4 semaines. Il peut poser des questions ou demander une vidéo de démonstration : transférez-les moi, je prépare les réponses.
 - Google contrôle que l'appli respecte ses règles. Voir le point ci-dessous avant d'envoyer.
 
-## Point important avant l'envoi
+## Règles YouTube
 
-Les règles de YouTube interdisent de **cacher ou recadrer le lecteur YouTube**, ou de **masquer ses informations** (titre, logo, « Plus de vidéos »). Deux choses de Mixo peuvent poser problème pendant le contrôle :
-1. le lecteur est recadré en carré (la vidéo dépasse sur les côtés) ;
-2. la pochette posée sur la vidéo pour cacher les infos YouTube (version 1.62, demandée aujourd'hui, pas encore en ligne).
-
-Conseil : avant d'envoyer la demande, montrer la vidéo YouTube en entier (16:9) sur l'écran du lecteur et ne pas mettre la version 1.62 en ligne. Sinon Google peut refuser la demande, voire bloquer la clé YouTube de Mixo.
+Fait (version 1.64) : la vidéo YouTube est montrée en entier (16:9) dans le lecteur, rien n'est posé par-dessus. La demande peut être envoyée dès que cette version est en ligne.
