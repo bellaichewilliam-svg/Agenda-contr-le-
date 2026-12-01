@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.76';
+const VERSION = '1.77';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -39,7 +39,8 @@ const isBrave = !!(navigator.brave && navigator.brave.isBrave);
 const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // plein écran : dans le navigateur (pas une appli installée), on cache les barres du navigateur au premier toucher
 const inBrowserTab = () => !(matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone);
-const fsOn = () => LS.get('fullscreen', isAndroid);
+// désactivé par défaut : sur Android, sortir d'une page en plein écran peut couper la musique dans Brave
+const fsOn = () => LS.get('fullscreen2', false);
 function goFull(e) {
   if (e && e.target && e.target.closest && e.target.closest('#set-fs')) return;
   const d = document.documentElement;
@@ -47,6 +48,8 @@ function goFull(e) {
   d.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
 }
 document.addEventListener('pointerup', goFull, true);
+// en sortant de l'appli, on quitte d'abord le plein écran pour que la musique continue
+document.addEventListener('visibilitychange', () => { if (document.hidden && document.fullscreenElement) document.exitFullscreen().catch(() => {}); });
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 
 /* ---------- état ---------- */
@@ -2050,7 +2053,7 @@ function vSettings() {
   bindMusicianSettings();
   $('#set-share').onclick = () => { const on = !LS.get('shareLists', true); LS.set('shareLists', on); LS.del('pubAt'); social('share', { on }).catch(() => {}); if (on) setTimeout(publishLists, 500); vSettings(); };
   $('#set-vis').onclick = () => { const on = !LS.get('visible', true); LS.set('visible', on); social('visible', { on }).catch(() => {}); vSettings(); };
-  const sfs = $('#set-fs'); if (sfs) sfs.onclick = e => { e.stopPropagation(); const on = !fsOn(); LS.set('fullscreen', on); if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); vSettings(); };
+  const sfs = $('#set-fs'); if (sfs) sfs.onclick = e => { e.stopPropagation(); const on = !fsOn(); LS.set('fullscreen2', on); if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); vSettings(); };
   $('#set-live').onclick = () => { LS.set('avoidLive', !avoidLive()); lastSearch = { q: '', yt: null }; vSettings(); };
   const sb = $('#set-brave'); if (sb) sb.onclick = () => { LS.set('openBrave', !braveOn()); vSettings(); if (braveOn() && !isBrave) braveGate(true); };
 }
