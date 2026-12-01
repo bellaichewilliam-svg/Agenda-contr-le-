@@ -305,17 +305,60 @@ h2.sec.hs button .ms{font-size:22px}
 .share-t p{font-size:15px;color:var(--tx2);margin-top:4px}
 .share-t .pact{width:100%;padding:18px 0 0}
 /* Mon Flow */
-.flow{margin:14px 16px 0;min-height:170px;border-radius:20px;background:#1B1D12;position:relative;overflow:hidden;padding:20px}
-.flow .ring{position:absolute;right:12px;top:12px;width:164px;height:100px}
-[dir=rtl] .flow .ring{right:auto;left:12px}
-.flow .ring img{position:absolute;border-radius:50%;border:3px solid #1B1D12;object-fit:cover}
-.flow .ring .r0{width:86px;height:86px;left:39px;top:4px;z-index:2}
-.flow .ring .r1{width:64px;height:64px;left:0;top:30px}
-.flow .ring .r2{width:64px;height:64px;left:100px;top:30px}
-.flow h3{font-size:30px;font-weight:800;letter-spacing:-1px;line-height:1;position:relative;z-index:3}
-.flow p{font-size:13.5px;color:var(--tx2);margin-top:7px;max-width:158px;line-height:1.35;position:relative;z-index:3}
-.fplay{display:flex;align-items:center;gap:10px;margin-top:16px;position:relative;z-index:3}
-.fplay .btnplay{width:52px;height:52px}
+.flow{margin:14px 16px 0;min-height:184px;border-radius:22px;background:#14160C;position:relative;overflow:hidden;padding:22px 20px 20px;isolation:isolate}
+/* fond : léger quadrillage de barres d'égaliseur, comme le logo */
+.flow::before{content:"";position:absolute;inset:auto -10px -1px auto;width:62%;height:70%;z-index:-1;opacity:.07;
+  background:repeating-linear-gradient(90deg,var(--ac) 0 6px,transparent 6px 14px);
+  -webkit-mask:linear-gradient(to top,#000,transparent);mask:linear-gradient(to top,#000,transparent)}
+[dir=rtl] .flow::before{inset:auto auto -1px -10px}
+/* l'arc vert du logo autour des pochettes */
+.flow .orbit{position:absolute;right:-6px;top:4px;width:180px;height:124px;z-index:1;overflow:visible}
+[dir=rtl] .flow .orbit{right:auto;left:-8px;transform:scaleX(-1)}
+.flow .orbit path{fill:var(--ac)}
+.flow .orbit .o1{animation:orbIn .9s .25s cubic-bezier(.2,.8,.2,1) both}
+.flow .orbit .o2{animation:orbIn .9s .4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes orbIn{from{opacity:0;transform:translate(10px,-6px) scale(.9)}to{opacity:1;transform:none}}
+.flow .ring{position:absolute;right:14px;top:22px;width:176px;height:106px;z-index:2;transform:scale(.84);transform-origin:top right}
+[dir=rtl] .flow .ring{transform-origin:top left}
+[dir=rtl] .flow .ring{right:auto;left:16px}
+.flow .ring .d{position:absolute;border-radius:50%;overflow:hidden;box-shadow:0 0 0 3px #14160C;background:#0B0B0E}
+.flow .ring .d img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+/* sillons et rond central : des vinyles */
+.flow .ring .d::after{content:"";position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle,#14160C 0 7%,transparent 7.5%),repeating-radial-gradient(circle,rgba(0,0,0,.0) 0 5px,rgba(0,0,0,.16) 5px 6px)}
+.flow .ring .r0{width:92px;height:92px;left:42px;top:2px;z-index:2}
+.flow .ring .r1{width:66px;height:66px;left:0;top:34px}
+.flow .ring .r2{width:66px;height:66px;left:110px;top:34px}
+.flow .ring .d{animation:discIn .7s cubic-bezier(.2,.8,.2,1) both}
+.flow .ring .r1{animation-delay:.1s}.flow .ring .r2{animation-delay:.18s}
+@keyframes discIn{from{opacity:0;transform:scale(.6) rotate(-40deg)}to{opacity:1;transform:none}}
+.flow.live .ring .d img{animation:spin 6s linear infinite}
+.flow.live .ring .r1 img{animation-duration:8s}.flow.live .ring .r2 img{animation-duration:7s;animation-direction:reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* titre : lettres qui montent une à une, « Flow » en vert souligné */
+.flow h3.ftitle{font-size:34px;font-weight:800;letter-spacing:-1.2px;line-height:1;position:relative;z-index:3;display:flex;align-items:flex-end;gap:.26em;flex-wrap:wrap;max-width:62%}
+.ftitle .w,.ftitle .hw{display:inline-flex;position:relative;white-space:nowrap}
+.ftitle .hw{color:var(--ac)}
+.ftitle .ch{display:inline-block;animation:chIn .6s cubic-bezier(.2,.9,.25,1.25) both;animation-delay:calc(var(--i) * 45ms + .05s)}
+@keyframes chIn{from{opacity:0;transform:translateY(.55em) rotate(6deg);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+.ftitle .uline{position:absolute;left:-2%;right:-2%;bottom:-.3em;width:104%;height:.36em;overflow:visible}
+.ftitle .uline path{fill:none;stroke:var(--ac);stroke-width:3.2;stroke-linecap:round;stroke-dasharray:130;stroke-dashoffset:130;animation:draw .7s .55s cubic-bezier(.6,0,.2,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+/* égaliseur du logo à côté du titre : calme au repos, vivant pendant la lecture */
+.eq5{display:inline-flex;align-items:center;gap:2px;height:14px;flex:none;margin-top:2px}
+.eq5 i{width:3px;border-radius:2px;background:var(--ac);height:40%;transform-origin:center;animation:eqb 1s ease-in-out infinite;animation-play-state:paused}
+.eq5 i:nth-child(1){height:45%;animation-delay:-.2s}.eq5 i:nth-child(2){height:85%;animation-delay:-.5s}.eq5 i:nth-child(3){height:100%;animation-delay:-.1s}.eq5 i:nth-child(4){height:70%;animation-delay:-.7s}.eq5 i:nth-child(5){height:40%;animation-delay:-.35s}
+.flow.live .eq5 i{animation-play-state:running}
+@keyframes eqb{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+.flow p.fsub{font-size:13.5px;color:var(--tx2);margin-top:14px;max-width:54%;line-height:1.38;position:relative;z-index:3;animation:fadeUp .6s .5s both;display:flex;align-items:flex-start;gap:8px}
+.flow p.fsub .ft{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.flow.live p.fsub{color:var(--tx)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.fplay{display:flex;align-items:center;gap:12px;margin-top:18px;position:relative;z-index:3;animation:fadeUp .6s .6s both}
+.fplay .btnplay{width:54px;height:54px}
+.flow .seg{background:rgba(255,255,255,.07)}
+.flow .seg button.on{background:var(--ac);color:#0B0B0E;font-weight:600}
+@media (prefers-reduced-motion:reduce){.flow *,.flow *::after{animation:none!important}.ftitle .uline path{stroke-dashoffset:0}}
 .seg{display:flex;background:rgba(255,255,255,.08);border-radius:15px;height:32px;padding:3px}
 .seg button{padding:0 11px;font-size:12px;font-weight:500;border-radius:12px;color:var(--tx2)}
 .seg button.on{background:#fff;color:#111}

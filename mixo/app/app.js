@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.40';
+const VERSION = '1.41';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -426,13 +426,33 @@ function errorBox() {
 function logoutTo() { fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {}).finally(() => { LS.del('tok'); location.href = '/api/login?c=1'; }); }
 
 /* ---------- Accueil ---------- */
+// Mon Flow : titre qui apparaît lettre par lettre, « Flow » en vert souligné d'un trait dessiné
+function flowTitle(txt) {
+  let n = 0;
+  return String(txt).split(' ').map(w => {
+    const hi = /flow|פלואו/i.test(w);
+    const letters = [...w].map(c => `<span class="ch" style="--i:${n++}">${esc(c)}</span>`).join('');
+    return hi ? `<span class="hw">${letters}<svg class="uline" viewBox="0 0 120 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 10 C30 3 80 2 117 7"/></svg></span>` : `<span class="w">${letters}</span>`;
+  }).join(' ');
+}
+const flowLive = () => !!(P.playing && P.from && P.from.type === 'flow');
+const flowNowText = () => { const tr = P.q[P.i]; return P.from && P.from.type === 'flow' && tr && tr.title ? tr.title + (tr.artist ? ' · ' + tr.artist : '') : ''; };
+function updFlowCard() {
+  const fc = $('.flow'); if (!fc) return;
+  fc.classList.toggle('live', flowLive());
+  const p = fc.querySelector('.fsub .ft'); if (p) p.textContent = flowNowText() || t('flowSub');
+  const b = $('#flow-go'); if (b) b.innerHTML = flowLive() ? PAUSE_SVG : PLAY_SVG;
+}
 function vHome() {
   const hr = new Date().getHours();
   const greet = hr < 12 ? t('morning') : hr < 18 ? t('afternoon') : t('evening');
   let h = topBar() + `<div class="greet">${esc(greet)}</div>`;
   const fm = LS.get('flowMode', 'mid'), fa = topArtists(3);
-  h += `<div class="flow"><div class="ring">${fa.map((a, i) => `<img class="r${i}" src="${esc(a.tr.th)}" alt="">`).join('')}</div>` +
-    `<h3>${esc(t('flow'))}</h3><p>${esc(t('flowSub'))}</p><div class="fplay"><button class="btnplay" id="flow-go">${PLAY_SVG}</button>` +
+  h += `<div class="flow${flowLive() ? ' live' : ''}">` +
+    `<svg class="orbit" viewBox="0 0 220 150" aria-hidden="true"><path class="o1" d="M62 30 C120 2 196 4 208 30 C215 46 200 66 178 80 C190 62 194 46 186 36 C170 18 116 18 62 30 Z"/><path class="o2" d="M158 122 C100 148 22 146 10 120 C3 104 18 84 40 70 C28 88 24 104 32 114 C48 132 104 132 158 122 Z"/></svg>` +
+    `<div class="ring">${fa.map((a, i) => `<span class="d r${i}"><img src="${esc(a.tr.th)}" alt=""></span>`).join('')}</div>` +
+    `<h3 class="ftitle">${flowTitle(t('flow'))}</h3>` +
+    `<p class="fsub"><span class="eq5" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="ft">${esc(flowNowText() || t('flowSub'))}</span></p><div class="fplay"><button class="btnplay" id="flow-go">${PLAY_SVG}</button>` +
     `<div class="seg">${[['known', 'fKnown'], ['mid', 'fMid'], ['new', 'fNew']].map(([k, l]) => `<button data-fm="${k}" class="${k === fm ? 'on' : ''}">${esc(t(l))}</button>`).join('')}</div></div></div>`;
   if (isAndroid && !isBrave && !DEMO && !braveOn()) h += `<div class="banner">${icon('bedtime')}<span>${esc(t('notBrave'))}</span></div>`;
   if (S.err && !S.playlists) { $('#view').innerHTML = h + errorBox(); return; }
@@ -456,7 +476,7 @@ function vHome() {
       pls.map(p => `<a class="card" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><b>${esc(p.name)}</b><span>${esc(t('tracks', p.count))}</span></a>`).join('') + `</div>`;
   }
   $('#view').innerHTML = h;
-  $('#flow-go').onclick = () => startFlow(false);
+  $('#flow-go').onclick = () => { if (P.from && P.from.type === 'flow' && P.q.length) return toggle(); startFlow(false); };
   $('#view').querySelectorAll('[data-fm]').forEach(b => b.onclick = () => { LS.set('flowMode', b.dataset.fm); $('#view').querySelectorAll('[data-fm]').forEach(x => x.classList.toggle('on', x === b)); });
   const hm = $('#h-mix'); if (hm) hm.onclick = e => { const c = e.target.closest('[data-i]'); if (c) { const a = tops[+c.dataset.i]; startMix(a.tr, false, t('mixName', a.artist)); } };
   $('#h-moods').onclick = e => { const b = e.target.closest('[data-k]'); if (b) openMood(b.dataset.k); };
@@ -1665,6 +1685,7 @@ const PAUSE_SVG = '<svg class="lp" viewBox="0 0 100 100" aria-hidden="true"><rec
 function updatePlayBtns() {
   const ic = P.playing ? 'pause' : 'play_arrow';
   $('#p-play').innerHTML = P.playing ? PAUSE_SVG : PLAY_SVG;
+  updFlowCard();
   const mp = $('#m-play'); if (mp) mp.innerHTML = icon(ic, 1);
 }
 function updateLikeBtns() {
@@ -1675,6 +1696,7 @@ function updateLikeBtns() {
 }
 function updateNow() {
   const tr = P.q[P.i];
+  updFlowCard();
   const mini = $('#mini');
   if (!tr) { mini.hidden = true; return; }
   mini.hidden = false;
