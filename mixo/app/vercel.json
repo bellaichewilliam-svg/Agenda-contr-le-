@@ -1,6 +1,24 @@
 {
   "rewrites": [
-    { "source": "/s/:v", "destination": "/api/share?v=:v" },
-    { "source": "/l/:l", "destination": "/api/share?l=:l" }
+    {
+      "source": "/s/:v",
+      "destination": "/api/share?v=:v"
+    },
+    {
+      "source": "/l/:l",
+      "destination": "/api/share?l=:l"
+    },
+    {
+      "source": "/api/feedback",
+      "destination": "/api/social?fn=feedback"
+    },
+    {
+      "source": "/api/shared",
+      "destination": "/api/social?fn=shared"
+    },
+    {
+      "source": "/api/new",
+      "destination": "/api/social?fn=new"
+    }
   ]
 }

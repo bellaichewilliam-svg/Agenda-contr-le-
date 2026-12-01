@@ -15,7 +15,14 @@ function item(kind, it) {
   return null;
 }
 
+// regroupement (compte gratuit Vercel : 12 fonctions au plus) : /api/feedback, /api/shared et /api/new passent par ici
+const SUB = { feedback: './_feedback', shared: './_shared', new: './_new' };
 module.exports = async (req, res) => {
+  const fn = req.query && req.query.fn;
+  if (fn && SUB[fn]) return require(SUB[fn])(req, res);
+  return main(req, res);
+};
+async function main(req, res) {
   if (!S.sameOrigin(req)) return S.json(res, 403, { error: 'origin' });
   if (!DB.ready()) return S.json(res, 503, { error: 'db_off' });
   const m = (req.headers.cookie || '').match(/(?:^|;\s*)mixo_cid=([^;]+)/);
@@ -77,4 +84,4 @@ module.exports = async (req, res) => {
     if (b.a === 'friend' && typeof b.cid === 'string') { await DB.rpc('mixo_friend_add', { p_cid: cid, p_fcid: s(b.cid, 60) }); return S.json(res, 200, { ok: true }); }
     S.json(res, 400, { error: 'a' });
   } catch (e) { S.json(res, 500, { error: 'db' }); }
-};
+}
