@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.73';
+const VERSION = '1.74';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -36,6 +36,7 @@ const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60
 const iso = d => { const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d || ''); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0; };
 const isAndroid = /Android/i.test(navigator.userAgent);
 const isBrave = !!(navigator.brave && navigator.brave.isBrave);
+const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // plein écran : dans le navigateur (pas une appli installée), on cache les barres du navigateur au premier toucher
 const inBrowserTab = () => !(matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone);
 const fsOn = () => LS.get('fullscreen', isAndroid);
@@ -1289,6 +1290,7 @@ function vHome() {
   h += `<div class="quick"><a class="q" href="#/pl/LIKED">${likedCover()}<span class="n">${esc(t('liked'))}</span></a>` +
     (S.playlists ? pls.slice(0, 5).map(p => `<a class="q" href="#/pl/${encodeURIComponent(p.id)}"><img src="${esc(p.th)}" alt=""><span class="n">${esc(p.name)}</span></a>`).join('')
       : '<div class="q sk"></div><div class="q sk"></div><div class="q sk"></div>') + `</div>`;
+  if (!DEMO && inBrowserTab() && (isAndroid || isIOS) && !LS.get('instSeen', false)) h += `<button class="banner instb" id="h-inst">${icon('add_to_home_screen')}<span>${esc(t('instTitle'))}</span>${icon('chevron_right')}</button>`;
   h += homeFriendsBlock() + homeNewBlock();
   // Vos mix du jour (vos artistes) + ambiances
   const tops = topArtists(6);
@@ -1308,6 +1310,7 @@ function vHome() {
   h += `<button class="fbhome" id="h-fb">${icon('lightbulb')}<span><b>${esc(t('fbTitle'))}</b><small>${esc(t('fbHome'))}</small></span>${icon('chevron_right')}</button>`;
   $('#view').innerHTML = h;
   $('#h-fb').onclick = feedbackSheet;
+  const hi = $('#h-inst'); if (hi) hi.onclick = () => { installSheet(); hi.remove(); };
   $('#flow-go').onclick = () => { if (P.from && P.from.type === 'flow' && P.q.length) return toggle(); startFlow(false); };
   $('#view').querySelectorAll('[data-fm]').forEach(b => b.onclick = () => { LS.set('flowMode', b.dataset.fm); $('#view').querySelectorAll('[data-fm]').forEach(x => x.classList.toggle('on', x === b)); });
   const hm = $('#h-mix'); if (hm) hm.onclick = e => { const c = e.target.closest('[data-i]'); if (c) { const a = tops[+c.dataset.i]; startMix(a.tr, false, t('mixName', a.artist)); } };
@@ -2025,6 +2028,7 @@ function vSettings() {
     (inBrowserTab() && document.documentElement.requestFullscreen ? `<button class="opt" id="set-fs"><span class="lb">${esc(t('fsOpt'))}<small>${esc(t('fsSub'))}</small></span><span class="sw${fsOn() ? ' on' : ''}"></span></button>` : '') +
     (() => { const b = banList(); const items = b.a.map(x => ['a', x.k, x.name, t('artist')]).concat(b.v.map(x => ['v', x.vid, x.title, x.artist]));
       return items.length ? `<div class="sub-h">${esc(t('bannedList'))}</div>` + items.map(([z, k, n, sub]) => `<div class="opt ban"><span class="lb">${esc(n)}<small>${esc(sub)}</small></span><button class="unban" data-z="${z}" data-k="${esc(k)}">${esc(t('unban'))}</button></div>`).join('') : ''; })() + `</div>` +
+    ((isAndroid || isIOS) && inBrowserTab() ? `<div class="grp"><button class="opt fbopt" id="set-inst">${icon('add_to_home_screen')}<span class="lb">${esc(t('instTitle'))}<small>${esc(t('instSub'))}</small></span>${icon('chevron_right')}</button></div>` : '') +
     `<div class="grp"><button class="opt fbopt" id="set-fb">${icon('lightbulb')}<span class="lb">${esc(t('fbTitle'))}<small>${esc(t('fbSub'))}</small></span>${icon('chevron_right')}</button></div>` +
     musicianSettingsHTML() +
     `<div class="grp"><h3>${esc(t('friendsTitle'))}</h3><button class="opt" id="set-vis"><span class="lb">${esc(t('visibleOpt'))}<small>${esc(t('visibleSub'))}</small></span><span class="sw${LS.get('visible', true) ? ' on' : ''}"></span></button>` +
@@ -2042,6 +2046,7 @@ function vSettings() {
   $('#logout').onclick = logout;
   $('#view').querySelectorAll('.unban').forEach(b => b.onclick = () => { const l = banList(); if (b.dataset.z === 'a') l.a = l.a.filter(x => x.k !== b.dataset.k); else l.v = l.v.filter(x => x.vid !== b.dataset.k); LS.set('ban', l); vSettings(); });
   $('#set-fb').onclick = feedbackSheet;
+  const si = $('#set-inst'); if (si) si.onclick = installSheet;
   bindMusicianSettings();
   $('#set-share').onclick = () => { const on = !LS.get('shareLists', true); LS.set('shareLists', on); LS.del('pubAt'); social('share', { on }).catch(() => {}); if (on) setTimeout(publishLists, 500); vSettings(); };
   $('#set-vis').onclick = () => { const on = !LS.get('visible', true); LS.set('visible', on); social('visible', { on }).catch(() => {}); vSettings(); };
@@ -2132,6 +2137,24 @@ function addMenu() {
     `<button class="opt" data-k="link">${icon('link')}<span class="lb">${esc(t('addByLink'))}<small>${esc(t('addByLinkSub'))}</small></span></button>` +
     `<button class="opt" data-k="imp">${icon('download')}<span class="lb">${esc(t('impTitle'))}<small>${esc(t('impSub'))}</small></span></button>`,
     e => { const b = e.target.closest('[data-k]'); if (!b) return; closeSheet(); afterNav(() => b.dataset.k === 'new' ? newListSheet() : b.dataset.k === 'imp' ? (location.hash = '#/import') : linkSheet()); });
+}
+// « Ajouter Mixo à l'écran d'accueil » : les étapes selon le téléphone (Brave ne sait pas installer d'appli web)
+const BRAVE_URL = 'brave://open-url?url=' + encodeURIComponent(location.origin + '/');
+function installSheet() {
+  const steps = a => `<ol class="isteps">${a.map(x => `<li>${x}</li>`).join('')}</ol>`;
+  const b = s => `<b>${esc(s)}</b>`;
+  let h = `<h4>${esc(t('instTitle'))}</h4>`;
+  if (isIOS) {
+    h += `<p class="ilead">${esc(t('instIosLead'))}</p>` +
+      `<div class="iblock"><h5>${esc(t('instIosA'))}</h5>` + steps([t('instIosA1'), t('instIosA2'), t('instIosA3'), t('instIosA4')].map(esc)) +
+      `<button class="okbtn" id="i-copy">${icon('content_copy')} ${esc(t('instCopy'))}</button></div>` +
+      `<div class="iblock"><h5>${esc(t('instIosB'))}</h5>` + steps([t('instIosB1'), t('instIosB2')].map(esc)) + `</div>`;
+  } else {
+    h += `<p class="ilead">${esc(t('instAndLead'))}</p>` + steps([t('instAnd1'), t('instAnd2'), t('instAnd3'), t('instAnd4')].map(esc));
+  }
+  sheet(h);
+  const c = $('#i-copy'); if (c) c.onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(BRAVE_URL) : Promise.reject()).then(() => toast(t('copied'))).catch(() => prompt('', BRAVE_URL)); };
+  LS.set('instSeen', true);
 }
 function inputSheet(title, ph, okLabel, onOk) {
   sheet(`<h4>${esc(title)}</h4><form class="inform" id="in-form"><input id="in-v" placeholder="${esc(ph)}" autocomplete="off"><button class="okbtn">${esc(okLabel)}</button></form>`);
