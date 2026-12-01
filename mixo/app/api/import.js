@@ -100,6 +100,17 @@ module.exports = async (req, res) => {
         for (let k = 0; k < 12 && u; k++) { const j = await getJSON2(u, tk); (j.items || []).forEach(x => { const tr = album ? x : x && x.track; if (tr && tr.name) out.push({ vid: '', title: s(tr.name, 160), artist: s((tr.artists || []).map(a => a.name).join(', '), 100), th: img(tr.album && tr.album.images && (tr.album.images[1] || tr.album.images[0] || {}).url), dur: Math.round((tr.duration_ms || 0) / 1000), url: s(tr.external_urls && tr.external_urls.spotify, 200) }); }); u = j.next; }
         return S.json(res, 200, { items: out.slice(0, 1000) });
       }
+      // chercher son profil Deezer par son nom (les profils Deezer sont publics)
+      if (q.a === 'dzuser') {
+        const name = s(q.q, 60).trim();
+        if (name.length < 2) return S.json(res, 400, { error: 'q' });
+        const j = await getJSON('https://api.deezer.com/search/user?limit=12&q=' + encodeURIComponent(name));
+        return S.json(res, 200, { items: (j.data || []).map(u => ({ id: String(u.id), name: s(u.name, 80), th: img(u.picture_medium || u.picture) })) });
+      }
+      if (q.a === 'dzlists' && /^\d+$/.test(q.id || '')) {
+        const j = await getJSON(`https://api.deezer.com/user/${q.id}/playlists?limit=100`);
+        return S.json(res, 200, { lists: (j.data || []).map(p => ({ id: String(p.id), name: s(p.title, 100), th: img(p.picture_medium), count: p.nb_tracks | 0 })) });
+      }
       if (q.a === 'deezerpl' && /^\d+$/.test(q.id || '')) return S.json(res, 200, { items: await deezerTracks(q.kind === 'album' ? 'album' : 'playlist', q.id) });
       return S.json(res, 400, { error: 'a' });
     }
