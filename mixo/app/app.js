@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.42';
+const VERSION = '1.43';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -270,6 +270,14 @@ const withCover = p => { const c = LS.get('covers', {})[p.id]; return c ? Object
 const allPls = () => (S.playlists || []).concat(savedPls().filter(p => !(S.playlists || []).some(q => q.id === p.id))).map(withCover);
 async function plMeta(id) {
   if (S.plMeta[id]) return S.plMeta[id];
+  if (/^MX/.test(id)) {
+    const r = await fetch('/api/shared?id=' + encodeURIComponent(id)).catch(() => null);
+    const j = r && r.ok ? await r.json() : null;
+    if (!j) return S.plMeta[id] = { id, name: '', th: '', own: false };
+    const n = j.items.length;
+    S.items[id] = j.items.map((x, i) => Object.assign(mkTrack(x.vid, x.title, '', x.th || `https://i.ytimg.com/vi/${x.vid}/mqdefault.jpg`, { added: n - i, pos: i, dur: x.dur || undefined }), { title: x.title, artist: x.artist }));
+    return S.plMeta[id] = { id, name: j.name, th: j.th, count: n, chName: j.by ? t('sharedBy', j.by) : '', own: false, shared: true };
+  }
   const j = await yt('playlists', { part: 'snippet,contentDetails', id });
   const p = j.items && j.items[0];
   return S.plMeta[id] = p ? { id, name: p.snippet.title, th: thumb(p.snippet), count: p.contentDetails.itemCount, chName: p.snippet.channelTitle, own: false } : { id, name: '', th: '', own: false };
@@ -283,6 +291,7 @@ async function loadLiked() {
 async function loadItems(id) {
   if (id === 'LIKED') { if (!S.liked) await loadLiked(); return S.liked; }
   if (S.items[id]) return S.items[id];
+  if (/^MX/.test(id)) { await plMeta(id); return S.items[id] || []; }
   const it = await all('playlistItems', { part: 'snippet,contentDetails', playlistId: id });
   let hidden = 0; const out = [];
   it.forEach(x => {
@@ -350,7 +359,9 @@ const SORTS = [['recent', 'schedule'], ['old', 'history'], ['az', 'sort_by_alpha
 /* ---------- navigation ---------- */
 let curView = '';
 function route(keep) {
-  const h = (location.hash.slice(1) || '/').split('/');
+  const [hp, hq] = (location.hash.slice(1) || '/').split('?');
+  const h = hp.split('/');
+  if (hq) { const u = new URLSearchParams(hq); S.shareMsg = { m: u.get('m') || '', f: u.get('f') || '', path: hp }; }
   const a = h[1] || '', b = decodeURIComponent(h[2] || '');
   closeSheet(true);
   const y = window.scrollY;
@@ -886,8 +897,8 @@ async function vPlaylist(id) {
   const kl = k === 'custom' ? 's_custom' : k === 'yt' ? 's_yt' : 's_' + k;
   const av = S.me && S.me.av ? `<img src="${esc(S.me.av)}" alt="">` : '';
   let h = head(cover) +
-    `<div class="pinfo"><h1>${esc(info.name)}</h1><div class="own">${info.own ? av + esc(t('yourList')) : esc(info.chName || t('savedList'))}</div><div class="meta" id="pl-meta" data-id="${esc(id)}">${esc(metaText(id, all))}</div></div>` +
-    `<div class="pact">${id !== 'LIKED' ? `<button class="ibtn" id="pl-share">${icon('share')}</button>` : ''}` +
+    shareMsgHTML() + `<div class="pinfo"><h1>${esc(info.name)}</h1><div class="own">${info.own ? av + esc(t('yourList')) : esc(info.chName || t('savedList'))}</div><div class="meta" id="pl-meta" data-id="${esc(id)}">${esc(metaText(id, all))}</div></div>` +
+    `<div class="pact"><button class="ibtn" id="pl-share">${icon('share')}</button>` +
     (!info.own ? `<button class="ibtn${savedPls().some(p => p.id === id) ? ' on' : ''}" id="pl-save">${icon(savedPls().some(p => p.id === id) ? 'library_add_check' : 'library_add')}</button>` : '') + `<span class="sp"></span>` +
     `<button class="ibtn" id="pl-shuf">${icon('shuffle')}</button><button class="btnplay" id="pl-play">${PLAY_SVG}</button></div>` +
     `<div class="sortbar"><button class="sortbtn" id="pl-sort">${icon(k === 'custom' ? 'drag_indicator' : 'swap_vert')}<span class="l">${esc(t(kl))}</span></button>` +
@@ -922,17 +933,19 @@ async function vPlaylist(id) {
   $('#pl-shuf').onclick = () => playList(shown, Math.floor(Math.random() * shown.length), from, true);
   $('#pl-sort').onclick = () => sortSheet(id, info.name);
   $('#pl-more').onclick = () => sheet(`<h4>${esc(info.name)}</h4>` +
-    (id !== 'LIKED' ? `<button class="opt" data-k="yt">${icon('smart_display')}<span class="lb">${esc(t('openYT'))}</span></button>` : '') +
+    (all.length ? `<button class="opt" data-k="addall">${icon('playlist_add')}<span class="lb">${esc(t('addAll'))}<small>${esc(t('tracks', all.length))}</small></span></button>` : '') +
+    (id !== 'LIKED' && !/^MX/.test(id) ? `<button class="opt" data-k="yt">${icon('smart_display')}<span class="lb">${esc(t('openYT'))}</span></button>` : '') +
     `<button class="opt" data-k="sort">${icon('swap_vert')}<span class="lb">${esc(t('sortTitle'))}</span></button>` +
     (LS.get('covers', {})[id] ? `<button class="opt" data-k="uncover">${icon('hide_image')}<span class="lb">${esc(t('resetCover'))}</span></button>` : ''),
     e => {
       const b = e.target.closest('[data-k]'); if (!b) return; closeSheet();
-      if (b.dataset.k === 'yt') window.open('https://www.youtube.com/playlist?list=' + id, '_blank');
+      if (b.dataset.k === 'addall') afterNav(() => addAllSheet(all, info.name, id));
+      else if (b.dataset.k === 'yt') window.open('https://www.youtube.com/playlist?list=' + id, '_blank');
       else if (b.dataset.k === 'uncover') { const c = LS.get('covers', {}); delete c[id]; LS.set('covers', c); route(true); }
       else sortSheet(id, info.name);
     });
   const sv = $('#pl-save'); if (sv) sv.onclick = () => { toggleSaved(Object.assign({}, info, { count: all.length, th: info.th || (all[0] && all[0].th) })); route(true); };
-  const sh = $('#pl-share'); if (sh) sh.onclick = () => share(info.name, location.origin + '/l/' + id);
+  const sh = $('#pl-share'); if (sh) sh.onclick = () => shareSheet({ title: info.name, id, th: info.th || (all[0] && all[0].th), list: all, snapshot: (info.own || id === 'LIKED') && !/^MX/.test(id) });
 }
 function sortSheet(id, name) {
   const k = getSort(id);
@@ -1259,7 +1272,7 @@ function trackSheet(tr, from) {
       else if (b.dataset.k === 'banv') ban('v', tr);
       else if (b.dataset.k === 'bana') ban('a', tr);
       else if (b.dataset.k === 'cover') { const c = LS.get('covers', {}); c[from.id] = isTopic(tr) ? `https://i.ytimg.com/vi/${tr.vid}/hqdefault.jpg` : (tr.th || `https://i.ytimg.com/vi/${tr.vid}/mqdefault.jpg`); LS.set('covers', c); toast(t('coverSet')); route(true); }
-      else if (b.dataset.k === 'share') share(tr.title + ' · ' + tr.artist, location.origin + '/s/' + tr.vid);
+      else if (b.dataset.k === 'share') afterNav(() => shareSheet({ title: tr.title + ' · ' + tr.artist, vid: tr.vid }));
       else window.open('https://www.youtube.com/watch?v=' + tr.vid, '_blank');
     });
 }
@@ -1285,6 +1298,41 @@ function newListSheet(thenAdd) {
       if (thenAdd) await addTo(thenAdd, p); else location.hash = '#/pl/' + encodeURIComponent(p.id);
     } catch (e) { if (e.message !== 'auth' && e.message !== 'quota') toast(t('errLoad')); }
   });
+}
+function addAllSheet(list, name, fromId) {
+  const mine = (S.playlists || []).filter(p => p.id !== fromId).sort((a, b) => (LS.get('plPlayed', {})[b.id] || 0) - (LS.get('plPlayed', {})[a.id] || 0));
+  sheet(`<h4>${esc(t('addAllTo', list.length))}</h4><div class="sub">${esc(name)}</div>` +
+    `<button class="opt" data-k="new"><span class="lk addc sm">${icon('add')}</span><span class="lb">${esc(t('newList'))}<small>${esc(t('newListNamed', name))}</small></span></button>` +
+    mine.map(p => `<button class="opt" data-id="${esc(p.id)}">${p.th ? `<img class="oimg" src="${esc(p.th)}" alt="">` : `<span class="lk addc sm">${icon('queue_music')}</span>`}<span class="lb">${esc(p.name)}<small>${esc(t('tracks', p.count))}</small></span></button>`).join(''),
+    async e => {
+      const b = e.target.closest('[data-k],[data-id]'); if (!b) return; closeSheet();
+      let p = mine.find(x => x.id === b.dataset.id);
+      if (b.dataset.k === 'new') {
+        try {
+          const j = await yt('playlists', { part: 'snippet,status' }, { method: 'POST', body: { snippet: { title: name }, status: { privacyStatus: 'private' } } });
+          p = { id: j.id, name, th: list[0] && list[0].th, count: 0, pos: -1, own: true };
+          (S.playlists = S.playlists || []).unshift(p); S.items[p.id] = []; S.hidden[p.id] = 0;
+        } catch (err) { if (err.message !== 'auth' && err.message !== 'quota') toast(t('errLoad')); return; }
+      }
+      if (p) addAll(list, p);
+    });
+}
+// ajoute tous les titres (sans les doublons déjà dans la liste), un par un
+async function addAll(list, p) {
+  const cur = await loadItems(p.id).catch(() => []) || [];
+  const have = new Set(cur.map(x => x.vid)), keys = new Set(cur.filter(x => x.title).map(dupKey));
+  const todo = list.filter(x => !have.has(x.vid) && !(x.title && keys.has(dupKey(x))));
+  if (!todo.length) return toast(t('already', p.name));
+  let n = 0;
+  for (const tr of todo) {
+    try {
+      const j = await yt('playlistItems', { part: 'snippet' }, { method: 'POST', body: { snippet: { playlistId: p.id, resourceId: { kind: 'youtube#video', videoId: tr.vid } } } });
+      n++; p.count = (p.count || 0) + 1; if (!p.th) p.th = tr.th;
+      if (S.items[p.id]) S.items[p.id].push(Object.assign({}, tr, { added: Date.now(), pos: S.items[p.id].length, itemId: j.id }));
+      if (n % 3 === 0 || n === todo.length) toast(t('adding', n, todo.length));
+    } catch (err) { if (err.message === 'quota' || err.message === 'auth') break; }
+  }
+  toast(t('addedAll', n, p.name));
 }
 function addToSheet(tr) {
   const mine = (S.playlists || []).slice().sort((a, b) => (LS.get('plPlayed', {})[b.id] || 0) - (LS.get('plPlayed', {})[a.id] || 0));
@@ -1374,7 +1422,7 @@ async function vTrack(vid) {
   } catch (e) { if (e.message !== 'auth') v.innerHTML = back + errorBox(); return; }
   if (curView !== 't') return;
   const liked = S.likedSet.has(tr.vid);
-  v.innerHTML = back + `<div class="share-t"><img src="${esc(tr.th)}" alt=""><span class="lbl">${esc(t('shared'))}</span><h1>${esc(tr.title)}</h1><p>${esc(tr.artist)}</p>` +
+  v.innerHTML = back + shareMsgHTML() + `<div class="share-t"><img src="${esc(tr.th)}" alt=""><span class="lbl">${esc(t('shared'))}</span><h1>${esc(tr.title)}</h1><p>${esc(tr.artist)}</p>` +
     `<div class="pact"><button class="ibtn${liked ? ' on' : ''}" id="st-like">${icon('favorite', liked)}</button><button class="ibtn" id="st-add">${icon('playlist_add')}</button><button class="ibtn" id="st-art">${icon('person')}</button><span class="sp"></span><button class="btnplay" id="st-play">${PLAY_SVG}</button></div></div>`;
   $('#st-play').onclick = () => { playList([tr], 0, { type: 'share', name: t('shared') }); openPlayer(); };
   $('#st-like').onclick = () => { toggleLike(tr); setTimeout(() => route(true), 300); };
@@ -1451,7 +1499,7 @@ async function vArtist(ch, name) {
   const v = $('#view');
   const back = `<div class="pl-top art-top"><button class="ibtn" onclick="history.length>1?history.back():location.hash='#/'">${icon('arrow_back')}</button></div>`;
   const mine = [].concat(S.liked || [], ...Object.values(S.items)).filter((x, i, a) => (x.ch === ch || norm(x.artist) === norm(name)) && a.findIndex(y => y.vid === x.vid) === i);
-  if (!artistCache[ch]) { const mc = memGet('artist', ch, 3 * 864e5); if (mc) { artistCache[ch] = mc; mc.albums.forEach(p => S.plMeta[p.id] = p); } }
+  if (!artistCache[ch]) { const mc = memGet('artist2', ch, 3 * 864e5); if (mc) { artistCache[ch] = mc; mc.albums.forEach(p => S.plMeta[p.id] = p); } }
   if (!artistCache[ch]) {
     v.innerHTML = back + `<div class="ahead"><h1>${esc(name)}</h1></div>` + loadingBox();
     try {
@@ -1460,16 +1508,24 @@ async function vArtist(ch, name) {
       const a = { name: c.snippet.title.replace(/ - Topic$/, ''), av: (c.snippet.thumbnails.high || c.snippet.thumbnails.medium || {}).url, subs: +c.statistics.subscriberCount || 0, uploads: c.contentDetails.relatedPlaylists.uploads, tracks: [], albums: [] };
       const [u, pl] = await Promise.all([
         yt('playlistItems', { part: 'snippet,contentDetails', playlistId: a.uploads, maxResults: 50 }).catch(() => ({ items: [] })),
-        yt('playlists', { part: 'snippet,contentDetails', channelId: ch, maxResults: 25 }).catch(() => ({ items: [] }))
+        yt('playlists', { part: 'snippet,contentDetails', channelId: ch, maxResults: 50 }).then(async j => {
+          if (j.nextPageToken) { const j2 = await yt('playlists', { part: 'snippet,contentDetails', channelId: ch, maxResults: 50, pageToken: j.nextPageToken }).catch(() => ({ items: [] })); j.items = (j.items || []).concat(j2.items || []); }
+          return j;
+        }).catch(() => ({ items: [] }))
       ]);
       a.tracks = (u.items || []).filter(x => x.snippet.videoOwnerChannelTitle).map((x, i) => mkTrack(x.contentDetails.videoId, x.snippet.title, x.snippet.videoOwnerChannelTitle, thumb(x.snippet), { added: Date.parse(x.snippet.publishedAt) || 0, pos: i, ch }));
-      a.albums = (pl.items || []).map(p => ({ id: p.id, name: p.snippet.title, th: thumb(p.snippet), count: p.contentDetails.itemCount, chName: a.name, own: false }));
-      if (!a.albums.length) {
-        const sr = await yt('search', { part: 'snippet', type: 'playlist', maxResults: 25, q: a.name }).catch(() => ({ items: [] }));
-        a.albums = (sr.items || []).filter(x => x.snippet.channelId === ch).map(x => ({ id: x.id.playlistId, name: x.snippet.title, th: thumb(x.snippet), count: 0, chName: a.name, own: false }));
-      }
+      a.albums = (pl.items || []).map(p => ({ id: p.id, name: decodeHTML(p.snippet.title).replace(/^Album\s*[-·:]\s*/i, ''), th: thumb(p.snippet), count: p.contentDetails.itemCount, chName: a.name, own: false }));
+      // les albums officiels (listes « OLAK5uy_ » de YouTube Music) : la chaîne ne les liste pas toujours
+      const na = norm(a.name);
+      const sr = await yt('search', { part: 'snippet', type: 'playlist', maxResults: 50, q: a.name + ' album' }).catch(() => ({ items: [] }));
+      const found = (sr.items || []).filter(x => x.snippet.channelId === ch || (/^OLAK5uy_/.test(x.id.playlistId) && (norm(x.snippet.channelTitle || '').includes(na) || norm(x.snippet.title || '').includes(na) || / - Topic$/.test(x.snippet.channelTitle || ''))))
+        .map(x => ({ id: x.id.playlistId, name: decodeHTML(x.snippet.title).replace(/^Album\s*[-·:]\s*/i, ''), th: thumb(x.snippet), count: 0, chName: a.name, own: false, album: /^OLAK5uy_/.test(x.id.playlistId) }));
+      const names = new Set(a.albums.map(p => norm(p.name)));
+      found.forEach(p => { if (!names.has(norm(p.name)) && !a.albums.some(q => q.id === p.id)) { names.add(norm(p.name)); a.albums.push(p); } });
+      // les vrais albums d'abord, puis les autres listes de l'artiste
+      a.albums.sort((x, y) => (/^OLAK5uy_/.test(y.id) ? 1 : 0) - (/^OLAK5uy_/.test(x.id) ? 1 : 0));
       a.albums.forEach(p => S.plMeta[p.id] = p);
-      artistCache[ch] = a; memSet('artist', ch, a, 60);
+      artistCache[ch] = a; memSet('artist2', ch, a, 60);
     } catch (e) { if (e.message === 'auth') return; artistCache[ch] = { name, av: '', subs: 0, tracks: [], albums: [] }; }
     if (!location.hash.startsWith('#/artist/' + encodeURIComponent(ch))) return;
   }
@@ -1479,9 +1535,14 @@ async function vArtist(ch, name) {
     `<div class="pact"><button class="follow${isFollowed(ch) ? ' on' : ''}" id="ar-fol">${esc(isFollowed(ch) ? t('following') : t('follow'))}</button><span class="sp"></span><button class="ibtn" id="ar-shuf">${icon('shuffle')}</button><button class="btnplay" id="ar-play">${PLAY_SVG}</button></div>`;
   if (mine.length) h += `<h2 class="sec">${esc(t('inYourLib'))}</h2><div id="ar-mine"></div>`;
   if (a.tracks.length) h += `<h2 class="sec">${esc(t('artistTitles'))}</h2><div id="ar-tr"></div>`;
-  if (a.albums.length) h += `<h2 class="sec">${esc(t('albums'))}</h2><div class="row">` + a.albums.map(p => `<a class="card" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><b>${esc(p.name)}</b><span>${esc(p.count ? t('tracks', p.count) : t('qAlb'))}</span></a>`).join('') + `</div>`;
+  if (a.albums.length) {
+    const showAll = S.artAll === ch, alb = showAll ? a.albums : a.albums.slice(0, 6);
+    h += `<h2 class="sec hs">${esc(t('albums'))} <small class="cnt">${a.albums.length}</small>${a.albums.length > 6 && !showAll ? `<a class="seeall" id="ar-all">${esc(t('seeAll'))}</a>` : ''}</h2><div class="agrid">` +
+      alb.map(p => `<a class="acard" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><b>${esc(p.name)}</b><span>${esc(p.count ? t('tracks', p.count) : t('qAlb'))}</span></a>`).join('') + `</div>`;
+  }
   if (!mine.length && !a.tracks.length && !a.albums.length) h += `<div class="center">${esc(t('noResult'))}</div>`;
   v.innerHTML = h;
+  const aa = $('#ar-all'); if (aa) aa.onclick = () => { S.artAll = ch; route(true); };
   $('#ar-fol').onclick = () => { toggleFollow({ ch, name: a.name, th: a.av }); const on = isFollowed(ch); const b = $('#ar-fol'); b.classList.toggle('on', on); b.textContent = on ? t('following') : t('follow'); };
   const bm = $('#ar-mine'); if (bm) { bm.innerHTML = mine.map((x, i) => trackRow(x, i)).join(''); bindRows(bm, mine, from); }
   const bt = $('#ar-tr'); if (bt) { bt.innerHTML = a.tracks.slice(0, 30).map((x, i) => trackRow(x, i)).join(''); bindRows(bt, a.tracks.slice(0, 30), from); }
@@ -1491,9 +1552,38 @@ async function vArtist(ch, name) {
 }
 const fmtN = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.', ',') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(n);
 
-function share(title, url) {
-  if (navigator.share) navigator.share({ title, url }).catch(() => {});
-  else { navigator.clipboard && navigator.clipboard.writeText(url); toast(t('copied')); }
+function share(title, url, text) {
+  if (navigator.share) navigator.share(text ? { title, text, url } : { title, url }).catch(() => {});
+  else { navigator.clipboard && navigator.clipboard.writeText((text ? text + ' ' : '') + url); toast(t('copied')); }
+}
+// Envoyer un titre ou une liste à un ami, avec un petit mot au choix
+const WORDS = ['listen', 'fire', 'crazy', 'foryou', 'think', 'gem', 'car', 'dance', 'chill', 'classic'];
+function shareSheet(o) {
+  sheet(`<h4>${esc(t('sendTitle'))}</h4><div class="sub">${esc(o.title)}</div><div class="words">` +
+    WORDS.map(w => `<button class="word" data-w="${w}">${esc(t('w_' + w))}</button>`).join('') +
+    `</div><button class="opt" data-w="">${icon('share')}<span class="lb">${esc(t('sendNoWord'))}</span></button>`,
+    async e => {
+      const b = e.target.closest('[data-w]'); if (!b) return; closeSheet();
+      const w = b.dataset.w, me = ((S.me && S.me.name) || '').trim().split(/\s+/)[0] || '';
+      let url;
+      if (o.vid) url = location.origin + '/s/' + o.vid;
+      else if (o.snapshot) {
+        // liste perso (souvent privée sur YouTube) : on envoie une copie, que l'ami peut écouter
+        toast(t('sendPrep'));
+        try {
+          const r = await fetch('/api/shared', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: o.title, th: o.th, by: me, word: w, items: o.list.slice(0, 300).map(x => ({ vid: x.vid, title: x.title, artist: x.artist, th: x.th, dur: x.dur || 0 })) }) });
+          const j = await r.json(); if (!j.id) throw new Error('x');
+          url = location.origin + '/l/' + j.id;
+        } catch (err) { return toast(t('errLoad')); }
+      } else url = location.origin + '/l/' + o.id;
+      const qs = [w ? 'm=' + w : '', w && me ? 'f=' + encodeURIComponent(me) : ''].filter(Boolean).join('&');
+      share(o.title, url + (qs ? '?' + qs : ''), w ? t('w_' + w) : '');
+    });
+}
+// le petit mot reçu, affiché en haut du titre ou de la liste
+function shareMsgHTML() {
+  const m = S.shareMsg; if (!m || !m.m || !WORDS.includes(m.m) || (location.hash.slice(1).split('?')[0] !== m.path)) return '';
+  return `<div class="smsg"><span class="av">${esc((m.f || '♪').slice(0, 1).toUpperCase())}</span><div><small>${esc(m.f ? t('saysToYou', m.f) : t('aFriend'))}</small><b>${esc(t('w_' + m.m))}</b></div></div>`;
 }
 
 /* ---------- J'aime ---------- */
@@ -1855,7 +1945,7 @@ function bindPlayer() {
   $('#p-shuf').onclick = toggleShuffle; $('#p-rep').onclick = cycleRepeat;
   $('#p-like').onclick = () => P.q[P.i] && toggleLike(P.q[P.i]);
   $('#p-more').onclick = () => P.q[P.i] && trackSheet(P.q[P.i], P.from);
-  $('#p-share').onclick = () => { const tr = P.q[P.i]; tr && share(tr.title + ' · ' + tr.artist, location.origin + '/s/' + tr.vid); };
+  $('#p-share').onclick = () => { const tr = P.q[P.i]; tr && shareSheet({ title: tr.title + ' · ' + tr.artist, vid: tr.vid }); };
   $('#p-add').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); addToSheet(tr); } };
   $('#p-art2').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); goArtist(tr); } };
   $('#p-alb').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); goAlbum(tr); } };

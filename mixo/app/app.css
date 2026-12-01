@@ -434,3 +434,18 @@ h2.sec.hs button .ms{font-size:22px}
 .card.sk{height:180px;border-radius:10px;background:var(--s1)}
 .follow{height:36px;padding:0 18px;border-radius:18px;border:1.5px solid #4A4A55;color:var(--tx);font-size:14px;font-weight:600}
 .follow.on{border-color:var(--ac);color:var(--ac)}
+
+/* partage avec un petit mot */
+.words{display:flex;flex-wrap:wrap;gap:8px;padding:6px 16px 12px}
+.word{height:40px;padding:0 15px;border-radius:20px;background:var(--s2);color:var(--tx);font-size:14px;font-weight:600}
+.word:active{background:var(--ac);color:#0B0B0E}
+.smsg{display:flex;align-items:center;gap:12px;margin:10px 16px 4px;padding:12px 14px;border-radius:16px;background:#1A1D0E;border:1px solid color-mix(in srgb,var(--ac) 35%,transparent);position:relative;z-index:3}
+.smsg .av{width:38px;height:38px;border-radius:50%;background:var(--ac);color:#0B0B0E;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none;font-size:17px}
+.smsg small{display:block;font-size:12px;color:var(--tx2)}
+.smsg b{display:block;font-size:17px;font-weight:700;margin-top:1px}
+/* page artiste : grille d'albums */
+.agrid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px 12px;padding:0 16px}
+.acard img{width:100%;aspect-ratio:1;border-radius:10px;object-fit:cover}
+.acard b{display:block;font-size:13.5px;font-weight:600;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acard span{display:block;font-size:12px;color:var(--tx2);margin-top:2px}
+h2.sec .cnt{font-size:14px;color:var(--tx3);font-weight:600;margin-inline-start:6px;margin-inline-end:auto}

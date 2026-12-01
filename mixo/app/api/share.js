@@ -9,12 +9,19 @@ module.exports = async (req, res) => {
   if (!v && !l) { res.statusCode = 302; res.setHeader('Location', '/'); return res.end(); }
   const yt = v ? 'https://www.youtube.com/watch?v=' + v : 'https://www.youtube.com/playlist?list=' + l;
   let title = 'Mixo', author = '', img = v ? `https://i.ytimg.com/vi/${v}/hqdefault.jpg` : 'https://mixo-app.vercel.app/icons/icon-512.png';
-  try {
+  // petit mot de l'ami (« Une folie », « Écoute ça »…) et son prénom : repris dans l'aperçu et dans Mixo
+  const WORDS = { listen: 'Écoute ça 🎧', fire: 'De la balle 🔥', crazy: 'Une folie 🤯', foryou: 'Pour toi ❤️', think: 'Ça m\'a fait penser à toi', gem: 'Une pépite 💎', car: 'À fond dans la voiture 🚗', dance: 'Ça donne envie de danser 💃', chill: 'Parfait pour se poser 🌙', classic: 'Un classique 👑' };
+  const word = WORDS[q.m] ? q.m : '', by = String(q.f || '').replace(/[^\p{L}\p{N} '-]/gu, '').slice(0, 30);
+  const extra = (word ? '&m=' + word : '') + (by ? '&f=' + encodeURIComponent(by) : '');
+  const isMx = l && /^MX[\w-]{8}$/.test(l);
+  if (isMx) {
+    try { const DB = require('./_db'); const c = await DB.rpc('mixo_cache_get', { p_k: 'pl:' + l }); if (c && c.data) { title = c.data.name || title; img = c.data.th || img; author = c.data.by || ''; } } catch (e) {}
+  } else try {
     const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(yt));
     if (r.ok) { const j = await r.json(); title = j.title || title; author = (j.author_name || '').replace(/ - Topic$/, '').replace(/VEVO$/i, ''); if (j.thumbnail_url) img = j.thumbnail_url; }
   } catch (e) {}
-  const to = v ? `/#/t/${v}` : `/#/pl/${encodeURIComponent(l)}`;
-  const desc = (author ? author + ' · ' : '') + 'Écouter sur Mixo · להאזין ב־Mixo';
+  const to = (v ? `/#/t/${v}` : `/#/pl/${encodeURIComponent(l)}`) + (extra ? '?' + extra.slice(1) : '');
+  const desc = (word ? (by ? by + ' : ' : '') + WORDS[word] + ' · ' : '') + (author && !isMx ? author + ' · ' : '') + 'Écouter sur Mixo · להאזין ב־Mixo';
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=3600');
   res.end(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
