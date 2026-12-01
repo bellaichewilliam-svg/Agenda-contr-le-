@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.34';
+const VERSION = '1.35';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -1266,12 +1266,14 @@ async function findAlbum(tr) {
   const n = norm(album);
   let id = null;
   const pl = await yt('playlists', { part: 'snippet', channelId: tp.ch, maxResults: 50 }).catch(() => ({ items: [] }));
-  let p = (pl.items || []).find(x => norm(x.snippet.title) === n) || (pl.items || []).find(x => norm(x.snippet.title).includes(n));
+  const at = x => norm(String(x.snippet.title || '').replace(/^Album\s*[-·:]\s*/i, ''));
+  let p = (pl.items || []).find(x => at(x) === n) || (pl.items || []).find(x => at(x).includes(n));
   if (p) id = p.id;
   if (!id) {
-    const sr = await yt('search', { part: 'snippet', type: 'playlist', maxResults: 10, q: album + ' ' + tr.artist });
-    const its = sr.items || [];
-    p = its.find(x => x.snippet.channelId === tp.ch && norm(x.snippet.title).includes(n)) || its.find(x => norm(x.snippet.title).includes(n));
+    // seulement un vrai album (liste officielle « OLAK5uy_ » ou chaîne officielle de l'artiste), jamais la playlist d'un inconnu
+    const sr = await yt('search', { part: 'snippet', type: 'playlist', maxResults: 15, q: album + ' ' + tr.artist });
+    const its = (sr.items || []).filter(x => /^OLAK5uy_/.test(x.id.playlistId) || x.snippet.channelId === tp.ch || / - Topic$/i.test(x.snippet.channelTitle || ''));
+    p = its.find(x => at(x) === n) || its.find(x => at(x).includes(n) || (n.length > 3 && n.includes(at(x)) && at(x).length > 3));
     if (p) id = p.id.playlistId;
   }
   albumCache[tr.vid] = id ? { id, name: album } : null;
