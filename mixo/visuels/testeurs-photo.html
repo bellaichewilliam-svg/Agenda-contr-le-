@@ -1,0 +1,61 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--ac:#ADF505;--tx:#F5F5F7;--tx2:#B5B5BE}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#0B0B0E}
+body{width:1080px;height:var(--h);overflow:hidden;font-family:Rubik,system-ui,sans-serif;color:var(--tx);-webkit-font-smoothing:antialiased;position:relative}
+.ph{position:absolute;left:0;right:0;top:0;height:var(--ph);background-size:cover;background-position:center var(--py)}
+.ph::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(11,11,14,.55) 0%,rgba(11,11,14,0) 22%,rgba(11,11,14,0) 52%,rgba(11,11,14,.85) 82%,#0B0B0E 100%)}
+.top{position:absolute;left:64px;right:64px;top:var(--tt);display:flex;justify-content:space-between;align-items:center;z-index:2}
+.top img{height:84px;display:block}
+.pill{height:50px;padding:0 24px;border-radius:25px;background:rgba(11,11,14,.6);backdrop-filter:blur(8px);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;gap:12px;font-size:22px;font-weight:600}
+.pill b{width:12px;height:12px;border-radius:50%;background:var(--ac)}
+.txt{position:absolute;left:64px;right:64px;bottom:var(--tb);z-index:2}
+h1{font-size:var(--h1);line-height:1;font-weight:800;letter-spacing:-3px}
+h1 em{font-style:normal;color:var(--ac)}
+.svc{display:flex;gap:10px;margin-top:26px;flex-wrap:wrap;row-gap:10px}
+.svc em{font-style:normal;font-size:24px;font-weight:700;color:var(--ac);display:flex;align-items:center;margin-inline-end:6px}
+.svc span{height:46px;padding:0 20px;border-radius:23px;background:rgba(255,255,255,.1);display:flex;align-items:center;font-size:22px;font-weight:600}
+.row{display:flex;align-items:center;justify-content:space-between;margin-top:34px;gap:20px}
+.seats{display:grid;grid-template-columns:repeat(10,26px);gap:7px}
+.seats i{height:26px;border-radius:7px;background:#2A2A33}
+.seats i.f{background:var(--ac)}
+.left{font-size:28px;font-weight:700}
+.left small{display:block;font-size:20px;color:var(--tx2);font-weight:500;margin-top:4px}
+.cta{margin-top:32px;height:116px;border-radius:58px;background:var(--ac);color:#0B0B0E;display:flex;align-items:center;justify-content:center;gap:16px;font-size:36px;font-weight:700}
+.cta b{font-weight:900;background:#0B0B0E;color:var(--ac);padding:6px 20px;border-radius:14px;letter-spacing:1px}
+html[dir=rtl] h1{letter-spacing:-1px;line-height:1.06}
+</style></head>
+<body>
+<div class="ph" id="ph"></div>
+<div class="top"><img src="logo-mixo-transparent.png" alt="mixo"><div class="pill"><b></b><span id="pill"></span></div></div>
+<div class="txt">
+  <h1 id="h1"></h1>
+  <div class="svc"><em id="rl"></em><span>Spotify</span><span>Deezer</span><span>Apple Music</span><span>YouTube</span></div>
+  <div class="row"><div class="seats" id="seats"></div><div class="left" id="left"></div></div>
+  <div class="cta" id="cta"></div>
+</div>
+<script>
+const P = new URLSearchParams(location.search);
+const lang = P.get('lang') || 'fr', free = +(P.get('free') || 8), story = P.get('story') === '1', photo = P.get('p') || 'p1-nuit';
+const POS = { 'p1-nuit': '30%', 'p2-ville': '25%', 'p3-senior': '30%', 'p4-amis': '40%', 'p5-voiture': '30%' };
+const T = {
+  fr: { pill: 'Bêta privée', h1: 'Toute votre musique.<br><em>Enfin au même endroit.</em>', left: `Plus que ${free} places<small>sur 20 testeurs</small>`, cta: 'Écrivez <b>MIXO</b> en privé', rl: 'Reprenez vos listes :' },
+  he: { pill: 'בטא סגורה', h1: 'כל המוזיקה שלכם.<br><em>סוף סוף במקום אחד.</em>', left: `נשארו רק ${free} מקומות<small>מתוך 20 בודקים</small>`, cta: 'שלחו <b>MIXO</b> בפרטי', rl: 'העבירו את הרשימות מ:' },
+  ru: { pill: 'Закрытая бета', h1: 'Вся ваша музыка.<br><em>Наконец в одном месте.</em>', left: `Осталось ${free} мест<small>из 20 тестеров</small>`, cta: 'Напишите <b>MIXO</b> в личку', rl: 'Перенесите плейлисты:' }
+}[lang];
+document.documentElement.lang = lang; document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
+const st = document.body.style;
+st.setProperty('--h', (story ? 1920 : 1350) + 'px');
+st.setProperty('--ph', (story ? 1300 : 860) + 'px');
+st.setProperty('--py', POS[photo] || '30%');
+st.setProperty('--tt', (story ? 200 : 60) + 'px');
+st.setProperty('--tb', (story ? 250 : 64) + 'px');
+st.setProperty('--h1', (lang === 'ru' ? 76 : lang === 'fr' ? 78 : 88) + 'px');
+document.getElementById('ph').style.backgroundImage = `url(photos/${photo}.jpg)`;
+pill.textContent = T.pill; rl.textContent = T.rl; h1.innerHTML = T.h1; left.innerHTML = T.left; cta.innerHTML = T.cta;
+seats.innerHTML = Array.from({ length: 20 }, (_, i) => `<i class="${i >= 20 - free ? 'f' : ''}"></i>`).join('');
+</script>
+</body></html>
