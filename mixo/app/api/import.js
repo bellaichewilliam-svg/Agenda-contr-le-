@@ -33,9 +33,17 @@ async function deezerProfileLists(id) {
   return { lists, why: lists.length ? '' : (why || 'empty'), name: s(user && user.name, 80) };
 }
 // lien court Deezer (link.deezer.com/s/…) -> lien complet
+const DZ_RE = /deezer\.com\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(playlist|profile|user|album)\/(\d+)/;
 async function resolveDeezer(url) {
-  if (/link\.deezer\.com|deezer\.page\.link/.test(url)) { const r = await fetch(url, { redirect: 'follow' }); url = r.url || url; }
-  const m = url.match(/deezer\.com\/(?:[a-z]{2}\/)?(playlist|profile|user|album)\/(\d+)/);
+  let m = url.match(DZ_RE);
+  // lien court (link.deezer.com/s/…, deezer.page.link) : suivre la redirection, sinon lire la page qui contient le vrai lien
+  if (!m && /link\.deezer\.com|deezer\.page\.link|dzr\.page\.link/.test(url)) {
+    try {
+      const r = await fetch(url, { redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36' } });
+      m = (r.url || '').match(DZ_RE);
+      if (!m) { const html = (await r.text()).replace(/\\u002F|\\\//g, '/').replace(/%2F/gi, '/'); m = html.match(DZ_RE); }
+    } catch (e) {}
+  }
   return m ? { kind: m[1] === 'user' ? 'profile' : m[1], id: m[2] } : null;
 }
 async function deezerTracks(kind, id) {
@@ -92,7 +100,7 @@ module.exports = async (req, res) => {
         const d = await resolveDeezer(s(q.url, 300));
         if (!d) return S.json(res, 400, { error: 'link' });
         if (d.kind === 'profile') { const r = await deezerProfileLists(d.id); return S.json(res, 200, Object.assign({ kind: 'profile' }, r)); }
-        const j = await getJSON(`https://api.deezer.com/${d.kind}/${d.id}`);
+        let j; try { j = await getJSON(`https://api.deezer.com/${d.kind}/${d.id}`); } catch (e) { return S.json(res, 200, { kind: d.kind, lists: [], why: e.dz ? 'private' : 'nouser' }); }
         return S.json(res, 200, { kind: d.kind, lists: [{ id: String(d.id), name: s(j.title, 100), th: img(j.picture_medium || j.cover_medium), count: j.nb_tracks | 0, src: d.kind }] });
       }
       // Spotify sans connexion : listes publiques (lien de liste ou de profil), avec l'accès « appli » de Mixo
