@@ -1,7 +1,7 @@
 :root{
   --bg:#0B0B0E; --s1:#16161B; --s2:#1F1F26; --s3:#2A2A33;
   --tx:#F5F5F7; --tx2:#A1A1AB; --tx3:#6E6E78; --line:#26262E;
-  --ac:#C6F432; --ac-ink:#0B0B0E;
+  --ac:#ADF505; --ac-ink:#0B0B0E;
   --safe-b:env(safe-area-inset-bottom,0px);
   --nav-h:calc(62px + var(--safe-b));
 }
@@ -363,7 +363,7 @@ h2.sec.hs button .ms{font-size:22px}
 .biglogo img{background:none!important;border-radius:0!important;width:250px;max-width:70vw;height:auto;display:block;margin:0 auto}
 
 /* bouton lecture = le rond vert du logo */
-:root{--logo:#ADF505}
+:root{--logo:var(--ac)}
 .lp{width:100%;height:100%;display:block}
 .btnplay,.bplay{background:var(--logo)!important;padding:0!important}
 .btnplay .lp,.bplay .lp,.bigplay .lp{width:100%;height:100%}

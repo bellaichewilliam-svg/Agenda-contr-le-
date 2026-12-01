@@ -23,6 +23,6 @@ module.exports = async (req, res) => {
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${esc(img)}"><meta property="og:url" content="https://mixo-app.vercel.app${v ? '/s/' + v : '/l/' + l}">
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0B0B0E">
-<style>body{margin:0;background:#0B0B0E;color:#F5F5F7;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh}b{font-size:44px;letter-spacing:-2px}i{font-style:normal;color:#C6F432}</style>
+<style>body{margin:0;background:#0B0B0E;color:#F5F5F7;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh}b{font-size:44px;letter-spacing:-2px}i{font-style:normal;color:#ADF505}</style>
 <script>location.replace(${JSON.stringify(to)});</script></head><body><b>mix<i>o</i></b></body></html>`);
 };
