@@ -357,3 +357,7 @@ h2.sec.hs button .ms{font-size:22px}
 .more-res{margin:22px auto 10px}
 .spin.sm{width:18px;height:18px;border-width:2px;display:inline-block;vertical-align:middle}
 .note.paused{color:var(--tx2);font-size:14px;line-height:1.45;padding:14px 16px}
+
+/* logo officiel */
+.logo img{height:34px;width:auto;display:block;background:none!important;border-radius:0!important}
+.biglogo img{background:none!important;border-radius:0!important;width:250px;max-width:70vw;height:auto;display:block;margin:0 auto}

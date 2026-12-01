@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.37';
+const VERSION = '1.38';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -235,7 +235,7 @@ function offGate() {
   try { P.ready && P.yt.pauseVideo(); } catch (e) {}
   let g = $('#invite-gate'); if (g) g.remove();
   g = document.createElement('div'); g.id = 'invite-gate';
-  g.innerHTML = `<div class="biglogo">mix<i>o</i></div><h2>${esc(t('offTitle'))}</h2><p class="tag">${esc(t('offText'))}</p><button class="stay" id="inv-out">${esc(t('logout'))}</button>`;
+  g.innerHTML = `<div class="biglogo"><img src="img/logo.webp" alt="mixo"></div><h2>${esc(t('offTitle'))}</h2><p class="tag">${esc(t('offText'))}</p><button class="stay" id="inv-out">${esc(t('logout'))}</button>`;
   document.body.appendChild(g);
   $('#inv-out').onclick = logout;
 }
@@ -249,7 +249,7 @@ function inviteGate(name) {
   try { P.ready && P.yt.pauseVideo(); } catch (e) {}
   let g = $('#invite-gate'); if (g) g.remove();
   g = document.createElement('div'); g.id = 'invite-gate';
-  g.innerHTML = `<div class="biglogo">mix<i>o</i></div><h2>${esc(t('inviteTitle'))}</h2><p class="tag">${esc(t('inviteText', name || ''))}</p>` +
+  g.innerHTML = `<div class="biglogo"><img src="img/logo.webp" alt="mixo"></div><h2>${esc(t('inviteTitle'))}</h2><p class="tag">${esc(t('inviteText', name || ''))}</p>` +
     `<button class="gbtn bravebtn" id="inv-retry">${icon('refresh')}<span>${esc(t('retry'))}</span></button><button class="stay" id="inv-out">${esc(t('logout'))}</button>`;
   document.body.appendChild(g);
   $('#inv-retry').onclick = () => { g.remove(); trackVisit(); };
@@ -378,7 +378,7 @@ const likedCover = (cls = '') => `<span class="lk ${cls}">${icon('favorite', 1)}
 function topBar(title, extra) {
   const av = S.me && S.me.av ? `<img src="${esc(S.me.av)}" alt="">` : '';
   return `<div class="top"><a class="avatar" href="#/settings">${av}</a>` +
-    (title ? `<h1>${esc(title)}</h1>` : `<div class="logo">mix<i>o</i></div><div class="sp"></div>`) +
+    (title ? `<h1>${esc(title)}</h1>` : `<div class="logo"><img src="img/logo.webp" alt="mixo"></div><div class="sp"></div>`) +
     (extra || `<a class="ibtn" href="#/settings">${icon('settings')}</a>`) + `</div>`;
 }
 function trackRow(tr, i, opts = {}) {
@@ -1084,7 +1084,7 @@ function braveGate(force) {
   if (LS.get('braveHere', false)) return false;
   if (!isAndroid || isBrave || DEMO || (!force && !braveOn())) return false;
   const g = document.createElement('div'); g.id = 'brave-gate';
-  g.innerHTML = `<div class="biglogo">mix<i>o</i></div><p class="tag">${esc(t('gateText'))}</p>` +
+  g.innerHTML = `<div class="biglogo"><img src="img/logo.webp" alt="mixo"></div><p class="tag">${esc(t('gateText'))}</p>` +
     `<a class="gbtn bravebtn" href="${braveIntent()}">${icon('open_in_new')}<span>${esc(t('openInBrave'))}</span></a>` +
     `<button class="stay" id="gate-stay">${esc(t('stayHere'))}</button>`;
   document.body.appendChild(g);
@@ -1823,7 +1823,7 @@ const GLOGO = '<svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20
 function showLogin() {
   if (/^#\/(t|pl)\//.test(location.hash)) LS.set('pending', location.hash);
   const l = $('#login'); l.hidden = false; $('#app').hidden = true; $('#nav').hidden = true;
-  l.innerHTML = `<div class="biglogo">mix<i>o</i></div><p class="tag">${esc(t('tagline'))}</p>` +
+  l.innerHTML = `<div class="biglogo"><img src="img/logo.webp" alt="mixo"></div><p class="tag">${esc(t('tagline'))}</p>` +
     `<button class="gbtn" id="g-in">${GLOGO}<span>${esc(t('login'))}</span></button><small>${esc(t('loginNote'))} <a class="plink" href="/confidentialite.html">${esc(t('privacy'))}</a></small>` +
     `<div class="langs">${Object.keys(I18N).map(k => `<button class="chip${k === S.lang ? ' on' : ''}" data-lang="${k}">${esc(I18N[k].name)}</button>`).join('')}</div>`;
   l.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; LS.set('lang', S.lang); applyLang(); showLogin(); });
