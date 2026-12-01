@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.69';
+const VERSION = '1.70';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -36,6 +36,16 @@ const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60
 const iso = d => { const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d || ''); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0; };
 const isAndroid = /Android/i.test(navigator.userAgent);
 const isBrave = !!(navigator.brave && navigator.brave.isBrave);
+// plein écran : dans le navigateur (pas une appli installée), on cache les barres du navigateur au premier toucher
+const inBrowserTab = () => !(matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone);
+const fsOn = () => LS.get('fullscreen', isAndroid);
+function goFull(e) {
+  if (e && e.target && e.target.closest && e.target.closest('#set-fs')) return;
+  const d = document.documentElement;
+  if (!fsOn() || !inBrowserTab() || document.fullscreenElement || !d.requestFullscreen) return;
+  d.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+}
+document.addEventListener('pointerup', goFull, true);
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 
 /* ---------- état ---------- */
@@ -1998,6 +2008,7 @@ function vSettings() {
     `<div class="grp"><h3>${esc(t('language'))}</h3>` + Object.keys(I18N).map(k =>
       `<button class="opt${k === S.lang ? ' on' : ''}" data-lang="${k}"><span class="lb">${esc(I18N[k].name)}</span>${k === S.lang ? icon('check') : ''}</button>`).join('') + `</div>` +
     `<div class="grp"><h3>${esc(t('listening'))}</h3><button class="opt" id="set-live"><span class="lb">${esc(t('avoidLive'))}<small>${esc(t('avoidLiveSub'))}</small></span><span class="sw${avoidLive() ? ' on' : ''}"></span></button>` +
+    (inBrowserTab() && document.documentElement.requestFullscreen ? `<button class="opt" id="set-fs"><span class="lb">${esc(t('fsOpt'))}<small>${esc(t('fsSub'))}</small></span><span class="sw${fsOn() ? ' on' : ''}"></span></button>` : '') +
     (() => { const b = banList(); const items = b.a.map(x => ['a', x.k, x.name, t('artist')]).concat(b.v.map(x => ['v', x.vid, x.title, x.artist]));
       return items.length ? `<div class="sub-h">${esc(t('bannedList'))}</div>` + items.map(([z, k, n, sub]) => `<div class="opt ban"><span class="lb">${esc(n)}<small>${esc(sub)}</small></span><button class="unban" data-z="${z}" data-k="${esc(k)}">${esc(t('unban'))}</button></div>`).join('') : ''; })() + `</div>` +
     `<div class="grp"><button class="opt fbopt" id="set-fb">${icon('lightbulb')}<span class="lb">${esc(t('fbTitle'))}<small>${esc(t('fbSub'))}</small></span>${icon('chevron_right')}</button></div>` +
@@ -2020,6 +2031,7 @@ function vSettings() {
   bindMusicianSettings();
   $('#set-share').onclick = () => { const on = !LS.get('shareLists', true); LS.set('shareLists', on); LS.del('pubAt'); social('share', { on }).catch(() => {}); if (on) setTimeout(publishLists, 500); vSettings(); };
   $('#set-vis').onclick = () => { const on = !LS.get('visible', true); LS.set('visible', on); social('visible', { on }).catch(() => {}); vSettings(); };
+  const sfs = $('#set-fs'); if (sfs) sfs.onclick = e => { e.stopPropagation(); const on = !fsOn(); LS.set('fullscreen', on); if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); vSettings(); };
   $('#set-live').onclick = () => { LS.set('avoidLive', !avoidLive()); lastSearch = { q: '', yt: null }; vSettings(); };
   const sb = $('#set-brave'); if (sb) sb.onclick = () => { LS.set('openBrave', !braveOn()); vSettings(); if (braveOn() && !isBrave) braveGate(true); };
 }
