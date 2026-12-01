@@ -23,9 +23,10 @@ h1 em{font-style:normal;color:var(--ac)}
 .f i{flex:none;width:40px;height:40px;border-radius:12px;background:rgba(173,245,5,.14);display:flex;align-items:center;justify-content:center}
 .f i svg{width:22px;height:22px}
 .row{display:flex;align-items:center;justify-content:space-between;margin-top:26px;gap:20px}
-.seats{display:grid;grid-template-columns:repeat(10,26px);gap:7px}
-.seats i{height:26px;border-radius:7px;background:#2A2A33}
-.seats i.f{background:var(--ac)}
+.seats{flex:1;max-width:520px}
+.seats .bar{height:22px;border-radius:11px;background:#2A2A33;overflow:hidden}
+.seats .bar i{display:block;height:100%;border-radius:11px;background:linear-gradient(90deg,#6E9A06,var(--ac))}
+.seats small{display:block;margin-top:8px;font-size:19px;color:var(--tx2);font-weight:600}
 .left{font-size:28px;font-weight:700}
 .left small{display:block;font-size:20px;color:var(--tx2);font-weight:500;margin-top:4px}
 .cta{margin-top:24px;height:104px;border-radius:58px;background:var(--ac);color:#0B0B0E;display:flex;align-items:center;justify-content:center;gap:16px;font-size:36px;font-weight:700}
@@ -44,12 +45,12 @@ html[dir=rtl] h1{letter-spacing:-1px;line-height:1.06}
 </div>
 <script>
 const P = new URLSearchParams(location.search);
-const lang = P.get('lang') || 'fr', free = +(P.get('free') || 8), story = P.get('story') === '1', photo = P.get('p') || 'p1-nuit';
+const lang = P.get('lang') || 'fr', total = +(P.get('total') || 100), free = +(P.get('free') || 20), story = P.get('story') === '1', photo = P.get('p') || 'p1-nuit';
 const POS = { 'p1-nuit': '30%', 'p2-ville': '25%', 'p3-senior': '30%', 'p4-amis': '40%', 'p5-voiture': '30%' };
 const T = {
-  fr: { pill: 'Bêta privée', h1: 'Toute votre musique.<br><em>Enfin au même endroit.</em>', left: `Plus que ${free} places<small>sur 20 testeurs</small>`, cta: 'Écrivez <b>MIXO</b> en privé', rl: 'Reprenez vos listes :' },
-  he: { pill: 'בטא סגורה', h1: 'כל המוזיקה שלכם.<br><em>סוף סוף במקום אחד.</em>', left: `נשארו רק ${free} מקומות<small>מתוך 20 בודקים</small>`, cta: 'שלחו <b>MIXO</b> בפרטי', rl: 'העבירו את הרשימות מ:' },
-  ru: { pill: 'Закрытая бета', h1: 'Вся ваша музыка.<br><em>Наконец в одном месте.</em>', left: `Осталось ${free} мест<small>из 20 тестеров</small>`, cta: 'Напишите <b>MIXO</b> в личку', rl: 'Перенесите плейлисты:' }
+  fr: { pill: 'Bêta privée', h1: 'Toute votre musique.<br><em>Enfin au même endroit.</em>', left: `Plus que ${free} places<small>sur ${total} testeurs</small>`, taken: `${total - free} / ${total} places prises`, cta: 'Écrivez <b>MIXO</b> en privé', rl: 'Reprenez vos listes :' },
+  he: { pill: 'בטא סגורה', h1: 'כל המוזיקה שלכם.<br><em>סוף סוף במקום אחד.</em>', left: `נשארו רק ${free} מקומות<small>מתוך ${total} בודקים</small>`, taken: `${total - free} / ${total} מקומות תפוסים`, cta: 'שלחו <b>MIXO</b> בפרטי', rl: 'העבירו את הרשימות מ:' },
+  ru: { pill: 'Закрытая бета', h1: 'Вся ваша музыка.<br><em>Наконец в одном месте.</em>', left: `Осталось ${free} мест<small>из ${total} тестеров</small>`, taken: `Занято ${total - free} из ${total}`, cta: 'Напишите <b>MIXO</b> в личку', rl: 'Перенесите плейлисты:' }
 }[lang];
 document.documentElement.lang = lang; document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
 const st = document.body.style;
@@ -78,6 +79,6 @@ const F = {
 }[lang];
 feats.innerHTML = F.map(([k, t]) => `<div class="f"><i><svg viewBox="0 0 24 24" fill="none" stroke="#ADF505" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg></i><span>${t}</span></div>`).join('');
 pill.textContent = T.pill; rl.textContent = T.rl; h1.innerHTML = T.h1; left.innerHTML = T.left; cta.innerHTML = T.cta;
-seats.innerHTML = Array.from({ length: 20 }, (_, i) => `<i class="${i >= 20 - free ? 'f' : ''}"></i>`).join('');
+seats.innerHTML = `<div class="bar"><i style="width:${Math.round((total - free) / total * 100)}%"></i></div><small>${T.taken}</small>`;
 </script>
 </body></html>
