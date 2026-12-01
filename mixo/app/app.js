@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.65';
+const VERSION = '1.66';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2459,7 +2459,11 @@ function loadYT() {
       events: {
         onReady: () => { P.ready = true; if (P.pending) { const f = P.pending; P.pending = null; f(); } },
         onStateChange: onYTState,
-        onError: () => playAlt()
+        onError: () => {
+          // le titre en erreur est celui où YouTube vient d'arriver (P.i peut encore être l'ancien)
+          try { const k = P.yt.getPlaylistIndex(); if (k >= 0 && qAt(k) != null && qAt(k) !== P.i) { P.i = qAt(k); updateNow(); } } catch (e) {}
+          playAlt();
+        }
       }
     });
   };
@@ -2470,16 +2474,18 @@ async function playAlt() {
   const tr = P.q[P.i];
   if (!tr) return setTimeout(next, 600);
   P.altTried = P.altTried || new Set();
-  if (P.altTried.has(tr.vid)) { toast(t('unavailable')); return setTimeout(next, 600); }
+  if (P.altTried.has(tr.vid)) { toast(t('unavailable')); return next(); }
   P.altTried.add(tr.vid);
   const cache = LS.get('alt', {});
   let alt = cache[tr.vid];
+  // limite YouTube atteinte : pas de recherche possible, on passe tout de suite au suivant (écran éteint compris)
+  if (alt === undefined && searchPaused()) { toast(t('unavailable')); return next(); }
   if (alt === undefined) {
     toast(t('findingAlt'));
     try { const tp = await resolveTopic(tr); alt = tp && tp.vid && tp.vid !== tr.vid ? tp.vid : null; cache[tr.vid] = alt; LS.set('alt', cache); }
     catch (e) { alt = null; }
   }
-  if (!alt || P.altTried.has(alt) || P.q[P.i] !== tr) { if (P.q[P.i] === tr) { toast(t('unavailable')); setTimeout(next, 600); } return; }
+  if (!alt || P.altTried.has(alt) || P.q[P.i] !== tr) { if (P.q[P.i] === tr) { toast(t('unavailable')); next(); } return; }
   P.altTried.add(alt);
   P.q[P.i] = Object.assign({}, tr, { vid: alt, th: `https://i.ytimg.com/vi/${alt}/hqdefault.jpg`, chName: tr.artist + ' - Topic', raw: tr.title });
   loadChunk(P.i, 0); updateNow();
