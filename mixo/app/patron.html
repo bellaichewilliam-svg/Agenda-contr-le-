@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0B0B0E">
 <meta name="robots" content="noindex">
 <title>Mixo · Espace patron</title>
@@ -67,6 +67,8 @@ h2 small{font-size:12.5px;color:var(--tx2);font-weight:400}
 .two{display:grid;grid-template-columns:1fr;gap:0 24px}
 @media(min-width:640px){.two{grid-template-columns:1fr 1fr}.kpis{grid-template-columns:repeat(4,1fr)}}
 </style>
+<style>html,body{overflow-x:hidden;max-width:100%;touch-action:manipulation}*{-webkit-text-size-adjust:100%}</style>
+<script>(function(){var p=function(e){e.preventDefault()};document.addEventListener('gesturestart',p,{passive:false});document.addEventListener('gesturechange',p,{passive:false});document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false})})();</script>
 </head>
 <body>
 <div class="top"><a class="back" href="/#/settings" aria-label="Retour">←</a><div class="logo"><img src="/img/logo.webp" alt="mixo" style="height:34px;display:block"></div></div>
