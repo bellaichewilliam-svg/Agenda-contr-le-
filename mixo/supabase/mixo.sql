@@ -173,3 +173,36 @@ create table if not exists mixo.feedback (id bigserial primary key, cid text not
 -- abonnements visibles (followingN) ; personnes recommandées. Fonctions mixo_list_follow_set, mixo_list_follows,
 -- mixo_list_followers, mixo_list_added, mixo_recommended, mixo_profile_get : migration « mixo_list_follow_reco ».
 create table if not exists mixo.list_follow (cid text not null, list_id text not null, owner text not null default '', active boolean not null default true, created timestamptz not null default now(), primary key (cid, list_id));
+
+-- ===== Purge 30 jours (déjà en place dans la base, tâche planifiée mixo-purge-30j, 03:15 UTC) =====
+-- Mixo : purge quotidienne des données YouTube de plus de 30 jours (règles YouTube API Services, Developer Policies III.E.4).
+-- Les données venues de l'API YouTube ne sont pas gardées plus de 30 jours sans être rafraîchies :
+-- ce qui n'a pas été remis à jour depuis 30 jours est effacé chaque nuit (03:15 UTC).
+-- Ne touche pas : mixo.feedback (texte écrit par l'utilisateur), mixo.quota_day / quota_user (compteurs),
+-- mixo.friends / ufollow / list_follow (liens entre utilisateurs Mixo), mixo.config.
+
+create or replace function mixo.purge_30d()
+returns json language plpgsql security definer set search_path = mixo as $$
+declare lim timestamptz := now() - interval '30 days';
+        n_plays int; n_msgs int; n_cache int; n_taste int; n_prof int; n_users int;
+begin
+  -- titres écoutés (id vidéo, titre, artiste)
+  delete from mixo.plays where at < lim;                       get diagnostics n_plays = row_count;
+  -- titres / listes envoyés entre amis
+  delete from mixo.msgs where created < lim;                   get diagnostics n_msgs = row_count;
+  -- cache partagé : nouveautés (new:), métadonnées (m:), copies de listes publiées (pl:)
+  delete from mixo.cache where ts < lim;                       get diagnostics n_cache = row_count;
+  -- réglages synchronisés (historique, recherches, pochettes…) d'un utilisateur inactif depuis 30 jours
+  delete from mixo.taste where updated < lim;                  get diagnostics n_taste = row_count;
+  -- listes publiées non rafraîchies depuis 30 jours
+  update mixo.profiles set lists = '[]'::jsonb where updated < lim and lists <> '[]'::jsonb;
+  get diagnostics n_prof = row_count;
+  -- nom et photo de chaîne d'un utilisateur absent depuis 30 jours (remis à jour à sa prochaine connexion)
+  update mixo.users set name = null, avatar = null where last_seen < lim and (name is not null or avatar is not null);
+  get diagnostics n_users = row_count;
+  return json_build_object('plays', n_plays, 'msgs', n_msgs, 'cache', n_cache, 'taste', n_taste, 'profiles', n_prof, 'users', n_users);
+end $$;
+revoke all on function mixo.purge_30d() from public, anon, authenticated;
+
+select cron.unschedule(jobid) from cron.job where jobname = 'mixo-purge-30j';
+select cron.schedule('mixo-purge-30j', '15 3 * * *', $$select mixo.purge_30d()$$);
