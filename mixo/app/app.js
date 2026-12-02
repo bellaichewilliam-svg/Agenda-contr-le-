@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.00';
+const VERSION = '2.01';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -36,6 +36,19 @@ function dgSend() {
   const items = DG.a.slice(); DG.a = []; try { localStorage.setItem('mixo.diag', '[]'); } catch (e) {}
   fetch('/api/track', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'diag', v: typeof VERSION !== 'undefined' ? VERSION : '', items }) }).catch(() => {});
 }
+// appli Android Mixo : elle affiche ce site et garde la musique quand on sort ; on lui dit ce qui joue
+// (pour les boutons de l'écran verrouillé), elle appelle appCmd('next' | 'prev' | 'toggle' | 'play' | 'pause')
+const IN_APP = /MixoApp\//.test(navigator.userAgent) && !!window.MixoApp;
+let appLast = '';
+function appState() {
+  if (!IN_APP) return;
+  try {
+    const tr = P.q[P.i]; if (!tr) return;
+    const st = JSON.stringify({ title: tr.title || '', artist: tr.artist || '', art: tr.vid ? `https://i.ytimg.com/vi/${tr.vid}/hqdefault.jpg` : '', playing: !!P.playing });
+    if (st !== appLast) { appLast = st; window.MixoApp.state(st); }
+  } catch (e) {}
+}
+window.appCmd = c => { try { if (c === 'next') next(); else if (c === 'prev') prev(); else if (c === 'toggle') toggle(); else if (c === 'play') { if (!P.playing) toggle(); } else if (c === 'pause') { if (P.playing) toggle(); } } catch (e) {} };
 ['freeze', 'resume', 'pageshow', 'pagehide'].forEach(ev => addEventListener(ev, () => dg(ev), true));
 document.addEventListener('visibilitychange', () => { dg(document.hidden ? 'cache' : 'retour'); if (!document.hidden) setTimeout(dgSend, 3000); });
 // Android : un son silencieux joue en continu pendant la musique. Le téléphone considère que l'appli joue toujours,
@@ -71,7 +84,7 @@ const isAndroid = /Android/i.test(navigator.userAgent);
 const isBrave = !!(navigator.brave && navigator.brave.isBrave);
 const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // plein écran : dans le navigateur (pas une appli installée), on cache les barres du navigateur au premier toucher
-const inBrowserTab = () => !(matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone);
+const inBrowserTab = () => !(/MixoApp\//.test(navigator.userAgent) || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone);
 // désactivé par défaut : sur Android, sortir d'une page en plein écran peut couper la musique dans Brave
 const fsOn = () => LS.get('fullscreen2', false);
 function goFull(e) {
@@ -134,6 +147,7 @@ function signIn(consent) {
     tokenClient.requestAccessToken(Object.assign({ prompt: '' }, em ? { hint: em, login_hint: em } : {}));
   }));
   // comme YouTube : la page de Google s'ouvre en entier et propose le compte déjà connecté dans le navigateur
+  if (IN_APP) { location.href = '/api/login?app=1'; return new Promise(() => {}); } // appli Android : connexion dans Chrome
   location.href = '/api/login' + (consent ? '?c=1' : em ? '?h=' + encodeURIComponent(em) : '');
   return new Promise(() => {});
 }
@@ -597,7 +611,7 @@ function errorBox() {
   return `<div class="center">${esc(t('errLoad'))}<button onclick="S.err=null;bootData();route(true)">${esc(t('retry'))}</button><small class="code">${esc(S.err === true ? '' : S.err || '')}</small></div>`;
 }
 // reconnexion propre en redemandant l'autorisation YouTube
-function logoutTo() { fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {}).finally(() => { LS.del('tok'); location.href = '/api/login?c=1'; }); }
+function logoutTo() { fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {}).finally(() => { LS.del('tok'); location.href = IN_APP ? '/api/login?app=1' : '/api/login?c=1'; }); }
 
 /* ---------- Entre amis : envoyer dans Mixo, boîte « Reçus » ---------- */
 async function social(a, body, q) {
@@ -1364,7 +1378,7 @@ function vHome() {
   h += `<div class="quick"><a class="q" href="#/pl/LIKED">${likedCover()}<span class="n">${esc(t('liked'))}</span></a>` +
     (S.playlists ? pls.slice(0, 5).map(p => `<a class="q" href="#/pl/${encodeURIComponent(p.id)}"><img src="${esc(p.th)}" alt=""><span class="n">${esc(p.name)}</span></a>`).join('')
       : '<div class="q sk"></div><div class="q sk"></div><div class="q sk"></div>') + `</div>`;
-  if (!DEMO && inBrowserTab() && (isAndroid || isIOS) && !LS.get('instSeen', false)) h += `<button class="banner instb" id="h-inst">${icon('add_to_home_screen')}<span>${esc(t('instTitle'))}</span>${icon('chevron_right')}</button>`;
+  if (!DEMO && !IN_APP && inBrowserTab() && (isAndroid || isIOS) && !LS.get('instSeen', false)) h += `<button class="banner instb" id="h-inst">${icon('add_to_home_screen')}<span>${esc(t('instTitle'))}</span>${icon('chevron_right')}</button>`;
   h += homeFriendsBlock() + homeNewBlock();
   // Vos mix du jour (vos artistes) + ambiances
   const tops = topArtists(6);
@@ -3155,6 +3169,7 @@ function pumpTitle(txt) {
 const PLAY_SVG = '<svg class="lp" viewBox="0 0 100 100" aria-hidden="true"><polygon points="37,30 75,50 37,70" fill="#0B0B0E" stroke="#0B0B0E" stroke-width="9" stroke-linejoin="round"/></svg>';
 const PAUSE_SVG = '<svg class="lp" viewBox="0 0 100 100" aria-hidden="true"><rect x="33" y="29" width="12" height="42" rx="4.5" fill="#0B0B0E"/><rect x="55" y="29" width="12" height="42" rx="4.5" fill="#0B0B0E"/></svg>';
 function updatePlayBtns() {
+  appState();
   $('#player').classList.toggle('playing', !!P.playing);
   const ic = P.playing ? 'pause' : 'play_arrow';
   $('#p-play').innerHTML = P.playing ? PAUSE_SVG : PLAY_SVG;
@@ -3301,6 +3316,7 @@ function updateNow() {
   $('#p-art2').style.visibility = '';
   nl.innerHTML = `<h5>${esc(t('upNext'))}</h5>` + nx.map((x, k) => trackRow(x, P.i + 1 + k).replace(/<button class="ibtn lkb[\s\S]*?<\/button><button class="ibtn" data-act="more">[\s\S]*?<\/button>/, '')).join('');
   nl.onclick = e => { const r = e.target.closest('.tr'); if (!r) return; const j = +r.dataset.i; P.skip = true; const kc = P.ready ? kOf(j) : -1; P.i = j; updateNow(); if (kc >= 0) P.yt.playVideoAt(kc); else loadChunk(j, 0); };
+  appState();
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({ title: tr.title, artist: tr.artist, album: 'Mixo', artwork: [{ src: `https://i.ytimg.com/vi/${tr.vid}/hqdefault.jpg`, sizes: '480x360', type: 'image/jpeg' }] });
   }

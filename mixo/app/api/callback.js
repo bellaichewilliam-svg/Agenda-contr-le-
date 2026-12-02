@@ -15,5 +15,10 @@ module.exports = async (req, res) => {
     if (!S.readCookie(req)) return S.redirect(res, '/api/login?c=1', clearSt);
     return S.redirect(res, '/?login=ok#/', clearSt);
   }
+  // appli Android : on rend la connexion à l'appli par un lien à usage court (chiffré, valable 3 minutes, réservé à l'appli Mixo)
+  if (S.getCookie(req, 'mixo_app') === '1') {
+    const t = S.seal('app|' + (Date.now() + 180000) + '|' + data.refresh_token);
+    return S.redirect(res, 'intent://auth?t=' + encodeURIComponent(t) + '#Intent;scheme=mixo;package=com.mixo.app;end', [clearSt, 'mixo_app=; Path=/api; HttpOnly; Secure; SameSite=Lax; Max-Age=0']);
+  }
   S.redirect(res, '/?login=ok#/', [clearSt, `${S.COOKIE}=${S.seal(data.refresh_token)}; Path=/api; HttpOnly; Secure; SameSite=Lax; Max-Age=31536000`]);
 };

@@ -4,6 +4,12 @@ const S = require('./_session');
 const DB = require('./_db');
 
 module.exports = async (req, res) => {
+  // appli Android : l'appli ouvre /api/token?claim=… reçu après la connexion dans Chrome → on pose la connexion dans l'appli
+  if (req.method === 'GET' && req.query && typeof req.query.claim === 'string') {
+    const v = S.secret() ? S.open(req.query.claim) : null, m = v && v.match(/^app\|(\d+)\|(.+)$/);
+    if (!m || +m[1] < Date.now()) return S.redirect(res, '/?login=retry#/');
+    return S.redirect(res, '/?login=ok#/', `${S.COOKIE}=${S.seal(m[2])}; Path=/api; HttpOnly; Secure; SameSite=Lax; Max-Age=31536000`);
+  }
   if (req.method === 'GET') return S.json(res, 200, { configured: !!S.secret() });
   if (req.method !== 'POST') return S.json(res, 405, { error: 'method' });
   if (!S.sameOrigin(req)) return S.json(res, 403, { error: 'origin' });

@@ -1,0 +1,156 @@
+package com.mixo.app;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+
+import org.json.JSONObject;
+
+// Mixo : le site https://mixo-app.vercel.app dans une vraie appli.
+// La page n'est jamais mise en pause quand on sort de l'appli : la musique continue (service PlayerService).
+public class MainActivity extends Activity {
+  static final String HOME = "https://mixo-app.vercel.app/";
+  static MainActivity current;
+  WebView web;
+  FrameLayout root;
+  View fullView;
+  WebChromeClient.CustomViewCallback fullCb;
+
+  @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+  @Override protected void onCreate(Bundle b) {
+    super.onCreate(b);
+    current = this;
+    root = new FrameLayout(this);
+    root.setBackgroundColor(0xFF0B0B0E);
+    web = new WebView(this);
+    root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    setContentView(root);
+
+    WebSettings s = web.getSettings();
+    s.setJavaScriptEnabled(true);
+    s.setDomStorageEnabled(true);
+    s.setDatabaseEnabled(true);
+    s.setMediaPlaybackRequiresUserGesture(false);
+    s.setLoadWithOverviewMode(true);
+    s.setUseWideViewPort(true);
+    s.setSupportZoom(false);
+    s.setUserAgentString(s.getUserAgentString() + " MixoApp/" + BuildConfigLite.VERSION);
+    CookieManager.getInstance().setAcceptCookie(true);
+    CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
+    web.addJavascriptInterface(new Bridge(), "MixoApp");
+
+    web.setWebViewClient(new WebViewClient() {
+      @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+        Uri u = r.getUrl();
+        String host = u.getHost() == null ? "" : u.getHost();
+        // connexion Google : Google refuse les connexions dans une appli, on la fait dans Chrome
+        if (host.equals("mixo-app.vercel.app") && "/api/login".equals(u.getPath())) {
+          Uri.Builder nb = u.buildUpon();
+          if (u.getQueryParameter("app") == null) nb.appendQueryParameter("app", "1");
+          openOutside(nb.build());
+          return true;
+        }
+        if (host.equals("mixo-app.vercel.app")) return false;
+        if (!r.isForMainFrame()) return false;
+        openOutside(u);
+        return true;
+      }
+    });
+    web.setWebChromeClient(new WebChromeClient() {
+      // plein écran de la vidéo
+      @Override public void onShowCustomView(View view, CustomViewCallback cb) {
+        if (fullView != null) { cb.onCustomViewHidden(); return; }
+        fullView = view; fullCb = cb;
+        root.addView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        web.setVisibility(View.GONE);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+      }
+      @Override public void onHideCustomView() {
+        if (fullView == null) return;
+        root.removeView(fullView); fullView = null;
+        web.setVisibility(View.VISIBLE);
+        getWindow().getDecorView().setSystemUiVisibility(0);
+        if (fullCb != null) fullCb.onCustomViewHidden();
+        fullCb = null;
+      }
+    });
+
+    if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+    if (!handle(getIntent())) web.loadUrl(HOME);
+  }
+
+  void openOutside(Uri u) {
+    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
+  }
+
+  // retour de la connexion Google (mixo://auth?t=…) ou lien Mixo partagé
+  boolean handle(Intent i) {
+    if (i == null || i.getData() == null) return false;
+    Uri d = i.getData();
+    if ("mixo".equals(d.getScheme()) && "auth".equals(d.getHost())) {
+      String t = d.getQueryParameter("t");
+      if (t != null) { web.loadUrl(HOME + "api/token?claim=" + Uri.encode(t)); return true; }
+    }
+    if ("https".equals(d.getScheme()) && "mixo-app.vercel.app".equals(d.getHost())) { web.loadUrl(d.toString()); return true; }
+    return false;
+  }
+
+  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); handle(i); }
+
+  // on ne met JAMAIS la page en pause : la musique doit continuer appli fermée ou écran éteint
+  @Override protected void onPause() { super.onPause(); CookieManager.getInstance().flush(); }
+  @Override protected void onResume() { super.onResume(); web.onResume(); web.resumeTimers(); }
+
+  @Override public void onBackPressed() {
+    if (fullView != null) { WebChromeClient wc = web.getWebChromeClient(); if (wc != null) wc.onHideCustomView(); return; }
+    if (web.canGoBack()) { web.goBack(); return; }
+    moveTaskToBack(true); // on garde l'appli (et la musique) en vie
+  }
+
+  @Override protected void onDestroy() {
+    if (current == this) current = null;
+    stopService(new Intent(this, PlayerService.class));
+    web.destroy();
+    super.onDestroy();
+  }
+
+  // ordre venant de l'écran verrouillé / de la notification : next, prev, toggle, play, pause
+  static void command(String c) {
+    MainActivity a = current;
+    if (a == null || a.web == null) return;
+    a.runOnUiThread(() -> a.web.evaluateJavascript("window.appCmd && appCmd('" + c + "')", null));
+  }
+
+  // la page dit ce qui joue
+  class Bridge {
+    @JavascriptInterface public void state(String json) {
+      try {
+        JSONObject o = new JSONObject(json);
+        Intent i = new Intent(MainActivity.this, PlayerService.class);
+        i.setAction(PlayerService.ACTION_STATE);
+        i.putExtra("title", o.optString("title"));
+        i.putExtra("artist", o.optString("artist"));
+        i.putExtra("art", o.optString("art"));
+        i.putExtra("playing", o.optBoolean("playing"));
+        // service déjà lancé : on le met à jour directement (Android interdit de relancer un service depuis l'arrière-plan)
+        PlayerService ps = PlayerService.instance;
+        if (ps != null) { runOnUiThread(() -> ps.onStartCommand(i, 0, 0)); return; }
+        if (!o.optBoolean("playing")) return;
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+      } catch (Exception e) { }
+    }
+  }
+}

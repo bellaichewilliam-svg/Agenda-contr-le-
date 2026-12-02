@@ -1,15 +1,16 @@
 plugins { id 'com.android.application' }
-// Mixo pour Android : l'appli ouvre https://mixo-app.vercel.app en plein écran (Trusted Web Activity).
-// La clé de signature n'est JAMAIS dans le dépôt : chemin et mots de passe passés par variables d'environnement.
+// Mixo pour Android : une page web (https://mixo-app.vercel.app) dans une vraie appli qui garde la musique
+// quand on sort de l'appli ou que l'écran s'éteint (service « lecture en cours » + boutons de l'écran verrouillé).
+// La clé de signature n'est JAMAIS dans le dépôt : chemin et mot de passe passés par variables d'environnement.
 android {
   namespace 'com.mixo.app'
   compileSdk 35
   defaultConfig {
     applicationId 'com.mixo.app'
-    minSdk 21
+    minSdk 24
     targetSdk 35
-    versionCode 1
-    versionName '1.0'
+    versionCode 2
+    versionName '2.0'
   }
   signingConfigs {
     release {
@@ -23,4 +24,3 @@ android {
   lint { checkReleaseBuilds false; abortOnError false }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
-dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }
