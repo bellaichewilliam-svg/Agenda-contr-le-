@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.07';
+const VERSION = '2.08';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -49,7 +49,14 @@ function appState() {
   } catch (e) {}
 }
 // position du titre pour la barre de la notification (toutes les 5 s, et à chaque changement)
-function appPos(c, d) { if (!IN_APP || !window.MixoApp.pos) return; try { window.MixoApp.pos(Math.round((c || 0) * 1000), Math.round((d || 0) * 1000), !!P.playing); } catch (e) {} }
+let appPosN = 0;
+function appPos(c, d) {
+  if (!IN_APP) return;
+  if (typeof window.MixoApp.pos !== 'function') { if (!appPosN++) dg('app-pos', 'absent'); return; }
+  try { window.MixoApp.pos(Math.round((c || 0) * 1000), Math.round((d || 0) * 1000), !!P.playing); if (!appPosN++) dg('app-pos', 'ok ' + Math.round(d || 0)); } catch (e) { dg('app-pos', 'err ' + e.message); }
+}
+// dans l'appli la page reste « visible » : on envoie le journal toutes les 2 minutes
+if (IN_APP) setInterval(() => { try { dgSend(); } catch (e) {} }, 120000);
 window.appSeek = ms => { try { if (P.ready) { P.yt.seekTo(ms / 1000, true); appPos(ms / 1000, P.yt.getDuration()); } } catch (e) {} };
 window.appCmd = c => { try { if (c === 'next') next(); else if (c === 'prev') prev(); else if (c === 'toggle') toggle(); else if (c === 'play') { if (!P.playing) toggle(); } else if (c === 'pause') { if (P.playing) toggle(); } } catch (e) {} };
 ['freeze', 'resume', 'pageshow', 'pagehide'].forEach(ev => addEventListener(ev, () => dg(ev), true));
@@ -2323,7 +2330,7 @@ function vSettings() {
     `<div class="grp"><button class="opt" id="logout">${icon('logout')}<span class="lb">${esc(t('logout'))}</span></button>` +
     `<a class="opt" href="/confidentialite.html">${icon('shield')}<span class="lb">${esc(t('privacy'))}</span>${icon('chevron_right')}</a>` +
     `<a class="opt" href="/terms.html">${icon('description')}<span class="lb">${esc(t('terms'))}</span>${icon('chevron_right')}</a></div>` +
-    `<div class="ver">Mixo ${VERSION}</div>`;
+    `<div class="ver">Mixo ${VERSION}${IN_APP ? ' · appli ' + ((navigator.userAgent.match(/MixoApp\/([\d.]+)/) || [])[1] || '?') : ''}</div>`;
   $('#view').querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; LS.set('lang', S.lang); applyLang(); route(true); updateNow(); });
   $('#logout').onclick = logout;
   $('#view').querySelectorAll('.unban').forEach(b => b.onclick = () => { const l = banList(); if (b.dataset.z === 'a') l.a = l.a.filter(x => x.k !== b.dataset.k); else l.v = l.v.filter(x => x.vid !== b.dataset.k); LS.set('ban', l); vSettings(); });

@@ -39,7 +39,7 @@ module.exports = async (req, res) => {
       const m = (req.headers.cookie || '').match(/(?:^|;\s*)mixo_cid=([^;]+)/);
       const dcid = m ? S.open(m[1]) : null;
       if (!dcid || !Array.isArray(b.items)) return S.json(res, 200, { ok: false });
-      await DB.rpc('mixo_diag_add', { p_cid: dcid, p_data: { v: String(b.v || '').slice(0, 10), ua: String(req.headers['user-agent'] || '').slice(0, 160), items: b.items.slice(-300) } });
+      await DB.rpc('mixo_diag_add', { p_cid: dcid, p_data: { v: String(b.v || '').slice(0, 10), ua: String(req.headers['user-agent'] || '').slice(-200), items: b.items.slice(-300) } });
       return S.json(res, 200, { ok: true });
     }
     if (b.type === 'quota') {
