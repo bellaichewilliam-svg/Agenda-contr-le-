@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.11';
+const VERSION = '2.12';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -40,6 +40,10 @@ function dgSend() {
 // (pour les boutons de l'écran verrouillé), elle appelle appCmd('next' | 'prev' | 'toggle' | 'play' | 'pause')
 const IN_APP = /MixoApp\//.test(navigator.userAgent) && !!window.MixoApp;
 let appLast = '';
+// dernière version publiée de l'appli Android (le fichier /mixo.apk) : à changer à chaque nouvel APK
+const APP_LATEST = '2.7';
+const appVer = () => (navigator.userAgent.match(/MixoApp\/([\d.]+)/) || [])[1] || '0';
+const appOld = () => { const a = appVer().split('.').map(Number), b = APP_LATEST.split('.').map(Number); return a[0] < b[0] || (a[0] === b[0] && (a[1] || 0) < (b[1] || 0)); };
 function appState() {
   if (!IN_APP) return;
   try {
@@ -1443,6 +1447,8 @@ function vHome() {
   h += `<div class="quick"><a class="q" href="#/pl/LIKED">${likedCover()}<span class="n">${esc(t('liked'))}</span></a>` +
     (S.playlists ? pls.slice(0, 5).map(p => `<a class="q" href="#/pl/${encodeURIComponent(p.id)}"><img src="${esc(p.th)}" alt=""><span class="n">${esc(p.name)}</span></a>`).join('')
       : '<div class="q sk"></div><div class="q sk"></div><div class="q sk"></div>') + `</div>`;
+  // appli Android plus ancienne que la dernière publiée : on propose la mise à jour
+  if (IN_APP && appOld()) h += `<a class="banner instb" id="h-upd" href="/mixo.apk">${icon('system_update')}<span>${esc(t('appUpd'))}</span>${icon('chevron_right')}</a>`;
   if (!DEMO && !IN_APP && inBrowserTab() && (isAndroid || isIOS) && !LS.get('instSeen', false)) h += `<button class="banner instb" id="h-inst">${icon('add_to_home_screen')}<span>${esc(t('instTitle'))}</span>${icon('chevron_right')}</button>`;
   h += homeFriendsBlock() + homeNewBlock();
   // Vos mix du jour (vos artistes) + ambiances

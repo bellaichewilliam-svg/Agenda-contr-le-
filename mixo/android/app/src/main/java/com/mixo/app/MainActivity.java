@@ -78,6 +78,8 @@ public class MainActivity extends Activity {
           openOutside(nb.build());
           return true;
         }
+        // nouvelle version de l'appli : téléchargée par le navigateur du téléphone
+        if (host.equals("mixo-app.vercel.app") && u.getPath() != null && u.getPath().endsWith(".apk")) { openOutside(u); return true; }
         if (host.equals("mixo-app.vercel.app")) return false;
         if (!r.isForMainFrame()) return false;
         openOutside(u);

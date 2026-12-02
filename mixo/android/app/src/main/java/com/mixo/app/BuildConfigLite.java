@@ -1,5 +1,5 @@
 package com.mixo.app;
 
 final class BuildConfigLite {
-  static final String VERSION = "2.6";
+  static final String VERSION = "2.7";
 }
