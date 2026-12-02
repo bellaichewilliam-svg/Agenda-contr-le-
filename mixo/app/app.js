@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.83';
+const VERSION = '1.84';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2824,6 +2824,7 @@ function onYTState(e) {
     if (tr && P.counted !== P.i + tr.vid) { P.counted = P.i + tr.vid; noteListen(P.cur); P.cur = { tr, max: 0, dur: tr.dur || 0 }; countPlay(tr); }
     updateNow(); markRows(); saveNow();
   } else if (st === 2) { if (autoResume()) return; P.playing = false; updatePlayBtns(); markRows(); saveNow(); }
+  else if (st === 0 && P.sleepEnd) { sleepNow(); }
   else if (st === 0) {
     const last = P.yt.getPlaylistIndex() === P.clen - 1;
     if (P.rep === 'one') { P.yt.seekTo(0); P.yt.playVideo(); return; }
@@ -2926,6 +2927,51 @@ function updateLikeBtns() {
   const b = $('#p-like'); b.classList.toggle('liked', on); b.innerHTML = icon('favorite', on);
   const m = $('#m-like'); if (m) { m.classList.toggle('liked', on); m.innerHTML = icon('favorite', on); }
 }
+// « Dans vos listes » : les listes de la personne qui contiennent déjà ce titre
+function myListIds() {
+  const own = (S.playlists || []).filter(p => p.own !== false).map(p => p.id);
+  const imp = Object.keys(S.plMeta).filter(id => (S.plMeta[id] || {}).mineImp);
+  return own.concat(imp);
+}
+function renderInLists(tr) {
+  const box = $('#p-in'); if (!box || !tr) return;
+  const k = dupKey(tr), ids = myListIds().filter(id => (S.items[id] || []).some(x => (x.vid && x.vid === tr.vid) || dupKey(x) === k));
+  const name = id => ((S.playlists || []).find(p => p.id === id) || S.plMeta[id] || {}).name || '';
+  const liked = S.likedSet && S.likedSet.has(tr.vid);
+  const chips = (liked ? [`<button class="chip" data-pl="LIKED">${icon('favorite', 1)}<span>${esc(t('liked'))}</span></button>`] : [])
+    .concat(ids.map(id => `<button class="chip" data-pl="${esc(id)}">${icon('queue_music')}<span>${esc(name(id))}</span></button>`));
+  box.innerHTML = `<h6>${esc(t(chips.length ? 'inLists' : 'inNone'))}</h6><div class="chips">${chips.join('')}<button class="chip add" data-pl="+">${icon('add')}<span>${esc(t('qAdd'))}</span></button></div>`;
+  indexMyLists();
+}
+// charge une fois le contenu de mes listes (1 point par tranche de 50 titres) pour savoir où est chaque titre
+let indexing = false;
+async function indexMyLists() {
+  if (indexing || DEMO || !S.playlists || searchPaused() || S.indexedAt && Date.now() - S.indexedAt < 6 * 3600e3) return;
+  indexing = true;
+  try {
+    for (const p of (S.playlists || []).filter(p => p.own !== false && !S.items[p.id] && (p.count || 0) <= 800)) {
+      try { await loadItems(p.id); } catch (e) { if (e.message === 'quota' || e.message === 'auth') break; }
+      await new Promise(r => setTimeout(r, 400));
+    }
+    S.indexedAt = Date.now();
+    const tr = P.q[P.i]; if (tr) { const b = $('#p-in'); if (b) { indexing = false; renderInLists(tr); } }
+  } finally { indexing = false; }
+}
+// minuterie : la musique s'arrête après un temps choisi, ou à la fin du titre
+function sleepSheet() {
+  const on = P.sleepAt || P.sleepEnd;
+  sheet(`<h4>${esc(t('sleepT'))}</h4>` + [15, 30, 45, 60, 90].map(m => `<button class="opt" data-m="${m}">${icon('timer')}<span class="lb">${esc(t('minN', m))}</span></button>`).join('') +
+    `<button class="opt" data-m="end">${icon('music_off')}<span class="lb">${esc(t('sleepEnd'))}</span></button>` +
+    (on ? `<button class="opt" data-m="off">${icon('close')}<span class="lb">${esc(t('sleepOff'))}</span></button>` : ''), e => {
+    const b = e.target.closest('[data-m]'); if (!b) return; closeSheet();
+    clearTimeout(P.sleepT); P.sleepAt = 0; P.sleepEnd = false;
+    if (b.dataset.m === 'off') toast(t('sleepOffOk'));
+    else if (b.dataset.m === 'end') { P.sleepEnd = true; toast(t('sleepEndSet')); }
+    else { const m = +b.dataset.m; P.sleepAt = Date.now() + m * 60e3; P.sleepT = setTimeout(sleepNow, m * 60e3); toast(t('sleepSet', m)); }
+    updateNow();
+  });
+}
+function sleepNow() { P.sleepAt = 0; P.sleepEnd = false; P.userPause = true; try { P.yt.pauseVideo(); } catch (e) {} P.playing = false; updatePlayBtns(); updateNow(); }
 function updateNow() {
   const tr = P.q[P.i];
   updFlowCard();
@@ -2934,7 +2980,7 @@ function updateNow() {
   mini.hidden = false;
   mini.innerHTML = `<img src="${esc(tr.th)}" alt=""><div class="t"><b>${esc(tr.title)}</b><span>${esc(tr.artist)}</span></div>` +
     `<button class="ibtn" id="m-like">${icon('favorite')}</button><button class="ibtn" id="m-play">${icon('play_arrow', 1)}</button><div class="bar"><i id="m-bar"></i></div>`;
-  $('#p-title').innerHTML = pumpTitle(tr.title); $('#p-artist').textContent = tr.artist;
+  $('#p-title').innerHTML = pumpTitle(tr.title); { const pt = $('#p-title'); pt.dir = /[\u0590-\u05FF\u0600-\u06FF]/.test(tr.title) ? 'rtl' : 'ltr'; pt.style.textAlign = document.documentElement.dir === 'rtl' ? 'right' : 'left'; } $('#p-artist').textContent = tr.artist;
   $('#p-from-l').textContent = t('playingFrom'); $('#p-from').textContent = P.from ? P.from.name : '';
   $('#p-shuf').classList.toggle('on', P.shuf);
   const rp = $('#p-rep'); rp.classList.toggle('on', P.rep !== 'off'); rp.classList.toggle('one', P.rep === 'one');
@@ -2947,6 +2993,7 @@ function updateNow() {
   const skipL = avoidLive() && autoCtx();
   const nx = P.q.slice(P.i + 1, P.i + 30).filter(x => !(autoCtx() && isBanned(x)) && !(skipL && isLive(x))).slice(0, 5);
   const nl = $('#p-next-list');
+  $('#pl-share').textContent = t('share'); $('#pl-add').textContent = t('qAdd'); $('#pl-art').textContent = t('qArt'); $('#pl-sleep').textContent = t('sleep'); $('#pa-sleep').classList.toggle('on', !!(P.sleepAt || P.sleepEnd)); renderInLists(tr);
   $('#l-add').textContent = t('qAdd'); $('#l-art').textContent = t('qArt'); $('#l-alb').textContent = t('qAlb'); $('#l-mix').textContent = t('qMix'); $('#l-share').textContent = t('share');
   $('#p-art2').style.visibility = '';
   nl.innerHTML = `<h5>${esc(t('upNext'))}</h5>` + nx.map((x, k) => trackRow(x, P.i + 1 + k).replace(/<button class="ibtn lkb[\s\S]*?<\/button><button class="ibtn" data-act="more">[\s\S]*?<\/button>/, '')).join('');
@@ -2989,6 +3036,11 @@ function bindPlayer() {
   $('#p-shuf').onclick = toggleShuffle; $('#p-rep').onclick = cycleRepeat;
   $('#p-like').onclick = () => P.q[P.i] && toggleLike(P.q[P.i]);
   $('#p-more').onclick = () => P.q[P.i] && trackSheet(P.q[P.i], P.from);
+  $('#pa-share').onclick = () => $('#p-share').click();
+  $('#pa-add').onclick = () => $('#p-add').click();
+  $('#pa-art').onclick = () => $('#p-art2').click();
+  $('#pa-sleep').onclick = sleepSheet;
+  $('#p-in').onclick = e => { const c = e.target.closest('[data-pl]'); if (!c) return; if (c.dataset.pl === '+') return $('#p-add').click(); closePlayer(true); location.hash = '#/pl/' + encodeURIComponent(c.dataset.pl); };
   $('#p-share').onclick = () => { const tr = P.q[P.i]; tr && sendSheet({ title: tr.title + ' · ' + tr.artist, vid: tr.vid, tr }); };
   $('#p-add').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); addToSheet(tr); } };
   $('#p-art2').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); goArtist(tr); } };
@@ -3031,6 +3083,7 @@ function bindPlayer() {
     const d = P.yt.getDuration() || 0, c = P.yt.getCurrentTime() || 0;
     paintProg(d ? c / d : 0, c, d);
     if (++P.tick % 10 === 0 && P.playing) saveNow(c);
+    if (P.sleepAt && Date.now() >= P.sleepAt) sleepNow();
     if (P.cur && P.cur.tr === P.q[P.i]) { P.cur.max = Math.max(P.cur.max, c); if (d) P.cur.dur = d; }
   }, 500);
 }
