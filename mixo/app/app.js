@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.12';
+const VERSION = '2.13';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -3453,7 +3453,12 @@ function bindPlayer() {
   $('#p-mix').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); startMix(tr); } };
   $('#p-grab').onclick = () => queuePanel(true);
   $('#p-qdim').onclick = () => queuePanel(false);
-  swipe($('#p-tap'), $('.art'), toggle);
+  // appui sur la vidéo = lecture/pause ; en bas à gauche, là où YouTube dessine sa flèche « partager », on ouvre le partage de Mixo
+  swipe($('#p-tap'), $('.art'), (x, y) => {
+    const r = $('.art').getBoundingClientRect();
+    if (x != null && x - r.left < Math.max(70, r.width * 0.1) && r.bottom - y < Math.max(70, r.height * 0.16)) return setTimeout(() => $('#p-share').click(), 350); // après le « clic » du doigt, sinon il refermerait le menu
+    toggle();
+  });
   swipe($('#mini'), null, null);
   const bar = $('#p-bar');
   const seek = e => { if (!P.ready) return; const r = bar.getBoundingClientRect(); const f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); P.yt.seekTo(f * (P.yt.getDuration() || 0), true); paintProg(f); };
@@ -3585,12 +3590,12 @@ function swipe(zone, moving, onTap) {
       } else moving.style.transform = '';
     }
     if (go === 'next') next(); else if (go === 'prev') { P.skip = true; if (P.i > 0) { const kc = P.ready ? kOf(P.i - 1) : -1; P.i--; updateNow(); if (kc >= 0) P.yt.playVideoAt(kc); else loadChunk(P.i, 0); } }
-    else if (!moved && onTap) onTap();
+    else if (!moved && onTap) onTap(x0, y0);
     if (horiz) zone.dataset.swiped = '1';
     x0 = null;
   });
   zone.addEventListener('click', e => { if (zone.dataset.swiped) { e.stopPropagation(); e.preventDefault(); delete zone.dataset.swiped; } }, true);
-  if (onTap) zone.addEventListener('click', e => { if (!('ontouchstart' in window)) onTap(); });
+  if (onTap) zone.addEventListener('click', e => { if (!('ontouchstart' in window)) onTap(e.clientX, e.clientY); });
 }
 function paintProg(f, c, d) {
   const pct = (f * 100).toFixed(2) + '%';
