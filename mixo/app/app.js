@@ -3345,29 +3345,56 @@ async function lyFetch(tr) {
   memSet('lyrics', tr.vid, o, 60); return o;
 }
 let lyTimer = 0;
-async function lyricsSheet(tr) {
-  sheet(`<h4>${esc(tr.title)}</h4><div class="sub">${esc(tr.artist)}</div><div class="lyr" id="lyr">${loadingBox()}</div>`);
-  const box = $('#lyr'), gg = `<button class="opt" id="ly-g">${icon('search')}<span class="lb">${esc(t('lyGoogle'))}</span></button>`;
-  let o; try { o = await lyFetch(tr); } catch (e) { o = { err: 1 }; }
-  if (!$('#lyr')) return;
-  if (o.i) { box.innerHTML = `<div class="center">${esc(t('lyInstr'))}</div>`; return; }
-  if (o.none || o.err || (!o.s && !o.p)) { box.innerHTML = `<div class="center">${esc(t(o.err ? 'errLoad' : 'lyNone'))}</div>` + gg; }
-  else if (o.s) {
-    const L = o.s.split('\n').map(l => { const m = l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/); return m ? { t: +m[1] * 60 + +m[2], x: m[3] } : null; }).filter(Boolean);
-    box.innerHTML = L.map((l, k) => `<p data-k="${k}" data-t="${l.t}">${esc(l.x) || '♪'}</p>`).join('') + `<small class="lysrc">${esc(t('lySrc'))}</small>`;
-    box.onclick = e => { const p = e.target.closest('[data-t]'); if (p && P.ready && P.q[P.i] === tr) { P.yt.seekTo(+p.dataset.t, true); } };
-    let cur = -1; clearInterval(lyTimer);
-    lyTimer = setInterval(() => {
-      const sh = $('#sheet'); if (!sh || !$('#lyr')) return clearInterval(lyTimer);
-      if (P.q[P.i] !== tr || !P.ready || !P.yt.getCurrentTime) return;
-      const now = P.yt.getCurrentTime() + .3; let k = -1; for (let i = 0; i < L.length && L[i].t <= now; i++) k = i;
-      if (k === cur) return; cur = k;
-      box.querySelectorAll('p.on').forEach(x => x.classList.remove('on'));
+// page des paroles en plein écran : texte bien lisible, la ligne chantée se colore au fil de la musique
+function lyricsSheet(tr0) {
+  sheet(`<div class="lyh"><button class="ibtn" id="ly-x">${icon('keyboard_arrow_down')}</button><div class="lyt"><b id="ly-ti"></b><span id="ly-ar"></span></div><span class="lysp"></span></div>` +
+    `<div class="lyr" id="lyr"></div>` +
+    `<div class="lyc"><button class="ibtn" id="ly-prev">${icon('skip_previous', 1)}</button><button class="lyplay" id="ly-play"></button><button class="ibtn" id="ly-next">${icon('skip_next', 1)}</button></div>`);
+  const sh = $('#sheet'); sh.classList.add('lyfull');
+  const box = $('#lyr');
+  $('#ly-x').onclick = () => closeSheet();
+  $('#ly-prev').onclick = e => { e.stopPropagation(); prev(); };
+  $('#ly-next').onclick = e => { e.stopPropagation(); next(); };
+  $('#ly-play').onclick = e => { e.stopPropagation(); toggle(); };
+  let tr = null, L = null, cur = -1;
+  const load = async t0 => {
+    tr = t0; L = null; cur = -1;
+    $('#ly-ti').textContent = tr.title; $('#ly-ar').textContent = tr.artist;
+    colorOf(tr.th).then(c => { if (tr === t0) sh.style.background = `linear-gradient(to bottom, ${shade(c, .5)} 0%, ${shade(c, .22)} 60%, #0B0B0E 100%)`; }).catch(() => {});
+    box.innerHTML = loadingBox(); box.scrollTop = 0;
+    let o; try { o = await lyFetch(tr); } catch (e) { o = { err: 1 }; }
+    if (tr !== t0 || !$('#lyr')) return;
+    if (o.i) { box.innerHTML = `<div class="lyempty">${esc(t('lyInstr'))}</div>`; return; }
+    if (o.none || o.err || (!o.s && !o.p)) {
+      box.innerHTML = `<div class="lyempty">${esc(t(o.err ? 'errLoad' : 'lyNone'))}</div><button class="opt" id="ly-g">${icon('search')}<span class="lb">${esc(t('lyGoogle'))}</span></button>`;
+      $('#ly-g').onclick = () => window.open('https://www.google.com/search?q=' + encodeURIComponent(tr.artist + ' ' + tr.title + ' ' + t('lyricsQ')), '_blank');
+      return;
+    }
+    if (o.s) {
+      L = o.s.split('\n').map(l => { const m = l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/); return m ? { t: +m[1] * 60 + +m[2], x: m[3] } : null; }).filter(Boolean);
+      box.innerHTML = '<div class="lypad"></div>' + L.map((l, k) => `<p data-k="${k}" data-t="${l.t}">${(l.x || '♪').split(/\s+/).map(w => `<i>${esc(w)}</i>`).join(' ')}</p>`).join('') + `<small class="lysrc">${esc(t('lySrc'))}</small><div class="lypad"></div>`;
+    } else box.innerHTML = `<div class="lyp">${esc(o.p)}</div><small class="lysrc">${esc(t('lySrc'))}</small>`;
+  };
+  box.onclick = e => { const p = e.target.closest('[data-t]'); if (p && P.ready && P.q[P.i] === tr) { P.yt.seekTo(+p.dataset.t, true); cur = -1; } };
+  load(tr0);
+  clearInterval(lyTimer);
+  let userScroll = 0; box.addEventListener('touchstart', () => { userScroll = Date.now(); }, { passive: true });
+  lyTimer = setInterval(() => {
+    if (!$('#lyr') || !sh.isConnected) return clearInterval(lyTimer);
+    const pb = $('#ly-play'), ic = P.playing ? 'pause' : 'play_arrow';
+    if (pb.dataset.ic !== ic) { pb.dataset.ic = ic; pb.innerHTML = icon(ic, 1); }
+    const now_tr = P.q[P.i]; if (now_tr && now_tr !== tr) return load(now_tr);
+    if (!L || !P.ready || !P.yt.getCurrentTime) return;
+    const now = P.yt.getCurrentTime() + .25; let k = -1; for (let i = 0; i < L.length && L[i].t <= now; i++) k = i;
+    if (k !== cur) {
+      cur = k;
+      box.querySelectorAll('p').forEach(x => { const j = +x.dataset.k; x.classList.toggle('past', j < k); x.classList.toggle('on', j === k); if (j !== k) x.querySelectorAll('i.w').forEach(w => w.classList.remove('w')); });
       const el = k >= 0 && box.querySelector(`p[data-k="${k}"]`);
-      if (el) { el.classList.add('on'); sh.scrollTo({ top: el.offsetTop - sh.clientHeight * .4, behavior: 'smooth' }); }
-    }, 250);
-  } else box.innerHTML = `<div class="lyp">${esc(o.p)}</div><small class="lysrc">${esc(t('lySrc'))}</small>`;
-  const g = $('#ly-g'); if (g) g.onclick = () => window.open('https://www.google.com/search?q=' + encodeURIComponent(tr.artist + ' ' + tr.title + ' ' + t('lyricsQ')), '_blank');
+      if (el && Date.now() - userScroll > 4000) box.scrollTo({ top: el.offsetTop - box.clientHeight * .38, behavior: 'smooth' });
+    }
+    // la ligne se colore mot après mot pendant qu'elle est chantée
+    if (k >= 0) { const el = box.querySelector(`p[data-k="${k}"]`), end = L[k + 1] ? L[k + 1].t : L[k].t + 5, f = Math.max(0, Math.min(1, (now - L[k].t) / Math.max(.5, end - L[k].t))); if (el) { const ws = el.querySelectorAll('i'), n = Math.ceil(f * ws.length * 1.08); ws.forEach((w, j) => w.classList.toggle('w', j < n)); } }
+  }, 100);
 }
 function swipe(zone, moving, onTap) {
   let x0 = null, y0 = 0, dx = 0, horiz = false, moved = false;
