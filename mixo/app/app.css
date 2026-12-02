@@ -633,11 +633,11 @@ h2.sec .cnt{font-size:14px;color:var(--tx3);font-weight:600;margin-inline-start:
 .artfs .ms{font-size:22px}
 
 /* vitesse sur la vidéo en plein écran (mode musicien) */
-.artsp{display:none;position:absolute;left:12px;bottom:12px;z-index:3;align-items:flex-end;gap:8px;direction:ltr}
+.artsp{display:none;position:absolute;right:10px;top:58px;z-index:3;align-items:flex-start;flex-direction:row-reverse;gap:8px;direction:ltr}
 .art:fullscreen .artsp{display:flex}
-.artsp button{height:40px;min-width:52px;padding:0 12px;border-radius:20px;background:rgba(0,0,0,.6);color:#fff;font-size:15px;font-weight:700}
+.artsp button{height:36px;min-width:48px;padding:0 10px;border-radius:18px;background:rgba(0,0,0,.6);color:#fff;font-size:15px;font-weight:700}
 .artsp .cur{background:var(--ac);color:#0B0B0E}
-.artsp .opts{display:none;gap:6px;flex-wrap:wrap;max-width:calc(100vw - 96px)}
+.artsp .opts{display:none;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 96px)}
 .artsp.open .opts{display:flex}
 .artsp .opts button.on{outline:2px solid var(--ac)}
 .pinl .chip.on{background:var(--ac);color:#0B0B0E}
