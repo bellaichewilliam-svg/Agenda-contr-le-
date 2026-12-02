@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.89';
+const VERSION = '1.90';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2332,18 +2332,18 @@ async function addTo(tr, p) {
     toast(t('addedTo', p.name)); updateNow();
   } catch (e) { if (e.message === 'quota') toast(t('limitMsg')); else if (e.message !== 'auth') toast(t('errLoad')); }
 }
-async function removeFrom(tr, plId) {
+async function removeFrom(tr, plId, quiet) {
   // liste importée : on la met à jour sur le serveur Mixo (aucune limite YouTube)
   if ((S.plMeta[plId] || {}).mineImp || LS.get('myImp', []).includes(plId)) {
     if (S.items[plId]) S.items[plId] = S.items[plId].filter(x => x !== tr && !(x.vid && x.vid === tr.vid) && !(!x.vid && x.title === tr.title && x.artist === tr.artist));
     const m = S.plMeta[plId]; if (m) m.count = (S.items[plId] || []).length;
-    saveMatched(plId); toast(t('removed')); route(true); return;
+    saveMatched(plId); toast(t('removed')); if (quiet) updateNow(); else route(true); return;
   }
   try {
     await yt('playlistItems', { id: tr.itemId }, { method: 'DELETE' });
     if (S.items[plId]) S.items[plId] = S.items[plId].filter(x => x.itemId !== tr.itemId);
     const p = (S.playlists || []).find(x => x.id === plId); if (p) p.count = Math.max(0, p.count - 1);
-    toast(t('removed')); route(true);
+    toast(t('removed')); if (quiet) updateNow(); else route(true);
   } catch (e) { if (e.message === 'quota') toast(t('limitMsg')); else if (e.message !== 'auth') toast(t('errLoad')); }
 }
 function toggleSaved(p) {
@@ -2564,7 +2564,7 @@ async function toggleLike(tr) {
   const was = S.likedSet.has(tr.vid);
   if (was) { S.likedSet.delete(tr.vid); if (S.liked) S.liked = S.liked.filter(x => x.vid !== tr.vid); }
   else { S.likedSet.add(tr.vid); if (S.liked) S.liked.unshift(Object.assign({}, tr, { added: (S.liked[0] ? S.liked[0].added : 0) + 1 })); }
-  markRows(); updateLikeBtns(); toast(t(was ? 'unlikedOk' : 'likedOk'));
+  markRows(); updateLikeBtns(); if (P.q[P.i]) renderInLists(P.q[P.i]); toast(t(was ? 'unlikedOk' : 'likedOk'));
   const rating = was ? 'none' : 'like';
   const queue = () => { const q = LS.get('likeQ', []).filter(x => x.vid !== tr.vid); q.push({ vid: tr.vid, r: rating, tr: { vid: tr.vid, title: tr.title, artist: tr.artist, th: tr.th, ch: tr.ch, chName: tr.chName, dur: tr.dur } }); LS.set('likeQ', q.slice(-200)); };
   // limite YouTube atteinte : le cœur reste comme vous l'avez mis, Mixo l'envoie à YouTube dès que la limite revient
@@ -2959,13 +2959,25 @@ function myListIds() {
 }
 function renderInLists(tr) {
   const box = $('#p-in'); if (!box || !tr) return;
-  const k = dupKey(tr), ids = myListIds().filter(id => (S.items[id] || []).some(x => (x.vid && x.vid === tr.vid) || dupKey(x) === k));
+  const k = dupKey(tr), has = id => (S.items[id] || []).some(x => (x.vid && x.vid === tr.vid) || dupKey(x) === k);
+  const played = LS.get('plPlayed', {});
+  const all = myListIds(), inIds = all.filter(has);
+  // un toucher = retirer (liste en vert) ou ajouter (liste grise) ; les listes les plus écoutées sont proposées
+  const others = all.filter(id => !inIds.includes(id)).sort((a, b) => (played[b] || 0) - (played[a] || 0)).slice(0, Math.max(0, (innerHeight < 800 ? 2 : 5) - inIds.length));
   const name = id => ((S.playlists || []).find(p => p.id === id) || S.plMeta[id] || {}).name || '';
   const liked = S.likedSet && S.likedSet.has(tr.vid);
-  const chips = (liked ? [`<button class="chip" data-pl="LIKED">${icon('favorite', 1)}<span>${esc(t('liked'))}</span></button>`] : [])
-    .concat(ids.map(id => `<button class="chip" data-pl="${esc(id)}">${icon('queue_music')}<span>${esc(name(id))}</span></button>`));
-  box.innerHTML = `<h6>${esc(t(chips.length ? 'inLists' : 'inNone'))}</h6><div class="chips">${chips.join('')}<button class="chip add" data-pl="+">${icon('add')}<span>${esc(t('qAdd'))}</span></button></div>`;
+  const chips = [`<button class="chip${liked ? ' on' : ''}" data-like="1">${icon('favorite', liked)}<span>${esc(t('liked'))}</span></button>`]
+    .concat(inIds.map(id => `<button class="chip on" data-tg="${esc(id)}">${icon('check')}<span>${esc(name(id))}</span></button>`))
+    .concat(others.map(id => `<button class="chip" data-tg="${esc(id)}">${icon('add')}<span>${esc(name(id))}</span></button>`));
+  box.innerHTML = `<h6>${esc(t(inIds.length ? 'inLists' : 'inNone'))}</h6><div class="chips">${chips.join('')}<button class="chip add" data-pl="+">${icon('more_horiz')}<span>${esc(t('moreLists'))}</span></button></div>`;
   indexMyLists();
+}
+// un toucher sur une liste du lecteur : retire le titre s'il y est, l'ajoute sinon
+async function toggleInList(tr, id) {
+  const k = dupKey(tr), item = (S.items[id] || []).find(x => (x.vid && x.vid === tr.vid) || dupKey(x) === k);
+  if (item) return removeFrom(item, id, true);
+  const p = (S.playlists || []).find(x => x.id === id) || Object.assign({ imp: true }, S.plMeta[id], { id });
+  return addTo(tr, p);
 }
 // charge une fois le contenu de mes listes (1 point par tranche de 50 titres) pour savoir où est chaque titre
 let indexing = false;
@@ -3095,7 +3107,7 @@ function bindPlayer() {
   $('#sp-opts').onclick = e => { e.stopPropagation(); const b = e.target.closest('[data-r]'); if (!b) return; setRate(+b.dataset.r); $('#p-artsp').classList.remove('open'); };
   document.addEventListener('fullscreenchange', () => { const f = $('#pa-full'); if (f) f.innerHTML = icon(document.fullscreenElement ? 'fullscreen_exit' : 'fullscreen'); });
   $('#pa-full').onclick = () => { const a = $('.art'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (a.requestFullscreen) a.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }).catch(() => {}); };
-  $('#p-in').onclick = e => { const c = e.target.closest('[data-pl]'); if (!c) return; if (c.dataset.pl === '+') return $('#p-add').click(); closePlayer(true); location.hash = '#/pl/' + encodeURIComponent(c.dataset.pl); };
+  $('#p-in').onclick = e => { const tr = P.q[P.i]; if (!tr) return; const c = e.target.closest('[data-pl],[data-tg],[data-like]'); if (!c) return; if (c.dataset.like) return toggleLike(tr); if (c.dataset.tg) return toggleInList(tr, c.dataset.tg).then(() => renderInLists(P.q[P.i])); if (c.dataset.pl === '+') return $('#p-add').click(); };
   $('#p-share').onclick = () => { const tr = P.q[P.i]; tr && sendSheet({ title: tr.title + ' · ' + tr.artist, vid: tr.vid, tr }); };
   $('#p-add').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); addToSheet(tr); } };
   $('#p-art2').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); goArtist(tr); } };
