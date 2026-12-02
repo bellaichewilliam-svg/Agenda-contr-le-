@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.95';
+const VERSION = '1.96';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -1625,7 +1625,7 @@ function bslHTML(items) {
   const rows = items.map(p => `<div class="bsr">${esc(p.name)}</div>`).join('');
   return `<div class="bsl" id="bsl"><div class="bsl-vp"><div class="bsl-list">${rows}</div>` +
     `<a class="bsl-pill" id="bsl-pill"><div class="bsl-lens">${rows}</div></a></div>` +
-    `<div class="bsl-meta"><span id="bsl-n"></span><span class="bsl-act"><button id="bsl-open">${esc(t('openL'))}</button><button class="go" id="bsl-play">${icon('play_arrow', 1)}${esc(t('playL'))}</button></span></div></div>`;
+    `</div>`;
 }
 function mountBSL(items) {
   const box = $('#bsl'); if (!box) return;
@@ -1633,6 +1633,9 @@ function mountBSL(items) {
   const vpH = box.querySelector('.bsl-vp').clientHeight, center = vpH / 2 - ROW / 2;
   const meas = document.createElement('span'); meas.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap'; document.body.appendChild(meas);
   let i = 0, beat = 0, paused = false;
+  const rows = [...list.children];
+  // effet roulette : les lignes s'inclinent et pâlissent en s'éloignant du centre
+  const wheel = pos => rows.forEach((r, j) => { const d = j - pos, a = Math.min(Math.abs(d), 4); r.style.transform = `perspective(400px) rotateX(${Math.max(-70, Math.min(70, -d * 22))}deg) scale(${1 - a * 0.07})`; r.style.opacity = String(Math.max(0, 1 - a * 0.28)); });
   const set = (k, instant) => {
     const th = BSL_THEMES[beat % BSL_THEMES.length];
     const y = center - k * ROW;
@@ -1646,7 +1649,7 @@ function mountBSL(items) {
     box.style.setProperty('--fade', th.bg);
     pill.href = '#/pl/' + encodeURIComponent(items[k].id);
     pill.classList.remove('hit'); void pill.offsetWidth; if (!instant) pill.classList.add('hit');
-    $('#bsl-n').textContent = String(k + 1).padStart(2, '0') + ' / ' + String(items.length).padStart(2, '0');
+    wheel(k);
   };
   set(0, true);
   // 5 temps rapides (0,6 s) pour lancer le rythme, puis un temps toutes les 2,4 s
@@ -1659,7 +1662,7 @@ function mountBSL(items) {
   // choisir une liste : faire défiler au doigt (avec élan, comme une roue), ou toucher une ligne
   const vp = box.querySelector('.bsl-vp');
   let drag = null, swiped = 0;
-  const place = pos => { const y = center - pos * ROW; [list, lens].forEach(el => { el.style.transition = 'none'; }); list.style.transform = `translateY(${y}px)`; lens.style.transform = `translateY(${y - center}px)`; };
+  const place = pos => { const y = center - pos * ROW; [list, lens].forEach(el => { el.style.transition = 'none'; }); list.style.transform = `translateY(${y}px)`; lens.style.transform = `translateY(${y - center}px)`; wheel(pos); };
   vp.addEventListener('pointerdown', e => { paused = true; drag = { y0: e.clientY, i0: i, last: e.clientY, t: performance.now(), v: 0, moved: false }; try { vp.setPointerCapture(e.pointerId); } catch (er) {} });
   vp.addEventListener('pointermove', e => {
     if (!drag) return; const now = performance.now(), dy = e.clientY - drag.y0;
@@ -1678,13 +1681,13 @@ function mountBSL(items) {
   vp.addEventListener('pointerup', endDrag); vp.addEventListener('pointercancel', endDrag);
   vp.addEventListener('click', e => {
     if (Date.now() - swiped < 400) { e.preventDefault(); return; }
-    if (e.target.closest('#bsl-pill')) return;
+    e.preventDefault();
     const r = vp.getBoundingClientRect(), off = Math.round((e.clientY - r.top - vpH / 2) / ROW);
-    if (off) { e.preventDefault(); i = Math.max(0, Math.min(items.length - 1, i + off)); beat++; set(i); }
+    if (off) { i = Math.max(0, Math.min(items.length - 1, i + off)); beat++; set(i); } else playPicked();
   });
-  // « Lire » : la liste choisie démarre tout de suite ; « Ouvrir » : on va dans la liste
-  $('#bsl-open').onclick = () => { location.hash = '#/pl/' + encodeURIComponent(items[i].id); };
-  $('#bsl-play').onclick = async () => {
+  // toucher la liste du centre : elle démarre tout de suite
+  pill.onclick = e => e.preventDefault();
+  const playPicked = async () => {
     const it = items[i]; toast(t('loading'));
     try { const L = await loadItems(it.id); if (L && L.length) playList(L, 0, { type: 'pl', id: it.id, name: it.name }); else toast(t('noResult')); }
     catch (er) { if (er.message === 'quota') toast(t('limitMsg')); else if (er.message !== 'auth') toast(t('errLoad')); }
