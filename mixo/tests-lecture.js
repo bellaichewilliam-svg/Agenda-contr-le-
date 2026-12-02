@@ -9,7 +9,7 @@ const SETUP = () => {
   const start = () => {
     S_.t = 0; emit(-1);
     const v = S_.list[S_.idx];
-    setTimeout(() => { if (S_.list[S_.idx] !== v) return; if (S_.blocked.has(v)) { S_.st = -1; onYTError(); } else emit(1); }, 15);
+    setTimeout(() => { if (S_.list[S_.idx] !== v) return; if (S_.blocked.has(v)) { S_.st = -1; onYTError({ data: S_.code || 5 }); } else emit(1); }, 15);
   };
   P.yt = {
     loadPlaylist(ids, k, t0) { if (window.__hidden && S_.st === 1) S_.viol.push('rechargement en fond'); S_.loads++; S_.list = (Array.isArray(ids) ? ids : []).slice(); S_.idx = k || 0; start(); },
@@ -153,6 +153,18 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await check('25. Après la minuterie, « suivant » relance bien la musique', new Function(`return (async()=>{${mk}
     window.startMix=()=>{};playList(L(5),0,{type:'pl',id:'x25',name:'x'});await w(60);P.sleepEnd=true;SIM.end();await w(200);next();await w(80);
     return {ok:SIM.st===1,info:'état '+SIM.st+' joue '+SIM.cur()};})()`));
+
+  await check('26. Titre jamais lisible (bloqué, aucune autre version) : retiré de la liste', new Function(`return (async()=>{${mk}
+    window.searchPaused=()=>false;window.resolveTopic=async()=>null;SIM.code=150;SIM.blocked=new Set(['v2']);
+    const Lx=L(5);S.items['x26']=Lx;playList(Lx,2,{type:'pl',id:'x26',name:'x'});await w(300);
+    const r={ok:isDead('v2')&&!S.items['x26'].some(x=>x.vid==='v2')&&SIM.cur()==='v3'&&SIM.st===1,info:'mort='+isDead('v2')+' reste '+S.items['x26'].length+' joue '+SIM.cur()};
+    SIM.blocked=new Set();SIM.code=0;window.searchPaused=()=>true;return r;})()`));
+
+  await check('27. Simple panne de lecture (pas sûr) : le titre reste', new Function(`return (async()=>{${mk}
+    window.searchPaused=()=>false;window.resolveTopic=async()=>null;SIM.code=5;SIM.blocked=new Set(['v1']);
+    const Lx=L(4);S.items['x27']=Lx;playList(Lx,1,{type:'pl',id:'x27',name:'x'});await w(300);
+    const r={ok:!isDead('v1')&&S.items['x27'].some(x=>x.vid==='v1')&&SIM.cur()==='v2',info:'mort='+isDead('v1')+' joue '+SIM.cur()};
+    SIM.blocked=new Set();SIM.code=0;window.searchPaused=()=>true;return r;})()`));
 
   console.log(R.map(r => r.join(' | ')).join('\n'));
   console.log('Erreurs JS :', errs.length ? errs : 'aucune');

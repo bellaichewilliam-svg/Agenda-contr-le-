@@ -371,7 +371,22 @@ async function flushLikes() {
     catch (e) { if (e.message === 'quota') return; q = q.filter(y => y.vid !== x.vid); LS.set('likeQ', q); }
   }
 }
-async function loadItems(id) { const r = await loadItems0(id); try { if (id !== 'LIKED' && (LS.get('myPl', []).includes(id) || LS.get('myImp', []).includes(id) || (S.playlists || []).some(p => p.id === id && p.own !== false))) noteList(id); } catch (e) {} return r; }
+// titres que YouTube ne lira jamais (supprimés, privés, interdits hors YouTube, sans autre version) : retirés partout
+const deadSet = () => LS.get('dead', {});
+const isDead = vid => !!(vid && deadSet()[vid]);
+function dropDead(id) {
+  const d = deadSet(), L = id === 'LIKED' ? S.liked : S.items[id]; if (!L || !L.some(x => x.vid && d[x.vid])) return L;
+  const out = L.filter(x => !(x.vid && d[x.vid]));
+  if (id === 'LIKED') S.liked = out; else { S.items[id] = out; if (S.plMeta[id]) S.plMeta[id].count = out.length; if ((S.plMeta[id] || {}).mineImp || LS.get('myImp', []).includes(id)) saveMatched(id); }
+  return out;
+}
+function markDead(...vids) {
+  const d = deadSet(); vids.filter(Boolean).forEach(v => { d[v] = Date.now(); dg('dead', v); });
+  const ks = Object.keys(d); if (ks.length > 3000) ks.sort((a, b) => d[a] - d[b]).slice(0, ks.length - 3000).forEach(k => delete d[k]);
+  LS.set('dead', d);
+  Object.keys(S.items).forEach(id => { dropDead(id); noteList(id); }); dropDead('LIKED');
+}
+async function loadItems(id) { let r = await loadItems0(id); try { r = dropDead(id) || r; } catch (e) {} try { if (id !== 'LIKED' && (LS.get('myPl', []).includes(id) || LS.get('myImp', []).includes(id) || (S.playlists || []).some(p => p.id === id && p.own !== false))) noteList(id); } catch (e) {} return r; }
 async function loadItems0(id) {
   if (id === 'LIKED') { if (!S.liked) await loadLiked(); return S.liked; }
   if (S.items[id]) return S.items[id];
@@ -1562,6 +1577,7 @@ function flowAgain() { startFlow(true); }
 function appendQueue(list) {
   const have = new Set(P.q.map(x => x.vid)), add = (list || []).filter(x => x && x.vid && !have.has(x.vid) && have.add(x.vid));
   if (!add.length) return;
+  add.forEach(x => { x.cont = 1; }); // suite automatique : ne fait pas partie de la liste choisie
   P.q = P.q.concat(add); P.orig = (P.orig || []).concat(add);
   // ajouté au lecteur seulement si la fin du paquet est proche (évite de recharger le lecteur pour rien)
   if (kOf(P.i) >= P.clen - 3) growChunk();
@@ -2726,6 +2742,7 @@ const CH = 150;
 // YouTube est passé tout seul au titre suivant, qui est bloqué : on se cale dessus (jamais en arrière)
 function onYTError(e) {
   dg('err', (e && e.data) + ' i' + P.i);
+  P.errCode = e && e.data;
   try { const k = P.yt.getPlaylistIndex(), i = k >= 0 ? qAt(k) : null; if (i != null && i > P.i && !P.skip) { P.i = i; updateNow(); } } catch (e) {}
   playAlt();
 }
@@ -2756,7 +2773,9 @@ async function playAlt() {
   const tr = P.q[P.i];
   if (!tr) return skipErr();
   P.altTried = P.altTried || new Set();
-  if (P.altTried.has(tr.vid)) { toast(t('unavailable')); return skipErr(); }
+  // jamais lisible : supprimé / privé (100) ou interdit hors YouTube (101, 150)
+  const sure = [100, 101, 150].includes(+P.errCode);
+  if (P.altTried.has(tr.vid)) { if (sure && (tr.altOf || LS.get('alt', {})[tr.vid] === null)) markDead(tr.vid, tr.altOf); toast(t('unavailable')); return skipErr(); }
   P.altTried.add(tr.vid);
   const cache = LS.get('alt', {});
   let alt = cache[tr.vid];
@@ -2764,12 +2783,18 @@ async function playAlt() {
   if (alt === undefined && searchPaused()) { toast(t('unavailable')); return skipErr(); }
   if (alt === undefined) {
     toast(t('findingAlt'));
-    try { const tp = await resolveTopic(tr); alt = tp && tp.vid && tp.vid !== tr.vid ? tp.vid : null; cache[tr.vid] = alt; LS.set('alt', cache); }
-    catch (e) { alt = null; }
-  }
+    let searched = false;
+    try { const tp = await resolveTopic(tr); searched = true; alt = tp && tp.vid && tp.vid !== tr.vid ? tp.vid : null; cache[tr.vid] = alt; LS.set('alt', cache); }
+    catch (e) { alt = undefined; }
+    if (!searched) alt = null;
+  } 
+  // aucune autre version sur YouTube : ce titre ne sera jamais lisible, on le retire des listes
+  if (sure && cache[tr.vid] === null && P.q[P.i] === tr) markDead(tr.vid);
   if (!alt || P.altTried.has(alt) || P.q[P.i] !== tr) { if (P.q[P.i] === tr) { toast(t('unavailable')); skipErr(); } return; }
   P.altTried.add(alt);
-  P.q[P.i] = Object.assign({}, tr, { vid: alt, th: `https://i.ytimg.com/vi/${alt}/hqdefault.jpg`, chName: tr.artist + ' - Topic', raw: tr.title });
+  P.q[P.i] = Object.assign({}, tr, { vid: alt, altOf: tr.vid, th: `https://i.ytimg.com/vi/${alt}/hqdefault.jpg`, chName: tr.artist + ' - Topic', raw: tr.title });
+  // liste importée à moi : on garde la version qui marche pour la prochaine fois
+  if (sure) Object.keys(S.items).filter(id => (S.plMeta[id] || {}).mineImp || LS.get('myImp', []).includes(id)).forEach(id => { const it = S.items[id].find(x => x.vid === tr.vid); if (it) { it.vid = alt; saveMatched(id); noteList(id); } });
   loadChunk(P.i, 0); updateNow();
 }
 function shuffleArr(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -3122,7 +3147,7 @@ function myListMeta(id) {
 function realCount(p) { const L = S.items[p.id]; if (L) return L.length; const ix = getIdx()[p.id]; return ix && ix.v ? ix.v.length : p.count; }
 // le titre joue depuis cette liste : il y est forcément (sauf si on vient de l'en retirer)
 const goneFrom = new Set();
-const fromHas = (id, tr) => !!(P.from && P.from.type === 'pl' && P.from.id === id && (P.orig || []).includes(tr) && !goneFrom.has(id + '|' + (tr.vid || dupKey(tr))));
+const fromHas = (id, tr) => !!(P.from && P.from.type === 'pl' && P.from.id === id && !tr.cont && (P.orig || []).includes(tr) && !goneFrom.has(id + '|' + (tr.vid || dupKey(tr))));
 function listHas(id, tr) {
   if (listHas0(id, tr)) return true;
   return fromHas(id, tr);
