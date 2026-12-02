@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.09';
+const VERSION = '2.10';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -1973,10 +1973,10 @@ async function vPlaylist(id) {
   const av = S.me && S.me.av ? `<img src="${esc(S.me.av)}" alt="">` : '';
   let h = head(cover) +
     shareMsgHTML() + importBarHTML(id) + `<div class="pinfo"><h1>${esc(info.name)}</h1><div class="own">${info.own ? av + esc(t('yourList')) : esc(info.chName || t('savedList'))}</div><div class="meta" id="pl-meta" data-id="${esc(id)}">${esc(metaText(id, all))}</div></div>` +
-    `<div class="pact"><button class="ibtn" id="pl-share">${icon('share')}</button>` +
+    `<div class="pact"><button class="ibtn" id="pg-share" aria-label="partager">${icon('ios_share')}</button>` +
     (/^MX/.test(id) && info.owner && !(S.me && info.owner === S.me.id) ? `<button class="follow sm${LS.get('lfollows', []).includes(id) ? ' on' : ''}" id="pl-lfol">${esc(LS.get('lfollows', []).includes(id) ? t('following') : t('followList'))}</button>` : '') +
     (!info.own ? `<button class="ibtn${savedPls().some(p => p.id === id) ? ' on' : ''}" id="pl-save">${icon(savedPls().some(p => p.id === id) ? 'library_add_check' : 'library_add')}</button>` : '') + `<span class="sp"></span>` +
-    `<button class="ibtn" id="pl-shuf">${icon('shuffle')}</button><button class="btnplay" id="pl-play">${PLAY_SVG}</button></div>` +
+    `<button class="ibtn${P.shuf && P.from && P.from.id === id ? ' on' : ''}" id="pl-shuf" data-id="${esc(id)}" aria-label="aléatoire">${icon('shuffle')}</button><button class="btnplay" id="pl-play">${PLAY_SVG}</button></div>` +
     `<div class="sortbar"><button class="sortbtn" id="pl-sort">${icon(k === 'custom' ? 'drag_indicator' : 'swap_vert')}<span class="l">${esc(t(kl))}</span></button>` +
     `<label class="findin">${icon('search')}<input id="pl-find" type="search" placeholder="${esc(t('findIn'))}" autocomplete="off"></label></div>` +
     `<div id="pl-rows"></div>` +
@@ -2006,7 +2006,12 @@ async function vPlaylist(id) {
     const b = $('#dup-rm'); if (b) b.onclick = () => removeDupes(id, info.name, [...dup]);
   }
   $('#pl-play').onclick = () => playList(shown, 0, from);
-  $('#pl-shuf').onclick = () => playList(shown, Math.floor(Math.random() * shown.length), from, true);
+  // aléatoire : s'allume ; si cette liste joue déjà, on bascule le mélange sans couper le titre en cours
+  $('#pl-shuf').onclick = () => {
+    if (P.from && P.from.id === id && P.q.length) toggleShuffle();
+    else playList(shown, Math.floor(Math.random() * shown.length), from, true);
+    paintPageShuf();
+  };
   $('#pl-sort').onclick = () => sortSheet(id, info.name);
   $('#pl-more').onclick = () => sheet(`<h4>${esc(info.name)}</h4>` +
     (all.length ? `<button class="opt" data-k="addall">${icon('playlist_add')}<span class="lb">${esc(t('addAll'))}<small>${esc(t('tracks', all.length))}</small></span></button>` : '') +
@@ -2031,7 +2036,7 @@ async function vPlaylist(id) {
     social('lfollow', { id, owner: info.owner, on }).catch(() => {});
   };
   const sv = $('#pl-save'); if (sv) sv.onclick = () => { toggleSaved(Object.assign({}, info, { count: all.length, th: info.th || (all[0] && all[0].th) })); route(true); };
-  const sh = $('#pl-share'); if (sh) sh.onclick = () => sendSheet({ title: info.name, id, th: info.th || (all[0] && all[0].th), list: all, snapshot: (info.own || id === 'LIKED') && !/^MX/.test(id) });
+  const sh = $('#pg-share'); if (sh) sh.onclick = () => sendSheet({ title: info.name, id, th: info.th || (all[0] && all[0].th), list: all, snapshot: (info.own || id === 'LIKED') && !/^MX/.test(id) });
 }
 function sortSheet(id, name) {
   const k = getSort(id);
@@ -3205,6 +3210,7 @@ function watchStart() {
     toast(t('tapVideo'));
   }, 2200);
 }
+function paintPageShuf() { const b = $('#pl-shuf'); if (b) b.classList.toggle('on', !!(P.shuf && P.from && P.from.id === b.dataset.id)); }
 function toggleShuffle() {
   if (!P.q.length) return;
   const cur = P.q[P.i]; const tm = P.ready ? P.yt.getCurrentTime() : 0;
@@ -3365,7 +3371,7 @@ function updateNow() {
     `<button class="ibtn" id="m-like">${icon('favorite')}</button><button class="ibtn" id="m-play">${icon('play_arrow', 1)}</button><div class="bar"><i id="m-bar"></i></div>`;
   $('#p-title').innerHTML = pumpTitle(tr.title); { const pt = $('#p-title'); pt.dir = /[\u0590-\u05FF\u0600-\u06FF]/.test(tr.title) ? 'rtl' : 'ltr'; pt.style.textAlign = document.documentElement.dir === 'rtl' ? 'right' : 'left'; } $('#p-artist').textContent = tr.artist;
   $('#p-from-l').textContent = t('playingFrom'); $('#p-from').textContent = P.from ? P.from.name : '';
-  $('#p-shuf').classList.toggle('on', P.shuf);
+  $('#p-shuf').classList.toggle('on', P.shuf); paintPageShuf();
   const rp = $('#p-rep'); rp.classList.toggle('on', P.rep !== 'off'); rp.classList.toggle('one', P.rep === 'one');
   rp.innerHTML = icon(P.rep === 'one' ? 'repeat_one' : 'repeat');
   updatePlayBtns(); updateLikeBtns();
