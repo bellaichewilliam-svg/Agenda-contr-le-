@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.02';
+const VERSION = '2.03';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -344,9 +344,19 @@ function trackPlay(tr) {
   if (DEMO || !S.server) return;
   fetch('/api/track', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'play', vid: tr.vid, title: tr.title, artist: tr.artist }) }).catch(() => {});
 }
+// mémoire du téléphone (IndexedDB) : le contenu des listes est gardé, et rechargé seulement s'il a changé sur YouTube
+// (avant : chaque ouverture de Mixo rechargeait toutes les listes = ~120 points de la limite YouTube à chaque fois)
+const IDB = (() => {
+  let dbp = null;
+  const db = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open('mixo', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  return {
+    get: k => db().then(d => new Promise(res => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); })).catch(() => undefined),
+    set: (k, v) => db().then(d => new Promise(res => { const tx = d.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(true); tx.onerror = () => res(false); })).catch(() => false)
+  };
+})();
 async function loadPlaylists() {
   const it = await all('playlists', { part: 'snippet,contentDetails', mine: true });
-  S.playlists = it.map((p, i) => ({ id: p.id, name: p.snippet.title, th: thumb(p.snippet), count: p.contentDetails.itemCount, pos: i, own: true }));
+  S.playlists = it.map((p, i) => ({ id: p.id, name: p.snippet.title, th: thumb(p.snippet), count: p.contentDetails.itemCount, pos: i, own: true, sig: (p.etag || '') + '|' + p.contentDetails.itemCount }));
   LS.set('myPl', S.playlists.map(p => p.id));
 }
 // listes des autres (albums, listes YouTube Music…) ajoutées par lien : gardées sur l'appareil
@@ -372,10 +382,23 @@ async function plMeta(id) {
   return S.plMeta[id] = p ? { id, name: p.snippet.title, th: thumb(p.snippet), count: p.contentDetails.itemCount, chName: p.snippet.channelTitle, own: !!(meId() && p.snippet.channelId === meId()) } : { id, name: '', th: '', own: false };
 }
 async function loadLiked() {
+  // titres likés gardés sur le téléphone : on vérifie seulement (1 point) si la liste a changé sur YouTube
+  let probe = '';
+  if (!DEMO) {
+    try { const j = await yt('playlistItems', { part: 'contentDetails', playlistId: 'LL', maxResults: 1 }); probe = ((j.pageInfo || {}).totalResults || 0) + '|' + (((j.items || [])[0] || {}).contentDetails || {}).videoId; } catch (e) { if (e.message === 'auth' || e.message === 'nochannel') throw e; }
+    const c = await IDB.get('liked');
+    if (c && c.list && probe && c.probe === probe && Date.now() - c.at < 7 * 864e5) {
+      S.liked = c.list; S.likedSet = new Set(S.liked.map(x => x.vid));
+      const q = LS.get('likeQ', []); q.forEach(x => { if (x.r === 'like' && !S.likedSet.has(x.vid) && x.tr) { S.liked.unshift(x.tr); S.likedSet.add(x.vid); } else if (x.r !== 'like') { S.likedSet.delete(x.vid); S.liked = S.liked.filter(y => y.vid !== x.vid); } });
+      if (q.length) setTimeout(flushLikes, 3000);
+      return S.liked;
+    }
+  }
   const it = await all('videos', { part: 'snippet,contentDetails', myRating: 'like' }, 1500);
   const n = it.length;
   S.liked = it.map((v, i) => mkTrack(v.id, v.snippet.title, v.snippet.channelTitle, thumb(v.snippet), { added: n - i, pos: i, dur: iso(v.contentDetails.duration), ch: v.snippet.channelId }));
   S.likedSet = new Set(S.liked.map(x => x.vid));
+  if (!DEMO && probe) IDB.set('liked', { probe, at: Date.now(), list: S.liked.slice() });
   // J'aime pas encore envoyés à YouTube (limite du jour atteinte) : on les affiche quand même, puis on les envoie
   const q = LS.get('likeQ', []);
   q.forEach(x => { if (x.r === 'like' && !S.likedSet.has(x.vid)) { S.likedSet.add(x.vid); if (x.tr) S.liked.unshift(Object.assign({}, x.tr, { added: n + 1 })); } else if (x.r === 'none' && S.likedSet.has(x.vid)) { S.likedSet.delete(x.vid); S.liked = S.liked.filter(y => y.vid !== x.vid); } });
@@ -408,6 +431,13 @@ async function loadItems0(id) {
   if (id === 'LIKED') { if (!S.liked) await loadLiked(); return S.liked; }
   if (S.items[id]) return S.items[id];
   if (/^MX/.test(id)) { await plMeta(id); return S.items[id] || []; }
+  // déjà sur le téléphone et inchangée sur YouTube : rien à demander (0 point)
+  const pm = (S.playlists || []).find(p => p.id === id), sig = pm && pm.sig ? pm.sig : '';
+  const c = DEMO ? null : await IDB.get('pl:' + id);
+  if (c && c.items && ((sig && c.sig === sig && Date.now() - c.at < 14 * 864e5) || (!sig && Date.now() - c.at < 864e5))) {
+    if (S.items[id]) return S.items[id];
+    S.items[id] = c.items; S.hidden[id] = c.hidden || 0; return c.items;
+  }
   const it = await all('playlistItems', { part: 'snippet,contentDetails', playlistId: id });
   let hidden = 0; const out = [];
   it.forEach(x => {
@@ -416,7 +446,7 @@ async function loadItems0(id) {
     out.push(mkTrack(x.contentDetails.videoId, sn.title, sn.videoOwnerChannelTitle, thumb(sn), { added: Date.parse(sn.publishedAt) || 0, pos: sn.position, itemId: x.id, ch: sn.videoOwnerChannelId }));
   });
   S.items[id] = out; S.hidden[id] = hidden;
-  fillDurations(id, out);
+  fillDurations(id, out).then(() => { if (!DEMO && S.items[id] === out) IDB.set('pl:' + id, { sig, at: Date.now(), items: out, hidden }); });
   return out;
 }
 async function fillDurations(id, list) {
