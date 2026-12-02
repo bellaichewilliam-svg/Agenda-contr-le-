@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.08';
+const VERSION = '2.09';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -1323,10 +1323,18 @@ function newAgo(ms) {
 }
 // nouveautés de vos artistes : la liste « uploads » de chaque chaîne (1 point par artiste), gardée 12 h
 async function newFromArtists(force) {
-  if (!force) { const c = memGet('newA', 'v1', 12 * 3600e3); if (c) return c; }
+  if (!force) { const c = memGet('newA', 'v1', 12 * 3600e3); if (c && c.length) return c; }
   const seen = new Set(), chans = [];
   follows().forEach(f => { if (f.ch && !seen.has(f.ch)) { seen.add(f.ch); chans.push({ ch: f.ch, name: f.name, fol: true }); } });
   topArtists(14).forEach(a => { const ch = a.tr && a.tr.ch; if (ch && /^UC/.test(ch) && !seen.has(ch)) { seen.add(ch); chans.push({ ch, name: a.artist }); } });
+  // nouveau téléphone ou nouvelle appli (rien d'écouté ici encore) : les artistes de vos titres likés et de vos listes YouTube
+  if (chans.length < 24) {
+    const cnt = new Map(), nm = {};
+    [].concat((S.liked || []).slice(0, 300), ...(S.playlists || []).map(p => (S.items[p.id] || []).slice(0, 150))).forEach(x => {
+      if (x && x.ch && /^UC/.test(x.ch) && !seen.has(x.ch)) { cnt.set(x.ch, (cnt.get(x.ch) || 0) + 1); nm[x.ch] = nm[x.ch] || x.chName || x.artist; }
+    });
+    [...cnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 24 - chans.length).forEach(([ch]) => { seen.add(ch); chans.push({ ch, name: nm[ch] }); });
+  }
   const list = chans.slice(0, 24), since = Date.now() - 75 * 864e5, found = [];
   for (let k = 0; k < list.length; k += 6) {
     await Promise.all(list.slice(k, k + 6).map(c => yt('playlistItems', { part: 'snippet,contentDetails', playlistId: 'UU' + c.ch.slice(2), maxResults: 6 }).then(j => {
@@ -1344,7 +1352,7 @@ async function newFromArtists(force) {
     .sort((a, b) => b.added - a.added)
     .forEach(x => { const k = dupKey(x); if (!keys.has(k)) { keys.add(k); out.push(x); } });
   const res = out.slice(0, 40);
-  memSet('newA', 'v1', res, 2);
+  if (res.length) memSet('newA', 'v1', res, 2); // une liste vide n'est jamais gardée
   return res;
 }
 // nouveautés par style (mémoire partagée du serveur ; on lui passe le jeton pour qu'il rafraîchisse si besoin)
