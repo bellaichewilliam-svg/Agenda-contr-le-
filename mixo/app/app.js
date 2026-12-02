@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.91';
+const VERSION = '1.92';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2884,8 +2884,18 @@ function endOfQueue() {
   }
   else { P.playing = false; updatePlayBtns(); }
 }
+// avant « suivant » / « précédent » : on se recale sur la vidéo qui joue vraiment
+function syncIdx() {
+  try {
+    const vid = (P.yt.getVideoData() || {}).video_id;
+    if (!vid || (P.q[P.i] && P.q[P.i].vid === vid)) return;
+    const cand = (P.map || P.q.map((_, i) => i)).filter(i => P.q[i] && P.q[i].vid === vid);
+    if (cand.length) P.i = cand.reduce((a, b) => Math.abs(b - P.i) < Math.abs(a - P.i) ? b : a);
+  } catch (e) {}
+}
 function next() {
   if (!P.q.length) return;
+  if (P.ready && !P.cued) syncIdx();
   if (P.i + 1 >= P.q.length) return endOfQueue();
   P.skip = true;
   const k = P.ready ? kOf(P.i + 1) : -1;
@@ -2894,6 +2904,7 @@ function next() {
 }
 function prev() {
   if (!P.q.length) return;
+  if (P.ready && !P.cued) syncIdx();
   if (P.ready && P.yt.getCurrentTime && P.yt.getCurrentTime() > 3) { P.yt.seekTo(0); return; }
   if (P.i <= 0) { P.ready && P.yt.seekTo(0); return; }
   P.skip = true;
