@@ -670,3 +670,9 @@ h2.sec .cnt{font-size:14px;color:var(--tx3);font-weight:600;margin-inline-start:
 .pinl h6{display:none}
 .pinl .chips{flex-wrap:nowrap;overflow-x:auto;max-height:none;padding-bottom:2px}
 @media (max-height:660px){.ti{padding-top:12px}.prog{padding-top:8px}.ctl .ibtn{width:46px;height:46px}.pacts{margin-top:6px}.pinl{margin-top:8px}}
+
+.bsl-dots{display:flex;justify-content:center;gap:6px;padding-top:2px}
+.bsl-dots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.25);transition:width .2s,background .2s}
+.bsl-dots i.on{width:16px;background:rgba(255,255,255,.7)}
+.bsl.slide-l .bsl-vp{animation:bslL .28s cubic-bezier(.2,.8,.2,1)}.bsl.slide-r .bsl-vp{animation:bslR .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes bslL{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}@keyframes bslR{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}

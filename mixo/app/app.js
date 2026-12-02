@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.97';
+const VERSION = '1.98';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -1590,8 +1590,17 @@ function prepareAhead() {
   if (sd) mixNext(sd).then(l => { if (l.length >= 3) appendQueue(l.slice(0, 25)); }).catch(() => {});
 }
 // Ambiances : une liste YouTube choisie par thème (gardée 7 jours sur le téléphone)
-const MOODS = [['calme', '#3E6E8E'], ['blues', '#2F4A7A'], ['fete', '#A0306A'], ['sport', '#B4462B'], ['jazz', '#7A5A2E'], ['rock', '#5A5A62'], ['soul', '#6B3E8E'], ['y80', '#2E7A6A'], ['y90', '#8E6A2E'], ['y2000', '#3E5A8E'], ['fr', '#2E5E8E'], ['he', '#2E6E5A'], ['orient', '#8E4A2E']];
-const MOODQ = { calme: 'chill relaxing music playlist', blues: 'best blues songs playlist', fete: 'party hits playlist', sport: 'workout music playlist', jazz: 'jazz classics playlist', rock: 'classic rock hits playlist', soul: 'rnb soul classics playlist', y80: '80s greatest hits playlist', y90: '90s greatest hits playlist', y2000: '2000s hits playlist', fr: 'chanson française classiques playlist', he: 'שירים ישראליים להיטים פלייליסט', orient: 'musique orientale playlist' };
+const MOODS = [['calme', '#3E6E8E'], ['shabbat', '#7A6A2E'], ['blues', '#2F4A7A'], ['fete', '#A0306A'], ['sport', '#B4462B'], ['jazz', '#7A5A2E'], ['rock', '#5A5A62'], ['soul', '#6B3E8E'], ['y80', '#2E7A6A'], ['y90', '#8E6A2E'], ['y2000', '#3E5A8E'], ['fr', '#2E5E8E'], ['he', '#2E6E5A'], ['orient', '#8E4A2E']];
+const MOODQ = { calme: 'chill relaxing music playlist', shabbat: 'שירי שבת פלייליסט', blues: 'best blues songs playlist', fete: 'party hits playlist', sport: 'workout music playlist', jazz: 'jazz classics playlist', rock: 'classic rock hits playlist', soul: 'rnb soul classics playlist', y80: '80s greatest hits playlist', y90: '90s greatest hits playlist', y2000: '2000s hits playlist', fr: 'chanson française classiques playlist', he: 'שירים ישראליים להיטים פלייליסט', orient: 'musique orientale playlist' };
+// l'identifiant de la liste YouTube d'une ambiance (gardé 7 jours sur le téléphone)
+async function moodListId(k) {
+  const cache = LS.get('moods', {}), c = cache[k];
+  if (c && Date.now() - c.ts < 7 * 864e5) return c.id;
+  const sr = await yt('search', { part: 'snippet', type: 'playlist', maxResults: 5, q: MOODQ[k] });
+  const p = (sr.items || [])[0]; if (!p) return null;
+  S.plMeta[p.id.playlistId] = { id: p.id.playlistId, name: t('m_' + k), th: thumb(p.snippet), count: 0, chName: p.snippet.channelTitle, own: false };
+  cache[k] = { id: p.id.playlistId, ts: Date.now() }; LS.set('moods', cache); return p.id.playlistId;
+}
 async function openMood(k) {
   const cache = LS.get('moods', {}), c = cache[k];
   if (c && Date.now() - c.ts < 7 * 864e5) { location.hash = '#/pl/' + encodeURIComponent(c.id); return; }
@@ -1643,15 +1652,27 @@ function bslHTML(items) {
   const rows = items.map(p => `<div class="bsr">${esc(p.name)}</div>`).join('');
   return `<div class="bsl" id="bsl"><div class="bsl-vp"><div class="bsl-list">${rows}</div>` +
     `<a class="bsl-pill" id="bsl-pill"><div class="bsl-lens">${rows}</div></a></div>` +
-    `</div>`;
+    `<div class="bsl-dots"><i class="on"></i><i></i></div></div>`;
 }
-function mountBSL(items) {
+function mountBSL(items0) {
   const box = $('#bsl'); if (!box) return;
+  // 2 roulettes : mes listes, et en glissant vers le côté, des ambiances proposées (pas dans mes listes)
+  const pages = [items0, MOODS.map(m => ({ id: 'mood:' + m[0], name: t('m_' + m[0]) }))];
+  let page = 0, items = pages[0];
   const ROW = 44, list = box.querySelector('.bsl-list'), lens = box.querySelector('.bsl-lens'), pill = $('#bsl-pill');
   const vpH = box.querySelector('.bsl-vp').clientHeight, center = vpH / 2 - ROW / 2;
   const meas = document.createElement('span'); meas.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap'; document.body.appendChild(meas);
   let i = 0, beat = 0, paused = false;
-  const rows = [...list.children];
+  let rows = [...list.children];
+  const dots = box.querySelectorAll('.bsl-dots i');
+  const switchPage = dir => {
+    page = (page + dir + 2) % 2; items = pages[page];
+    const html = items.map(p => `<div class="bsr">${esc(p.name)}</div>`).join('');
+    list.innerHTML = html; lens.innerHTML = html; rows = [...list.children];
+    dots.forEach((d, k) => d.classList.toggle('on', k === page));
+    box.classList.remove('slide-l', 'slide-r'); void box.offsetWidth; box.classList.add(dir > 0 ? 'slide-l' : 'slide-r');
+    i = 0; beat++; set(0, true);
+  };
   // effet roulette : les lignes s'inclinent et pâlissent en s'éloignant du centre
   const wheel = pos => rows.forEach((r, j) => { const d = j - pos, a = Math.min(Math.abs(d), 4); r.style.transform = `perspective(400px) rotateX(${Math.max(-70, Math.min(70, -d * 22))}deg) scale(${1 - a * 0.07})`; r.style.opacity = String(Math.max(0, 1 - a * 0.28)); });
   const set = (k, instant) => {
@@ -1681,15 +1702,19 @@ function mountBSL(items) {
   const vp = box.querySelector('.bsl-vp');
   let drag = null, swiped = 0;
   const place = pos => { const y = center - pos * ROW; [list, lens].forEach(el => { el.style.transition = 'none'; }); list.style.transform = `translateY(${y}px)`; lens.style.transform = `translateY(${y - center}px)`; wheel(pos); };
-  vp.addEventListener('pointerdown', e => { paused = true; drag = { y0: e.clientY, i0: i, last: e.clientY, t: performance.now(), v: 0, moved: false }; try { vp.setPointerCapture(e.pointerId); } catch (er) {} });
+  vp.addEventListener('pointerdown', e => { paused = true; drag = { x0: e.clientX, y0: e.clientY, i0: i, last: e.clientY, t: performance.now(), v: 0, moved: false }; try { vp.setPointerCapture(e.pointerId); } catch (er) {} });
   vp.addEventListener('pointermove', e => {
-    if (!drag) return; const now = performance.now(), dy = e.clientY - drag.y0;
+    if (!drag) return; const now = performance.now(), dy = e.clientY - drag.y0, dx = e.clientX - drag.x0;
+    if (!drag.moved && !drag.side && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.3) drag.side = true;
+    if (drag.side) return;
     if (Math.abs(dy) > 6) drag.moved = true;
     drag.v = (e.clientY - drag.last) / Math.max(1, now - drag.t); drag.last = e.clientY; drag.t = now;
     if (drag.moved) place(Math.max(-0.4, Math.min(items.length - 0.6, drag.i0 - dy / ROW)));
   });
   const endDrag = e => {
     if (!drag) return; const d = drag; drag = null;
+    // glisser sur le côté : on passe d'une roulette à l'autre
+    if (d.side) { const dx = e.clientX - d.x0; swiped = Date.now(); if (Math.abs(dx) > 40) switchPage(dx < 0 ? 1 : -1); return; }
     if (!d.moved) return;
     swiped = Date.now();
     // élan : un geste rapide fait défiler plusieurs listes
@@ -1707,7 +1732,11 @@ function mountBSL(items) {
   pill.onclick = e => e.preventDefault();
   const playPicked = async () => {
     const it = items[i]; toast(t('loading'));
-    try { const L = await loadItems(it.id); if (L && L.length) playList(L, 0, { type: 'pl', id: it.id, name: it.name }); else toast(t('noResult')); }
+    try {
+      let id = it.id;
+      if (/^mood:/.test(id)) { id = await moodListId(id.slice(5)); if (!id) return toast(t('noResult')); }
+      const L = await loadItems(id); if (L && L.length) playList(L, 0, { type: 'pl', id, name: it.name }); else toast(t('noResult'));
+    }
     catch (er) { if (er.message === 'quota') toast(t('limitMsg')); else if (er.message !== 'auth') toast(t('errLoad')); }
   };
 }
