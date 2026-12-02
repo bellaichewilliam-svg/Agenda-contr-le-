@@ -91,15 +91,13 @@ public class MainActivity extends Activity {
         fullView = view; fullCb = cb;
         root.addView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         web.setVisibility(View.GONE);
-        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE); // plein écran : en paysage
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
       }
       @Override public void onHideCustomView() {
         if (fullView == null) return;
         root.removeView(fullView); fullView = null;
         web.setVisibility(View.VISIBLE);
-        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-        getWindow().getDecorView().setSystemUiVisibility(0);
+        applyBars();
         if (fullCb != null) fullCb.onCustomViewHidden();
         fullCb = null;
       }
@@ -124,6 +122,15 @@ public class MainActivity extends Activity {
     if ("https".equals(d.getScheme()) && "mixo-app.vercel.app".equals(d.getHost())) { web.loadUrl(d.toString()); return true; }
     return false;
   }
+
+  // le téléphone tourné en paysage : on cache les barres du téléphone (la vidéo prend tout l'écran, voir app.css)
+  void applyBars() {
+    boolean land = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+    getWindow().getDecorView().setSystemUiVisibility(land || fullView != null
+        ? View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        : 0);
+  }
+  @Override public void onConfigurationChanged(android.content.res.Configuration c) { super.onConfigurationChanged(c); applyBars(); }
 
   @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); handle(i); }
 

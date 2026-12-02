@@ -703,3 +703,10 @@ html[dir=rtl] .lyr p{transform-origin:right center}
 .lyc .ibtn .ms{font-size:34px}
 .lyplay{width:58px;height:58px;border-radius:50%;background:var(--ac);color:#0B0B0E;display:flex;align-items:center;justify-content:center}
 .lyplay .ms{font-size:34px}
+/* téléphone tourné en paysage, lecteur ouvert : la vidéo prend tout l'écran (comme YouTube), retour au portrait = lecteur normal */
+@media (orientation: landscape) and (max-height: 560px) {
+  #player.open .art{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;aspect-ratio:auto;border-radius:0;z-index:70;background:#000;margin:0}
+  #player.open{z-index:58}
+  #player.open .art .artfs{display:none}
+  #player.open .art .artsp{display:flex}
+}
