@@ -143,7 +143,7 @@ h2.sec{font-size:21px;font-weight:700;letter-spacing:-.3px;margin:26px 16px 12px
 
 /* feuilles */
 .dim{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:60;animation:fade .2s}
-.sheet{position:fixed;left:0;right:0;bottom:0;background:var(--s1);border-radius:22px 22px 0 0;z-index:61;padding:10px 0 calc(18px + var(--safe-b));max-height:85dvh;overflow:auto;animation:up .25s cubic-bezier(.2,.8,.2,1)}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:var(--s1);border-radius:22px 22px 0 0;z-index:61;padding:10px 0 calc(18px + var(--safe-b) + var(--hidden-b,0px));max-height:min(85dvh,88svh);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;animation:up .25s cubic-bezier(.2,.8,.2,1)}
 @keyframes up{from{transform:translateY(100%)}to{transform:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 .grab{width:38px;height:4px;border-radius:2px;background:var(--s3);margin:0 auto 14px}
@@ -676,3 +676,5 @@ h2.sec .cnt{font-size:14px;color:var(--tx3);font-weight:600;margin-inline-start:
 .bsl-dots i.on{width:16px;background:rgba(255,255,255,.7)}
 .bsl.slide-l .bsl-vp{animation:bslL .28s cubic-bezier(.2,.8,.2,1)}.bsl.slide-r .bsl-vp{animation:bslR .28s cubic-bezier(.2,.8,.2,1)}
 @keyframes bslL{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}@keyframes bslR{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}
+/* dans un navigateur (Brave…), la barre du bas peut cacher la fin des menus : marge en plus */
+@media (display-mode: browser){:root{--hidden-b:48px}}

@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.98';
+const VERSION = '1.99';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -653,7 +653,13 @@ function sendSheet(o) {
   const row = p => `<button class="pp${sel.has(p.cid) ? ' on' : ''}" data-cid="${esc(p.cid)}">${avatarHTML(p)}<span class="nm">${esc(p.name)}</span><span class="ck">${icon(sel.has(p.cid) ? 'check_circle' : 'radio_button_unchecked', sel.has(p.cid))}</span></button>`;
   const draw = (items, empty) => { list.innerHTML = items.length ? items.map(row).join('') : `<div class="note">${esc(empty)}</div>`; };
   const upd = () => { btn.disabled = !sel.size; btn.querySelector('span').textContent = sel.size > 1 ? t('sendN', sel.size) : t('send'); };
-  social('friends').then(j => { friends = j.items || []; if (typeof j.visible === 'boolean') LS.set('visible', j.visible); if (!$('#ss-q').value) draw(friends, t('noFriends')); }).catch(() => draw([], t('errLoad')));
+  // amis = ceux avec qui on a échangé, puis ceux qu'on suit, puis les autres personnes de Mixo
+  const merge = (...ls) => { const seen = new Set(), me = meId(); return ls.flat().filter(x => x && x.cid && x.cid !== me && !seen.has(x.cid) && seen.add(x.cid)); };
+  Promise.all([social('friends').catch(() => ({})), social('following').catch(() => ({})), social('reco').catch(() => ({}))]).then(([a, b, c]) => {
+    if (typeof a.visible === 'boolean') LS.set('visible', a.visible);
+    friends = merge(a.items || [], b.items || [], c.items || []);
+    if (!$('#ss-q') || !$('#ss-q').value) draw(friends, t('noFriends'));
+  });
   let qt = 0;
   $('#ss-q').oninput = e => {
     clearTimeout(qt); const q = e.target.value.trim();
@@ -1757,7 +1763,7 @@ function vLibrary() {
   else if (!S.playlists) h += loadingBox();
   else {
     const L = libSorted(k);
-    h += `<div id="lib-rows">` + L.map(p => `<a class="li" data-id="${esc(p.id)}" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><div class="t"><b>${esc(p.name)}</b><span>${esc(t(p.own ? 'list' : 'savedList'))} · ${esc(t('tracks', p.count))}</span></div>${k === 'custom' ? `<span class="ibtn drag">${icon('drag_indicator')}</span>` : ''}</a>`).join('') + `</div>`;
+    h += `<div id="lib-rows">` + L.map(p => `<a class="li" data-id="${esc(p.id)}" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><div class="t"><b>${esc(p.name)}</b><span>${esc(t(p.own ? 'list' : 'savedList'))} · ${esc(t('tracks', realCount(p)))}</span></div>${k === 'custom' ? `<span class="ibtn drag">${icon('drag_indicator')}</span>` : ''}</a>`).join('') + `</div>`;
     if (!L.length) h += `<div class="soon">${icon('info')}<span>${esc(t(S.noChannel ? 'noChannel' : 'noPl'))}</span></div>`;
     h += `<a class="li" href="#/import"><span class="lk addc imp">${icon('download')}</span><div class="t"><b>${esc(t('impTitle'))}</b><span>${esc(t('impSub'))}</span></div></a>`;
     h += `<button class="li" id="lib-new"><span class="lk addc">${icon('add')}</span><div class="t"><b>${esc(t('newList'))}</b></div></button>` +
@@ -2416,6 +2422,7 @@ function removeDupes(id, name, list) {
     });
 }
 async function addTo(tr, p) {
+  goneFrom.delete(p.id + '|' + (tr.vid || dupKey(tr)));
   // liste importée : ajout sur le serveur Mixo (aucune limite YouTube)
   if (p.imp || (S.plMeta[p.id] || {}).mineImp || LS.get('myImp', []).includes(p.id)) {
     const L = S.items[p.id] || (S.items[p.id] = []);
@@ -2433,6 +2440,7 @@ async function addTo(tr, p) {
   } catch (e) { if (e.message === 'quota') toast(t('limitMsg')); else if (e.message !== 'auth') toast(t('errLoad')); }
 }
 async function removeFrom(tr, plId, quiet) {
+  goneFrom.add(plId + '|' + (tr.vid || dupKey(tr)));
   // liste importée : on la met à jour sur le serveur Mixo (aucune limite YouTube)
   if ((S.plMeta[plId] || {}).mineImp || LS.get('myImp', []).includes(plId)) {
     if (S.items[plId]) S.items[plId] = S.items[plId].filter(x => x !== tr && !(x.vid && x.vid === tr.vid) && !(!x.vid && x.title === tr.title && x.artist === tr.artist));
@@ -2571,8 +2579,8 @@ const artistCache = {};
 async function vArtist(ch, name) {
   const v = $('#view');
   const back = `<div class="pl-top art-top"><button class="ibtn" onclick="history.length>1?history.back():location.hash='#/'">${icon('arrow_back')}</button></div>`;
-  const mine = [].concat(S.liked || [], ...Object.values(S.items)).filter((x, i, a) => (x.ch === ch || norm(x.artist) === norm(name)) && a.findIndex(y => y.vid === x.vid) === i);
-  if (!artistCache[ch]) { const mc = memGet('artist2', ch, 3 * 864e5); if (mc) { artistCache[ch] = mc; mc.albums.forEach(p => S.plMeta[p.id] = p); } }
+  const mine = [].concat(S.liked || [], ...Object.values(S.items), P.q || []).filter((x, i, a) => (x.ch === ch || norm(x.artist) === norm(name)) && a.findIndex(y => y.vid === x.vid) === i);
+  if (!artistCache[ch]) { const mc = memGet('artist2', ch, 3 * 864e5); if (mc && ((mc.tracks || []).length || (mc.albums || []).length)) { artistCache[ch] = mc; mc.albums.forEach(p => S.plMeta[p.id] = p); } }
   if (!artistCache[ch]) {
     v.innerHTML = back + `<div class="ahead"><h1>${esc(name)}</h1></div>` + loadingBox();
     try {
@@ -2587,6 +2595,13 @@ async function vArtist(ch, name) {
         }).catch(() => ({ items: [] }))
       ]);
       a.tracks = (u.items || []).filter(x => x.snippet.videoOwnerChannelTitle).map((x, i) => mkTrack(x.contentDetails.videoId, x.snippet.title, x.snippet.videoOwnerChannelTitle, thumb(x.snippet), { added: Date.parse(x.snippet.publishedAt) || 0, pos: i, ch }));
+      // chaîne dont la liste « mises en ligne » revient vide : on essaie ses vidéos publiques, puis une recherche sur la chaîne
+      if (!a.tracks.length) {
+        const mk = (items, vidOf) => (items || []).map((x, i) => mkTrack(vidOf(x), decodeHTML(x.snippet.title), x.snippet.videoOwnerChannelTitle || x.snippet.channelTitle || a.name, thumb(x.snippet), { added: Date.parse(x.snippet.publishedAt) || i, ch }));
+        const lf = await yt('playlistItems', { part: 'snippet,contentDetails', playlistId: 'UULF' + ch.slice(2), maxResults: 50 }).catch(() => ({ items: [] }));
+        a.tracks = mk((lf.items || []).filter(x => x.snippet.title !== 'Private video' && x.snippet.title !== 'Deleted video'), x => x.contentDetails.videoId);
+        if (!a.tracks.length) { const sv = await yt('search', { part: 'snippet', type: 'video', channelId: ch, order: 'date', maxResults: 50 }).catch(() => ({ items: [] })); a.tracks = mk(sv.items, x => x.id.videoId); }
+      }
       a.albums = (pl.items || []).map(p => ({ id: p.id, name: decodeHTML(p.snippet.title).replace(/^Album\s*[-·:]\s*/i, ''), th: thumb(p.snippet), count: p.contentDetails.itemCount, chName: a.name, own: false }));
       // les albums officiels (listes « OLAK5uy_ » de YouTube Music) : la chaîne ne les liste pas toujours
       const na = norm(a.name);
@@ -2598,7 +2613,7 @@ async function vArtist(ch, name) {
       // les vrais albums d'abord, puis les autres listes de l'artiste
       a.albums.sort((x, y) => (/^OLAK5uy_/.test(y.id) ? 1 : 0) - (/^OLAK5uy_/.test(x.id) ? 1 : 0));
       a.albums.forEach(p => S.plMeta[p.id] = p);
-      artistCache[ch] = a; memSet('artist2', ch, a, 25);
+      artistCache[ch] = a; if (a.tracks.length || a.albums.length) memSet('artist2', ch, a, 25);
     } catch (e) { if (e.message === 'auth') return; artistCache[ch] = { name, av: '', subs: 0, tracks: [], albums: [] }; }
     if (!location.hash.startsWith('#/artist/' + encodeURIComponent(ch))) return;
   }
@@ -3101,7 +3116,16 @@ function myListMeta(id) {
   const p = (S.playlists || []).find(x => x.id === id) || S.plMeta[id] || {}, ix = getIdx()[id] || {};
   return { name: p.name || ix.n || '', th: (LS.get('covers', {})[id]) || p.th || ix.th || '', imp: /^MX/.test(id) };
 }
+// nombre réel de titres (une liste importée peut perdre les titres introuvables sur YouTube)
+function realCount(p) { const L = S.items[p.id]; if (L) return L.length; const ix = getIdx()[p.id]; return ix && ix.v ? ix.v.length : p.count; }
+// le titre joue depuis cette liste : il y est forcément (sauf si on vient de l'en retirer)
+const goneFrom = new Set();
+const fromHas = (id, tr) => !!(P.from && P.from.type === 'pl' && P.from.id === id && (P.orig || []).includes(tr) && !goneFrom.has(id + '|' + (tr.vid || dupKey(tr))));
 function listHas(id, tr) {
+  if (listHas0(id, tr)) return true;
+  return fromHas(id, tr);
+}
+function listHas0(id, tr) {
   const k = dupKey(tr);
   if (S.items[id]) return S.items[id].some(x => (x.vid && x.vid === tr.vid) || dupKey(x) === k);
   const ix = getIdx()[id]; return !!(ix && ix.v && (ix.v.includes(tr.vid) || ix.v.includes('t:' + k)));
@@ -3110,6 +3134,7 @@ function renderInLists(tr) {
   const box = $('#p-in'); if (!box || !tr) return;
   const played = LS.get('plPlayed', {});
   const ids = [...new Set(myListIds().concat(Object.keys(getIdx()).filter(id => (LS.get('myPl', []).includes(id) || LS.get('myImp', []).includes(id)))))];
+  if (P.from && P.from.type === 'pl' && !ids.includes(P.from.id) && (LS.get('myImp', []).includes(P.from.id) || (S.plMeta[P.from.id] || {}).mineImp)) ids.unshift(P.from.id);
   const inIds = ids.filter(id => listHas(id, tr));
   // un toucher = retirer (liste en vert) ou ajouter (liste grise) ; les listes les plus écoutées sont proposées
   const others = ids.filter(id => !inIds.includes(id)).sort((a, b) => (played[b] || 0) - (played[a] || 0)).slice(0, Math.max(0, (innerHeight < 800 ? 2 : 4) - inIds.length));
@@ -3299,6 +3324,7 @@ function bindPlayer() {
     if (!P.ready || !P.q.length || !P.yt.getDuration || P.cued) return;
     const d = P.yt.getDuration() || 0, c = P.yt.getCurrentTime() || 0;
     paintProg(d ? c / d : 0, c, d);
+    if (P.tick % 4 === 0 && d && 'mediaSession' in navigator && navigator.mediaSession.setPositionState) { try { navigator.mediaSession.setPositionState({ duration: d, position: Math.min(c, d), playbackRate: P.playing ? (P.rate || 1) : 1 }); } catch (e) {} }
     if (++P.tick % 10 === 0 && P.playing) saveNow(c);
     if (P.sleepAt && Date.now() >= P.sleepAt) sleepNow();
     if (P.cur && P.cur.tr === P.q[P.i]) { P.cur.max = Math.max(P.cur.max, c); if (d) P.cur.dur = d; }
