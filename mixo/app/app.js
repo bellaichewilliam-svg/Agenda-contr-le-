@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.80';
+const VERSION = '1.81';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -1523,6 +1523,15 @@ async function mixNext(seed) {
   const keys = new Set(P.q.map(dupKey));
   return det.filter(x => { const k = dupKey(x); if (keys.has(k) || isBanned(x) || (avoidLive() && isLive(x)) || (x.dur && (x.dur > 900 || x.dur < 60))) return false; keys.add(k); return true; });
 }
+// point de départ de la suite : le titre qui a lancé le mix, sinon un titre de la liste de la personne
+function seedTrack() {
+  const b = (P.base || []).filter(x => x.vid);
+  // mix : les 12 premiers titres du mix (les plus proches du titre de départ) ; liste : ses 50 premiers
+  if (b.length) return b[Math.floor(Math.random() * Math.min(b.length, P.mix ? 12 : 50))];
+  if (P.mix && P.mix.first && P.mix.first.vid) return P.mix.first;
+  let j = P.q.length - 1; while (j >= 0 && !(P.q[j] && P.q[j].vid)) j--;
+  return j >= 0 ? P.q[j] : null;
+}
 function prepareAhead() {
   if (!P.ready || P.cued || !P.q.length) return;
   // longue liste : le lecteur ne connaît qu'une partie des titres, on avance la fenêtre avant d'en atteindre le bout
@@ -1530,12 +1539,12 @@ function prepareAhead() {
   if (k >= 0 && k >= P.clen - 3 && qAt(P.clen - 1) < P.q.length - 1) growChunk();
   // fin de la liste proche : on ajoute la suite (Mon Flow, répéter, ou titres du même style)
   // préparé tôt (dès qu'il reste moins de 80 titres), de préférence quand l'appli est ouverte
-  if (P.q.length - P.i > 80 || P.aheadFor === P.q.length) return;
+  if (P.q.length - P.i > (P.aheadFor ? 12 : 80) || P.aheadFor === P.q.length) return;
   P.aheadFor = P.q.length;
   if (P.from && P.from.type === 'flow') return startFlow(true, true);
   if (P.rep === 'all' && !P.mix) return appendQueue(P.orig.map(x => Object.assign({}, x)));
-  let j = P.q.length - 1; while (j >= 0 && !P.q[j].vid) j--;
-  if (j >= 0) mixNext(P.q[j]).then(l => { if (l.length >= 3) appendQueue(l.slice(0, 40)); }).catch(() => {});
+  const sd = seedTrack();
+  if (sd) mixNext(sd).then(l => { if (l.length >= 3) appendQueue(l.slice(0, 25)); }).catch(() => {});
 }
 // Ambiances : une liste YouTube choisie par thème (gardée 7 jours sur le téléphone)
 const MOODS = [['calme', '#3E6E8E'], ['blues', '#2F4A7A'], ['fete', '#A0306A'], ['sport', '#B4462B'], ['jazz', '#7A5A2E'], ['rock', '#5A5A62'], ['soul', '#6B3E8E'], ['y80', '#2E7A6A'], ['y90', '#8E6A2E'], ['y2000', '#3E5A8E'], ['fr', '#2E5E8E'], ['he', '#2E6E5A'], ['orient', '#8E4A2E']];
@@ -2645,7 +2654,7 @@ async function cleanMix(seed, from, cont) {
   P.mix.built = true;
   if (cont) { playList(rest, 0, from, false, true); return true; }
   if (P.q[0] !== seed) return true;
-  P.q = [seed].concat(rest);
+  P.q = [seed].concat(rest); P.base = P.q.slice(0, 30);
   P.orig = P.q.slice(); updateNow(); markRows(); saveNow();
   return true;
 }
@@ -2717,6 +2726,8 @@ function playList(list, idx, from, shuffle, keepMix) {
     if (want && !want.vid) { findNow(want).then(ok => { if (ok) { keepFound(); playList(list, list.indexOf(want), from, shuffle, keepMix); } }); return; }
   }
   let q = list.slice(); P.orig = q.slice();
+  // titres choisis par la personne : la suite automatique part toujours d'eux (jamais des titres ajoutés), sinon elle dérive
+  if (!keepMix || !P.base) P.base = list.filter(x => x && x.vid).slice(0, 300);
   P.shuf = !!shuffle;
   if (shuffle) { const first = q.splice(idx, 1)[0]; shuffleArr(q); q.unshift(first); idx = 0; }
   P.q = q; P.i = idx; P.from = from;
@@ -2814,8 +2825,7 @@ function onYTState(e) {
 function endOfQueue() {
   if (P.rep === 'all' && !P.mix) return loadChunk(0, 0);
   if (P.from && P.from.type === 'flow') return flowAgain();
-  let k = P.i; while (k >= 0 && !(P.q[k] && P.q[k].vid)) k--;
-  const seed = P.q[k >= 0 ? k : P.i];
+  const seed = seedTrack();
   if (seed && seed.vid) {
     const was = !!P.mix, heard = P.q.map(x => x.vid).filter(Boolean);
     if (!was) toast(t('autoMix'));
