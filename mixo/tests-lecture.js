@@ -166,6 +166,15 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const r={ok:!isDead('v1')&&S.items['x27'].some(x=>x.vid==='v1')&&SIM.cur()==='v2',info:'mort='+isDead('v1')+' joue '+SIM.cur()};
     SIM.blocked=new Set();SIM.code=0;window.searchPaused=()=>true;return r;})()`));
 
+  await check('28. Suite de la liste : mêmes artistes d’abord, artiste qu’on passe toujours écarté', new Function(`return (async()=>{${mk}
+    const base=[mk(1,{artist:'Bob'}),mk(2,{artist:'Bob'}),mk(3,{artist:'Zoe'}),mk(4,{artist:'Zoe'})];
+    LS.set('taste',{v:{},a:{nul:[6,0,Date.now()]}});
+    window.mixNext=async sd=>[{vid:'c_nul',title:'X',artist:'Nul',th:''},{vid:'c_other',title:'Y',artist:'Inconnu',th:''},{vid:'c_bob_'+sd.vid,title:'B'+sd.vid,artist:'Bob',th:''},{vid:'c_zoe_'+sd.vid,title:'Z'+sd.vid,artist:'Zoe',th:''}];
+    playList(base,0,{type:'pl',id:'x28',name:'x'});await w(60);
+    const l=await listNext(10);const a=l.map(x=>x.artist);
+    const ok=l.length>0&&!a.includes('Nul')&&(a[0]==='Bob'||a[0]==='Zoe')&&a.indexOf('Inconnu')>Math.max(a.lastIndexOf('Bob'),a.lastIndexOf('Zoe'))-1;
+    LS.set('taste',{v:{},a:{}});return {ok,info:a.join(',')};})()`));
+
   console.log(R.map(r => r.join(' | ')).join('\n'));
   console.log('Erreurs JS :', errs.length ? errs : 'aucune');
   await b.close();

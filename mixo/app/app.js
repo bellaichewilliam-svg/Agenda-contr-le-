@@ -1599,6 +1599,38 @@ function seedTrack() {
   let j = P.q.length - 1; while (j >= 0 && !(P.q[j] && P.q[j].vid)) j--;
   return j >= 0 ? P.q[j] : null;
 }
+// suite « dans l'esprit de la liste » : on part de plusieurs titres de la liste (ceux que la personne écoute en entier
+// ou aime d'abord, jamais ceux qu'elle passe), on croise leurs mix YouTube et on garde ce qui ressemble le plus
+// à la liste (mêmes artistes) et à ses goûts. Recalculé à chaque paquet : la suite s'adapte à ce qu'elle écoute.
+const artKey = x => norm(String((x && x.artist) || '').split(/,| feat\.? | ft\.? | & | x | et /i)[0]);
+async function listNext(n = 25) {
+  const base = (P.base || []).filter(x => x && x.vid && !x.cont && !isDead(x.vid));
+  if (!base.length) { const sd = seedTrack(); return sd ? (await mixNext(sd)).slice(0, n) : []; }
+  const listA = new Map(); base.forEach(x => { const a = artKey(x); listA.set(a, (listA.get(a) || 0) + 1); });
+  const liked = v => !!(S.likedSet && S.likedSet.has(v));
+  const recent = new Set(P.q.slice(Math.max(0, P.i - 10), P.i + 1).map(x => x && x.vid));
+  const seedScore = x => { const tt = tasteOf(x); return (liked(x.vid) ? 3 : 0) + tt.v[1] * 2 + tt.a[1] * .5 - tt.v[0] * 3 - tt.a[0] + (recent.has(x.vid) ? 2.5 : 0) + Math.random() * 2; };
+  // titres de la suite déjà écoutés en entier : ils comptent aussi (la suite suit ce qui plaît)
+  const extra = P.q.slice(0, P.i + 1).filter(x => x && x.cont && x.vid && tasteOf(x).v[1] > 0 && !tasteOf(x).v[0]);
+  const pool = base.concat(extra).map(x => [seedScore(x), x]).sort((a, b) => b[0] - a[0]).map(y => y[1]);
+  const seeds = [], sa = new Set();
+  for (const x of pool) { if (seeds.length >= 3) break; const a = artKey(x); if (sa.has(a)) continue; sa.add(a); seeds.push(x); }
+  const cand = new Map();
+  for (const sd of seeds) {
+    let l = []; try { l = await mixNext(sd); } catch (e) {}
+    l.slice(0, 30).forEach((x, r) => { const c = cand.get(x.vid) || { x, h: 0, r: 99 }; c.h++; c.r = Math.min(c.r, r); cand.set(x.vid, c); });
+  }
+  const ranked = [...cand.values()].filter(c => { const ta = tasteOf(c.x); return !isDead(c.x.vid) && !isBanned(c.x) && !(ta.v[0] >= 2 && !ta.v[1]) && !(ta.a[0] >= 3 && ta.a[0] > ta.a[1] * 2); }).map(c => {
+    const a = artKey(c.x), tt = tasteOf(c.x);
+    const s = c.h * 2 - c.r * .1 + (listA.has(a) ? 4 + Math.min(3, listA.get(a) * .3) : 0) + tt.a[1] * .7 - tt.a[0] * 2 - tt.v[0] * 4 + (liked(c.x.vid) ? 2 : 0) + Math.random() * .8;
+    return [s, c.x];
+  }).sort((a, b) => b[0] - a[0]);
+  // pas plus de 2 titres du même artiste par paquet
+  const per = new Map(), out = [];
+  for (const [, x] of ranked) { const a = artKey(x), k = per.get(a) || 0; if (k >= 2) continue; per.set(a, k + 1); out.push(x); if (out.length >= n) break; }
+  dg('suite', seeds.map(x => x.vid).join(',') + ' -> ' + out.length);
+  return out;
+}
 function prepareAhead() {
   if (!P.ready || P.cued || !P.q.length) return;
   // longue liste : le lecteur ne connaît qu'une partie des titres, on avance la fenêtre avant d'en atteindre le bout
@@ -1610,8 +1642,7 @@ function prepareAhead() {
   P.aheadFor = P.q.length;
   if (P.from && P.from.type === 'flow') return startFlow(true, true);
   if (P.rep === 'all' && !P.mix) return appendQueue(P.orig.map(x => Object.assign({}, x)));
-  const sd = seedTrack();
-  if (sd) mixNext(sd).then(l => { if (l.length >= 3) appendQueue(l.slice(0, 25)); }).catch(() => {});
+  listNext().then(l => { if (l.length >= 3) appendQueue(l); }).catch(() => {});
 }
 // Ambiances : une liste YouTube choisie par thème (gardée 7 jours sur le téléphone)
 const MOODS = [['calme', '#3E6E8E'], ['shabbat', '#7A6A2E'], ['blues', '#2F4A7A'], ['fete', '#A0306A'], ['sport', '#B4462B'], ['jazz', '#7A5A2E'], ['rock', '#5A5A62'], ['soul', '#6B3E8E'], ['y80', '#2E7A6A'], ['y90', '#8E6A2E'], ['y2000', '#3E5A8E'], ['fr', '#2E5E8E'], ['he', '#2E6E5A'], ['orient', '#8E4A2E']];
@@ -3022,6 +3053,15 @@ function endOfQueue() {
   dg('fin-liste', P.q.length);
   if (P.rep === 'all' && !P.mix) return loadChunk(0, 0);
   if (P.from && P.from.type === 'flow') return flowAgain();
+  // fin de la liste sans suite prête : on prend la suite « dans l'esprit de la liste », sinon un mix
+  if (!P.endTry || P.endTry !== P.q.length) {
+    P.endTry = P.q.length; const len = P.q.length;
+    return listNext().then(l => {
+      if (P.q.length !== len) return;
+      if (l.length >= 3) { appendQueue(l); P.i = len; updateNow(); P.skip = true; loadChunk(P.i, 0); }
+      else endOfQueue();
+    }).catch(() => endOfQueue());
+  }
   const seed = seedTrack();
   if (seed && seed.vid) {
     const was = !!P.mix, heard = P.q.map(x => x.vid).filter(Boolean);
