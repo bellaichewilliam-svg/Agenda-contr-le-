@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.85';
+const VERSION = '1.86';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -3010,7 +3010,7 @@ function updateNow() {
   const skipL = avoidLive() && autoCtx();
   const nx = P.q.slice(P.i + 1, P.i + 30).filter(x => !(autoCtx() && isBanned(x)) && !(skipL && isLive(x))).slice(0, 5);
   const nl = $('#p-next-list');
-  $('#pl-share').textContent = t('share'); $('#pl-add').textContent = t('qAdd'); $('#pl-art').textContent = t('qArt'); $('#pl-sleep').textContent = t('sleep'); $('#pl-lyr').textContent = t('lyrics'); $('#pl-speed').textContent = (P.rate || 1) === 1 ? t('speed') : t('speedN', P.rate); $('#pa-speed').classList.toggle('on', (P.rate || 1) !== 1); $('#pl-mix').textContent = t('qMix'); $('#pl-full').textContent = t('fullVid'); $('#pa-sleep').classList.toggle('on', !!(P.sleepAt || P.sleepEnd)); renderInLists(tr);
+  $('#pl-share').textContent = t('share'); $('#pl-art').textContent = t('qArt'); $('#pl-sleep').textContent = t('sleep'); $('#pl-lyr').textContent = t('lyrics'); $('#pl-speed').textContent = (P.rate || 1) === 1 ? t('speed') : t('speedN', P.rate); $('#pa-speed').classList.toggle('on', (P.rate || 1) !== 1); $('#pa-sleep').classList.toggle('on', !!(P.sleepAt || P.sleepEnd)); renderInLists(tr);
   $('#l-add').textContent = t('qAdd'); $('#l-art').textContent = t('qArt'); $('#l-alb').textContent = t('qAlb'); $('#l-mix').textContent = t('qMix'); $('#l-share').textContent = t('share');
   $('#p-art2').style.visibility = '';
   nl.innerHTML = `<h5>${esc(t('upNext'))}</h5>` + nx.map((x, k) => trackRow(x, P.i + 1 + k).replace(/<button class="ibtn lkb[\s\S]*?<\/button><button class="ibtn" data-act="more">[\s\S]*?<\/button>/, '')).join('');
@@ -3062,7 +3062,7 @@ function bindPlayer() {
   $('#pa-sleep').onclick = sleepSheet;
   $('#pa-lyr').onclick = () => { const tr = P.q[P.i]; if (tr) window.open('https://www.google.com/search?q=' + encodeURIComponent(tr.artist + ' ' + tr.title + ' ' + t('lyricsQ')), '_blank'); };
   $('#pa-speed').onclick = speedSheet;
-  $('#pa-mix').onclick = () => $('#p-mix').click();
+  document.addEventListener('fullscreenchange', () => { const f = $('#pa-full'); if (f) f.innerHTML = icon(document.fullscreenElement ? 'fullscreen_exit' : 'fullscreen'); });
   $('#pa-full').onclick = () => { const a = $('.art'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (a.requestFullscreen) a.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }).catch(() => {}); };
   $('#p-in').onclick = e => { const c = e.target.closest('[data-pl]'); if (!c) return; if (c.dataset.pl === '+') return $('#p-add').click(); closePlayer(true); location.hash = '#/pl/' + encodeURIComponent(c.dataset.pl); };
   $('#p-share').onclick = () => { const tr = P.q[P.i]; tr && sendSheet({ title: tr.title + ' · ' + tr.artist, vid: tr.vid, tr }); };
