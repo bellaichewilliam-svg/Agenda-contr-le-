@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.96';
+const VERSION = '1.97';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -38,6 +38,24 @@ function dgSend() {
 }
 ['freeze', 'resume', 'pageshow', 'pagehide'].forEach(ev => addEventListener(ev, () => dg(ev), true));
 document.addEventListener('visibilitychange', () => { dg(document.hidden ? 'cache' : 'retour'); if (!document.hidden) setTimeout(dgSend, 3000); });
+// Android : un son silencieux joue en continu pendant la musique. Le téléphone considère que l'appli joue toujours,
+// donc il laisse démarrer le titre suivant même appli en fond (sinon la nouvelle vidéo reste bloquée jusqu'au retour).
+const KA = { a: null };
+function keepAlive(on) {
+  if (!/Android/i.test(navigator.userAgent)) return;
+  try {
+    if (on) {
+      if (!KA.a) {
+        const n = 8000, buf = new ArrayBuffer(44 + n), v = new DataView(buf), w = (o, str) => { for (let k = 0; k < str.length; k++) v.setUint8(o + k, str.charCodeAt(k)); };
+        w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+        v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true);
+        for (let k = 0; k < n; k++) v.setUint8(44 + k, 128);
+        KA.a = new Audio(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }))); KA.a.loop = true; KA.a.setAttribute('playsinline', '');
+      }
+      if (KA.a.paused) KA.a.play().then(() => dg('ka', 'on')).catch(e => dg('ka', 'refus ' + e.name));
+    } else if (KA.a && !KA.a.paused) { KA.a.pause(); dg('ka', 'off'); }
+  } catch (e) {}
+}
 function freeSpace(keep) {
   try {
     const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^mixo\.(m\.|pl\.|items\.)/.test(k) && k !== 'mixo.' + keep) ks.push([k, (localStorage.getItem(k) || '').length]); }
@@ -2811,7 +2829,7 @@ function autoResume() {
   return true;
 }
 function playList(list, idx, from, shuffle, keepMix) {
-  P.cued = false; P.sleepStop = false; if (!keepMix) P.mix = null;
+  P.cued = false; P.sleepStop = false; keepAlive(true); if (!keepMix) P.mix = null;
   if (!list || !list.length) return;
   if (list.some(x => !x.vid)) {
     // liste importée : on garde tous les titres ; ceux pas encore retrouvés sur YouTube le sont au moment de les jouer
@@ -2890,6 +2908,7 @@ function onYTState(e) {
   try { dg('st', st + ' i' + P.i + ' k' + P.yt.getPlaylistIndex() + ' ' + ((P.yt.getVideoData() || {}).video_id || '')); } catch (er) { dg('st', st); }
   if ((st === -1 || st === 5) && P.playing && !P.userPause) kickPlay();
   if (st === 1 && P.sleepStop) { try { P.yt.pauseVideo(); } catch (e) {} return; }
+  if (st === 1 && !P.userPause) keepAlive(true);
   if (st === 1) {
     // le titre en cours d'après la VRAIE vidéo jouée (la position dans le lecteur peut être fausse juste après un rechargement)
     let idx = qAt(P.yt.getPlaylistIndex());
@@ -2951,7 +2970,7 @@ function syncIdx() {
   } catch (e) {}
 }
 function next() {
-  dg('next', P.i);
+  dg('next', P.i); keepAlive(true);
   if (!P.q.length) return;
   P.sleepStop = false;
   if (P.ready && !P.cued) syncIdx();
@@ -2962,7 +2981,7 @@ function next() {
   if (k >= 0) P.yt.playVideoAt(k); else loadChunk(P.i, 0);
 }
 function prev() {
-  dg('prev', P.i);
+  dg('prev', P.i); keepAlive(true);
   if (!P.q.length) return;
   P.sleepStop = false;
   if (P.ready && !P.cued) syncIdx();
@@ -2976,8 +2995,8 @@ function prev() {
 function toggle() {
   dg("toggle", P.playing ? "pause" : "play");
   if (!P.ready || !P.q.length) return;
-  if (P.cued) { P.playing = true; loadChunk(P.i, P.restoreT || 0); updatePlayBtns(); watchStart(); return; }
-  if (P.yt.getPlayerState() === 1) { P.want = false; P.userPause = true; P.yt.pauseVideo(); } else { P.userPause = false; P.sleepStop = false; P.yt.playVideo(); watchStart(); }
+  if (P.cued) { keepAlive(true); P.playing = true; loadChunk(P.i, P.restoreT || 0); updatePlayBtns(); watchStart(); return; }
+  if (P.yt.getPlayerState() === 1) { P.want = false; P.userPause = true; P.yt.pauseVideo(); keepAlive(false); } else { P.userPause = false; P.sleepStop = false; keepAlive(true); P.yt.playVideo(); watchStart(); }
 }
 // Certains navigateurs bloquent le son lancé depuis l'appli : si rien ne démarre,
 // on ouvre le lecteur et on laisse appuyer sur le ▶ de la vidéo elle-même (toujours accepté).
@@ -3131,7 +3150,7 @@ function playNext(tr) {
   P.q.splice(P.i + 1, 0, Object.assign({}, tr)); if (P.orig) P.orig.splice(P.i + 1, 0, P.q[P.i + 1]);
   growChunk(); updateNow(); toast(t('playNextOk'));
 }
-function sleepNow() { P.sleepAt = 0; P.sleepEnd = false; P.userPause = true; P.sleepStop = true; try { P.yt.pauseVideo(); } catch (e) {} P.playing = false; updatePlayBtns(); updateNow(); }
+function sleepNow() { keepAlive(false); P.sleepAt = 0; P.sleepEnd = false; P.userPause = true; P.sleepStop = true; try { P.yt.pauseVideo(); } catch (e) {} P.playing = false; updatePlayBtns(); updateNow(); }
 function updateNow() {
   const tr = P.q[P.i];
   updFlowCard();
@@ -3153,7 +3172,7 @@ function updateNow() {
   const skipL = avoidLive() && autoCtx();
   const nx = P.q.slice(P.i + 1, P.i + 30).filter(x => !(autoCtx() && isBanned(x)) && !(skipL && isLive(x))).slice(0, 5);
   const nl = $('#p-next-list');
-  $('#pl-share').textContent = t('share'); $('#pl-art').textContent = t('qArt'); $('#pl-sleep').textContent = t('sleep'); $('#pl-lyr').textContent = t('lyrics'); $('#pl-speed').textContent = (P.rate || 1) === 1 ? t('speed') : t('speedN', P.rate); $('#pa-speed').classList.toggle('on', (P.rate || 1) !== 1); paintArtSpeed(); $('#pa-sleep').classList.toggle('on', !!(P.sleepAt || P.sleepEnd)); renderInLists(tr);
+  $('#pl-share').textContent = t('share'); $('#pl-art').textContent = t('qArt'); $('#pl-sleep').textContent = P.sleepAt ? Math.max(1, Math.ceil((P.sleepAt - Date.now()) / 60000)) + ' min' : P.sleepEnd ? '1' : t('sleep'); ['share', 'art', 'lyr', 'speed', 'sleep'].forEach(k => { const b = $('#pa-' + k); if (b) b.title = b.ariaLabel = { share: t('share'), art: t('qArt'), lyr: t('lyrics'), speed: t('speed'), sleep: t('sleep') }[k]; }); $('#pl-lyr').textContent = t('lyrics'); $('#pl-speed').textContent = (P.rate || 1) === 1 ? t('speed') : t('speedN', P.rate); $('#pa-speed').classList.toggle('on', (P.rate || 1) !== 1); paintArtSpeed(); $('#pa-sleep').classList.toggle('on', !!(P.sleepAt || P.sleepEnd)); renderInLists(tr);
   $('#l-add').textContent = t('qAdd'); $('#l-art').textContent = t('qArt'); $('#l-alb').textContent = t('qAlb'); $('#l-mix').textContent = t('qMix'); $('#l-share').textContent = t('share');
   $('#p-art2').style.visibility = '';
   nl.innerHTML = `<h5>${esc(t('upNext'))}</h5>` + nx.map((x, k) => trackRow(x, P.i + 1 + k).replace(/<button class="ibtn lkb[\s\S]*?<\/button><button class="ibtn" data-act="more">[\s\S]*?<\/button>/, '')).join('');
@@ -3241,8 +3260,8 @@ function bindPlayer() {
   }, { passive: true });
   if ('mediaSession' in navigator) {
     const ms = navigator.mediaSession;
-    ms.setActionHandler('play', () => { P.userPause = false; P.sleepStop = false; P.ready && P.yt.playVideo(); });
-    ms.setActionHandler('pause', () => { P.userPause = true; P.ready && P.yt.pauseVideo(); });
+    ms.setActionHandler('play', () => { P.userPause = false; P.sleepStop = false; keepAlive(true); P.ready && P.yt.playVideo(); });
+    ms.setActionHandler('pause', () => { P.userPause = true; P.ready && P.yt.pauseVideo(); keepAlive(false); });
     ms.setActionHandler('nexttrack', next);
     ms.setActionHandler('previoustrack', prev);
     try { ms.setActionHandler('seekto', d => P.ready && P.yt.seekTo(d.seekTime, true)); } catch (e) {}
