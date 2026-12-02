@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.93';
+const VERSION = '1.94';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -338,7 +338,8 @@ async function flushLikes() {
     catch (e) { if (e.message === 'quota') return; q = q.filter(y => y.vid !== x.vid); LS.set('likeQ', q); }
   }
 }
-async function loadItems(id) {
+async function loadItems(id) { const r = await loadItems0(id); try { if (id !== 'LIKED' && (LS.get('myPl', []).includes(id) || LS.get('myImp', []).includes(id) || (S.playlists || []).some(p => p.id === id && p.own !== false))) noteList(id); } catch (e) {} return r; }
+async function loadItems0(id) {
   if (id === 'LIKED') { if (!S.liked) await loadLiked(); return S.liked; }
   if (S.items[id]) return S.items[id];
   if (/^MX/.test(id)) { await plMeta(id); return S.items[id] || []; }
@@ -1608,7 +1609,7 @@ function bslHTML(items) {
   const rows = items.map(p => `<div class="bsr">${esc(p.name)}</div>`).join('');
   return `<div class="bsl" id="bsl"><div class="bsl-vp"><div class="bsl-list">${rows}</div>` +
     `<a class="bsl-pill" id="bsl-pill"><div class="bsl-lens">${rows}</div></a></div>` +
-    `<div class="bsl-meta"><span id="bsl-n"></span><span>${esc(t('tapToOpen'))}</span></div></div>`;
+    `<div class="bsl-meta"><span id="bsl-n"></span><span class="bsl-act"><button id="bsl-open">${esc(t('openL'))}</button><button class="go" id="bsl-play">${icon('play_arrow', 1)}${esc(t('playL'))}</button></span></div></div>`;
 }
 function mountBSL(items) {
   const box = $('#bsl'); if (!box) return;
@@ -1639,13 +1640,31 @@ function mountBSL(items) {
     setTimeout(tick, beat < 5 ? 600 : 2400);
   };
   setTimeout(tick, 900);
-  box.addEventListener('pointerdown', () => { paused = true; });
-  box.addEventListener('pointerup', () => { setTimeout(() => { paused = false; }, 3000); });
+  // choisir une liste : glisser vers le haut / le bas, ou toucher une ligne ; l'animation s'arrête dès qu'on touche
+  let y0 = null, swiped = 0;
+  box.addEventListener('pointerdown', e => { paused = true; y0 = e.clientY; });
+  box.addEventListener('pointerup', e => {
+    if (y0 == null) return; const dy = e.clientY - y0; y0 = null;
+    if (Math.abs(dy) > 18) { swiped = Date.now(); i = (i + (dy < 0 ? 1 : -1) + items.length) % items.length; beat++; set(i); }
+  });
+  box.querySelector('.bsl-vp').addEventListener('click', e => {
+    if (Date.now() - swiped < 400) { e.preventDefault(); return; }
+    if (e.target.closest('#bsl-pill')) return;
+    const r = box.querySelector('.bsl-vp').getBoundingClientRect(), off = Math.round((e.clientY - r.top - vpH / 2) / ROW);
+    if (off) { e.preventDefault(); i = (i + off + items.length) % items.length; beat++; set(i); }
+  });
+  // « Lire » : la liste choisie démarre tout de suite ; « Ouvrir » : on va dans la liste
+  $('#bsl-open').onclick = () => { location.hash = '#/pl/' + encodeURIComponent(items[i].id); };
+  $('#bsl-play').onclick = async () => {
+    const it = items[i]; toast(t('loading'));
+    try { const L = await loadItems(it.id); if (L && L.length) playList(L, 0, { type: 'pl', id: it.id, name: it.name }); else toast(t('noResult')); }
+    catch (er) { if (er.message === 'quota') toast(t('limitMsg')); else if (er.message !== 'auth') toast(t('errLoad')); }
+  };
 }
 function vLibrary() {
   const k = LS.get('libSort', 'played');
   const lab = (LIBSORTS.find(x => x[0] === k) || LIBSORTS[0])[2];
-  const bslItems = S.playlists ? [{ id: 'LIKED', name: t('liked') }].concat(libSorted(k).slice(0, 14)) : [];
+  const bslItems = S.playlists ? [{ id: 'LIKED', name: t('liked') }].concat(libSorted(k).slice(0, 19)) : [];
   let h = topBar(t('library'), `<button class="ibtn" id="lib-add">${icon('add')}</button>`) + (bslItems.length >= 3 ? bslHTML(bslItems) : '') +
     `<div class="lib-sort"><button id="lib-sort">${icon('swap_vert')}${esc(t(lab))}</button></div>` +
     `<a class="li" href="#/pl/LIKED">${likedCover()}<div class="t"><b>${esc(t('liked'))}</b><span>${icon('push_pin', 1).replace('class="ms f"', 'class="ms f pin"')}${esc(t('list'))}${S.liked ? ' · ' + esc(t('tracks', S.liked.length)) : ''}</span></div></a>`;
@@ -2323,7 +2342,7 @@ async function addTo(tr, p) {
     const L = S.items[p.id] || (S.items[p.id] = []);
     if (L.some(x => (x.vid && x.vid === tr.vid) || dupKey(x) === dupKey(tr))) return toast(t('already', p.name));
     L.push(Object.assign({}, tr, { added: Date.now(), pos: L.length })); if (S.plMeta[p.id]) S.plMeta[p.id].count = L.length;
-    saveMatched(p.id); toast(t('addedTo', p.name)); updateNow(); return;
+    saveMatched(p.id); noteList(p.id); toast(t('addedTo', p.name)); updateNow(); return;
   }
   try {
     const cur = await loadItems(p.id).catch(() => null);
@@ -2331,7 +2350,7 @@ async function addTo(tr, p) {
     const j = await yt('playlistItems', { part: 'snippet' }, { method: 'POST', body: { snippet: { playlistId: p.id, resourceId: { kind: 'youtube#video', videoId: tr.vid } } } });
     p.count = (p.count || 0) + 1; if (!p.th) p.th = tr.th;
     if (S.items[p.id]) S.items[p.id].push(Object.assign({}, tr, { added: Date.now(), pos: S.items[p.id].length, itemId: j.id }));
-    toast(t('addedTo', p.name)); updateNow();
+    noteList(p.id); toast(t('addedTo', p.name)); updateNow();
   } catch (e) { if (e.message === 'quota') toast(t('limitMsg')); else if (e.message !== 'auth') toast(t('errLoad')); }
 }
 async function removeFrom(tr, plId, quiet) {
@@ -2339,13 +2358,13 @@ async function removeFrom(tr, plId, quiet) {
   if ((S.plMeta[plId] || {}).mineImp || LS.get('myImp', []).includes(plId)) {
     if (S.items[plId]) S.items[plId] = S.items[plId].filter(x => x !== tr && !(x.vid && x.vid === tr.vid) && !(!x.vid && x.title === tr.title && x.artist === tr.artist));
     const m = S.plMeta[plId]; if (m) m.count = (S.items[plId] || []).length;
-    saveMatched(plId); toast(t('removed')); if (quiet) updateNow(); else route(true); return;
+    saveMatched(plId); noteList(plId); toast(t('removed')); if (quiet) updateNow(); else route(true); return;
   }
   try {
     await yt('playlistItems', { id: tr.itemId }, { method: 'DELETE' });
     if (S.items[plId]) S.items[plId] = S.items[plId].filter(x => x.itemId !== tr.itemId);
     const p = (S.playlists || []).find(x => x.id === plId); if (p) p.count = Math.max(0, p.count - 1);
-    toast(t('removed')); if (quiet) updateNow(); else route(true);
+    noteList(plId); toast(t('removed')); if (quiet) updateNow(); else route(true);
   } catch (e) { if (e.message === 'quota') toast(t('limitMsg')); else if (e.message !== 'auth') toast(t('errLoad')); }
 }
 function toggleSaved(p) {
@@ -2982,21 +3001,42 @@ function myListIds() {
   const imp = Object.keys(S.plMeta).filter(id => (S.plMeta[id] || {}).mineImp || LS.get('myImp', []).includes(id));
   return own.concat(imp);
 }
+// mémoire sur le téléphone : quels titres sont dans quelles listes (pour afficher les listes tout de suite)
+let plIdx = null, plIdxT = 0;
+function getIdx() { if (!plIdx) plIdx = LS.get('plIdx', {}) || {}; return plIdx; }
+function noteList(id) {
+  const L = S.items[id]; if (!L) return;
+  const meta = (S.playlists || []).find(p => p.id === id) || S.plMeta[id] || {};
+  getIdx()[id] = { n: meta.name || '', th: (LS.get('covers', {})[id]) || meta.th || '', v: L.map(x => x.vid || ('t:' + dupKey(x))) };
+  clearTimeout(plIdxT); plIdxT = setTimeout(() => LS.set('plIdx', plIdx), 1500);
+}
+function myListMeta(id) {
+  const p = (S.playlists || []).find(x => x.id === id) || S.plMeta[id] || {}, ix = getIdx()[id] || {};
+  return { name: p.name || ix.n || '', th: (LS.get('covers', {})[id]) || p.th || ix.th || '', imp: /^MX/.test(id) };
+}
+function listHas(id, tr) {
+  const k = dupKey(tr);
+  if (S.items[id]) return S.items[id].some(x => (x.vid && x.vid === tr.vid) || dupKey(x) === k);
+  const ix = getIdx()[id]; return !!(ix && ix.v && (ix.v.includes(tr.vid) || ix.v.includes('t:' + k)));
+}
 function renderInLists(tr) {
   const box = $('#p-in'); if (!box || !tr) return;
-  const k = dupKey(tr), has = id => (S.items[id] || []).some(x => (x.vid && x.vid === tr.vid) || dupKey(x) === k);
   const played = LS.get('plPlayed', {});
-  const all = myListIds(), inIds = all.filter(has);
+  const ids = [...new Set(myListIds().concat(Object.keys(getIdx()).filter(id => (LS.get('myPl', []).includes(id) || LS.get('myImp', []).includes(id)))))];
+  const inIds = ids.filter(id => listHas(id, tr));
   // un toucher = retirer (liste en vert) ou ajouter (liste grise) ; les listes les plus écoutées sont proposées
-  const others = all.filter(id => !inIds.includes(id)).sort((a, b) => (played[b] || 0) - (played[a] || 0)).slice(0, Math.max(0, (innerHeight < 800 ? 2 : 5) - inIds.length));
-  const name = id => ((S.playlists || []).find(p => p.id === id) || S.plMeta[id] || {}).name || '';
-  const chips = inIds.map(id => `<button class="chip on" data-tg="${esc(id)}">${icon('check')}<span>${esc(name(id))}</span></button>`)
-    .concat(others.map(id => `<button class="chip" data-tg="${esc(id)}">${icon('add')}<span>${esc(name(id))}</span></button>`));
-  box.innerHTML = `<h6>${esc(t(inIds.length ? 'inLists' : 'inNone'))}</h6><div class="chips">${chips.join('')}<button class="chip add" data-pl="+">${icon('more_horiz')}<span>${esc(t('moreLists'))}</span></button></div>`;
+  const others = ids.filter(id => !inIds.includes(id)).sort((a, b) => (played[b] || 0) - (played[a] || 0)).slice(0, Math.max(0, (innerHeight < 800 ? 2 : 4) - inIds.length));
+  const shown = inIds.concat(others), names = shown.map(id => myListMeta(id).name);
+  // deux listes du même nom : on précise laquelle est importée
+  const label = id => { const m = myListMeta(id); return names.filter(n => n === m.name).length > 1 && m.imp ? m.name + ' · ' + t('importedS') : m.name; };
+  const chip = (id, on) => { const m = myListMeta(id);
+    return `<button class="chip lc${on ? ' on' : ''}" data-tg="${esc(id)}">${m.th ? `<img src="${esc(m.th)}" alt="">` : `<i class="ph">${icon('queue_music')}</i>`}<span>${esc(label(id))}</span>${icon(on ? 'check' : 'add')}</button>`; };
+  box.innerHTML = `<h6>${esc(t(inIds.length ? 'inLists' : 'inNone'))}</h6><div class="chips">${inIds.map(id => chip(id, true)).join('')}${others.map(id => chip(id, false)).join('')}<button class="chip add" data-pl="+">${icon('more_horiz')}<span>${esc(t('moreLists'))}</span></button></div>`;
   indexMyLists();
 }
 // un toucher sur une liste du lecteur : retire le titre s'il y est, l'ajoute sinon
 async function toggleInList(tr, id) {
+  if (!S.items[id]) { try { await loadItems(id); } catch (e) {} }
   const k = dupKey(tr), item = (S.items[id] || []).find(x => (x.vid && x.vid === tr.vid) || dupKey(x) === k);
   if (item) return removeFrom(item, id, true);
   const p = (S.playlists || []).find(x => x.id === id) || Object.assign({ imp: true }, S.plMeta[id], { id });
