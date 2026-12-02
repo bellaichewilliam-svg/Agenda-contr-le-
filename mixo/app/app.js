@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.88';
+const VERSION = '1.89';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -238,10 +238,13 @@ const avoidLive = () => LS.get('avoidLive', true);
 // saut automatique seulement dans ce que Mixo choisit (mix, Flow, ambiances, listes des autres), jamais dans vos listes
 const autoCtx = () => P.from && (P.from.type === 'mix' || P.from.type === 'flow' || (P.from.type === 'pl' && !(S.playlists || []).some(p => p.id === P.from.id) && P.from.id !== 'LIKED'));
 
+// mon identifiant de chaîne, gardé sur le téléphone : il sert même quand la limite YouTube est atteinte
+const meId = () => (S.me && S.me.id) || (LS.get('me', {}) || {}).id || '';
 async function loadMe() {
   const j = await yt('channels', { part: 'snippet', mine: true });
   const c = j.items && j.items[0];
   S.me = c ? { id: c.id, name: c.snippet.title, av: thumb(c.snippet) } : { id: '', name: '', av: '' };
+  if (c) LS.set('me', { id: c.id, name: S.me.name, av: S.me.av });
   if (!DEMO) {
     try { const u = await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + S.token } })).json(); if (u.email) { S.me.email = u.email; LS.set('email', u.email); } } catch (e) {}
   }
@@ -294,6 +297,7 @@ function trackPlay(tr) {
 async function loadPlaylists() {
   const it = await all('playlists', { part: 'snippet,contentDetails', mine: true });
   S.playlists = it.map((p, i) => ({ id: p.id, name: p.snippet.title, th: thumb(p.snippet), count: p.contentDetails.itemCount, pos: i, own: true }));
+  LS.set('myPl', S.playlists.map(p => p.id));
 }
 // listes des autres (albums, listes YouTube Music…) ajoutées par lien : gardées sur l'appareil
 const savedPls = () => LS.get('savedPl', []).map((p, i) => Object.assign({ pos: 10000 + i, own: false }, p));
@@ -309,13 +313,13 @@ async function plMeta(id) {
     const j = r && r.ok ? await r.json() : null;
     if (!j) return S.plMeta[id] = { id, name: '', th: '', own: false };
     const n = j.items.length;
-    const mine = j.owner && S.me && j.owner === S.me.id;
+    const mine = !!(j.owner && j.owner === meId()) || LS.get('myImp', []).includes(id);
     S.items[id] = j.items.map((x, i) => Object.assign(mkTrack(x.vid || '', x.title, '', (noCover(x.th) ? '' : x.th) || (x.vid ? `https://i.ytimg.com/vi/${x.vid}/mqdefault.jpg` : ''), { added: x.t || (n - i), pos: i, dur: x.dur || undefined }), { title: x.title, artist: x.artist, url: x.url || '', isNew: !mine && x.t && Date.now() - x.t < 7 * 864e5 }));
     return S.plMeta[id] = { id, name: j.name, th: j.th, count: n, chName: j.by ? t('sharedBy', j.by) : (S.plMeta[id] || {}).chName || '', own: false, shared: true, owner: j.owner || '', mineImp: !!mine };
   }
   const j = await yt('playlists', { part: 'snippet,contentDetails', id });
   const p = j.items && j.items[0];
-  return S.plMeta[id] = p ? { id, name: p.snippet.title, th: thumb(p.snippet), count: p.contentDetails.itemCount, chName: p.snippet.channelTitle, own: !!(S.me && S.me.id && p.snippet.channelId === S.me.id) } : { id, name: '', th: '', own: false };
+  return S.plMeta[id] = p ? { id, name: p.snippet.title, th: thumb(p.snippet), count: p.contentDetails.itemCount, chName: p.snippet.channelTitle, own: !!(meId() && p.snippet.channelId === meId()) } : { id, name: '', th: '', own: false };
 }
 async function loadLiked() {
   const it = await all('videos', { part: 'snippet,contentDetails', myRating: 'like' }, 1500);
@@ -981,6 +985,8 @@ async function syncImports() {
   if (DEMO || !S.server) return;
   try {
     const j = await impApi({ a: 'mine' }), sv = LS.get('savedPl', []); let ch = false;
+    // mes listes importées (le serveur les reconnaît par ma connexion, sans passer par YouTube)
+    LS.set('myImp', (j.items || []).map(p => p.id)); (j.items || []).forEach(p => { if (S.plMeta[p.id]) S.plMeta[p.id].mineImp = true; });
     (j.items || []).forEach(p => { if (!sv.some(x => x.id === p.id)) { sv.push({ id: p.id, name: p.name, th: p.th || '', count: p.count, chName: t('impFrom', p.src === 'spotify' ? 'Spotify' : p.src === 'deezer' ? 'Deezer' : t('impOther')) }); ch = true; } });
     if (ch) { LS.set('savedPl', sv); refresh(['library', 'home']); }
   } catch (e) {}
@@ -2159,7 +2165,7 @@ function trackSheet(tr, from) {
   const liked = S.likedSet.has(tr.vid);
   const meta = from && S.plMeta[from.id] || {};
   // mes listes YouTube (même si la liste des listes n'a pas pu être chargée) et mes listes importées
-  const inOwn = from && from.type === 'pl' && from.id !== 'LIKED' && ((tr.itemId && ((S.playlists || []).some(p => p.id === from.id && p.own !== false) || meta.own)) || meta.mineImp);
+  const inOwn = from && from.type === 'pl' && from.id !== 'LIKED' && ((tr.itemId && ((S.playlists || []).some(p => p.id === from.id && p.own !== false) || meta.own || LS.get('myPl', []).includes(from.id))) || meta.mineImp || LS.get('myImp', []).includes(from.id));
   sheet(`<div class="head"><img src="${esc(tr.th)}" alt=""><div><b>${esc(tr.title)}</b><span>${esc(tr.artist)}</span></div></div>` +
     `<button class="opt" data-k="like">${icon('favorite', liked)}<span class="lb">${esc(t(liked ? 'unlike' : 'like'))}</span></button>` +
     `<button class="opt" data-k="add">${icon('playlist_add')}<span class="lb">${esc(t('addTo'))}</span></button>` +
@@ -2268,7 +2274,7 @@ async function addAll(list, p) {
 }
 function addToSheet(tr) {
   const played = LS.get('plPlayed', {});
-  const imp = Object.keys(S.plMeta).filter(id => (S.plMeta[id] || {}).mineImp).map(id => Object.assign({ imp: true }, S.plMeta[id], { id }));
+  const imp = Object.keys(S.plMeta).filter(id => (S.plMeta[id] || {}).mineImp || LS.get('myImp', []).includes(id)).map(id => Object.assign({ imp: true }, S.plMeta[id], { id }));
   const all = (S.playlists || []).filter(p => p.own !== false).concat(imp);
   const hasIt = p => (S.items[p.id] || []).some(x => (x.vid && x.vid === tr.vid) || (tr.title && dupKey(x) === dupKey(tr)));
   // les listes où le titre est déjà, en premier (✓), puis les autres
@@ -2311,7 +2317,7 @@ function removeDupes(id, name, list) {
 }
 async function addTo(tr, p) {
   // liste importée : ajout sur le serveur Mixo (aucune limite YouTube)
-  if (p.imp || (S.plMeta[p.id] || {}).mineImp) {
+  if (p.imp || (S.plMeta[p.id] || {}).mineImp || LS.get('myImp', []).includes(p.id)) {
     const L = S.items[p.id] || (S.items[p.id] = []);
     if (L.some(x => (x.vid && x.vid === tr.vid) || dupKey(x) === dupKey(tr))) return toast(t('already', p.name));
     L.push(Object.assign({}, tr, { added: Date.now(), pos: L.length })); if (S.plMeta[p.id]) S.plMeta[p.id].count = L.length;
@@ -2328,7 +2334,7 @@ async function addTo(tr, p) {
 }
 async function removeFrom(tr, plId) {
   // liste importée : on la met à jour sur le serveur Mixo (aucune limite YouTube)
-  if ((S.plMeta[plId] || {}).mineImp) {
+  if ((S.plMeta[plId] || {}).mineImp || LS.get('myImp', []).includes(plId)) {
     if (S.items[plId]) S.items[plId] = S.items[plId].filter(x => x !== tr && !(x.vid && x.vid === tr.vid) && !(!x.vid && x.title === tr.title && x.artist === tr.artist));
     const m = S.plMeta[plId]; if (m) m.count = (S.items[plId] || []).length;
     saveMatched(plId); toast(t('removed')); route(true); return;
@@ -2948,7 +2954,7 @@ function updateLikeBtns() {
 // « Dans vos listes » : les listes de la personne qui contiennent déjà ce titre
 function myListIds() {
   const own = (S.playlists || []).filter(p => p.own !== false).map(p => p.id);
-  const imp = Object.keys(S.plMeta).filter(id => (S.plMeta[id] || {}).mineImp);
+  const imp = Object.keys(S.plMeta).filter(id => (S.plMeta[id] || {}).mineImp || LS.get('myImp', []).includes(id));
   return own.concat(imp);
 }
 function renderInLists(tr) {
