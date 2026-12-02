@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.79';
+const VERSION = '1.80';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -483,6 +483,8 @@ function renderNav() {
   const n = $('#nav'), cv = curView === 'pl' ? 'library' : curView === 'artist' ? 'search' : curView === 'new' || curView === 'inbox' || curView === 'u' || curView === 'friends' ? 'home' : curView === 'import' ? 'library' : curView;
   n.innerHTML = [['home', '#/', 'home'], ['search', '#/search', 'search'], ['library', '#/library', 'library_music']]
     .map(([k, h, ic]) => `<a href="${h}" class="${cv === k ? 'on' : ''}">${icon(ic)}${esc(t(k))}</a>`).join('');
+  // le menu du bas reste visible au-dessus du lecteur : le toucher ferme le lecteur et ouvre la page
+  if (!n.dataset.b) { n.dataset.b = 1; n.addEventListener('click', () => { if ($('#player').classList.contains('open')) closePlayer(true); }, true); }
 }
 
 /* ---------- morceaux d'écran ---------- */
