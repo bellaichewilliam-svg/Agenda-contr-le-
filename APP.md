@@ -161,3 +161,5 @@ FR + HE partout · jamais « partenaire » côté client · aucun concurrent cit
 - Boutiques de courses : cartes comme « HOP! à vos promos » (`cg-pa`, `cgPaPrice`).
 - Comparateur : `price_compare`, `list_compare`, `bc_prices`, produits de base `hop_staples` (lait, œufs, pain…).
 - Statistiques : la base ne garde que 10 sortes d'événements (`site_track`) ; l'élargir attend l'accord du patron.
+- Recherches (02/12) : le mot tapé sur l'accueil est gardé (`find` / `find_none`, sans e-mail ni numéro) ; panneau patron 📊 Visites → « Ce que les clients cherchent » (`admin_searches`).
+- Facebook / Instagram (02/12) : bandeau `showInAppBar` (Chrome sur Android, Safari sur iPhone, « Copier le lien »), revient quand la position est refusée. Liste de courses vide : `shopListNudge` (exemples + micro).
