@@ -839,8 +839,8 @@ async function loadVisits(force) {
   if (visits.busy || (!force && visits.data && Date.now() - visits.at < 60000)) return;
   visits.busy = true;
   try {
-    const [d, f] = await Promise.all([Store.adminAnalytics(visits.days), Store.adminFunnel(visits.days)]);
-    visits.data = d ? Object.assign(d, { funnel: f }) : { empty: true };
+    const [d, f, q] = await Promise.all([Store.adminAnalytics(visits.days), Store.adminFunnel(visits.days), Store.adminSearches(visits.days)]);
+    visits.data = d ? Object.assign(d, { funnel: f, searches: q }) : { empty: true };
   } catch (e) { visits.data = { error: true }; }
   visits.busy = false; visits.at = Date.now();
   if (tab === "visites") render();
@@ -870,6 +870,17 @@ function funnelCard(f) {
     <div class="v-rows">${steps.map(([l, n]) => `<div class="v-row"><span>${l}</span><b>${Number(n) || 0}</b><small><span class="fn-bar"><i style="width:${Math.round((Number(n) || 0) * 100 / max)}%"></i></span> ${pct(Number(n) || 0, max)} des visites</small></div>`).join("")}</div>
     ${(f.blocks || []).length ? `<p class="small" style="margin:10px 0 4px"><b>« Continuer » refusé, à cause de :</b></p><div class="v-rows">${f.blocks.map(b => `<div class="v-row"><span>⛔ ${UI.esc(lbl(b.what))}</span><b>${b.n}</b><small>${b.sessions} visite${b.sessions > 1 ? "s" : ""}</small></div>`).join("")}</div>`
       : `<p class="muted small">Les blocages s'afficheront ici dès la mise en ligne de la nouvelle version.</p>`}</div>`;
+}
+// 🔎 Ce que les clients cherchent (patron, 02/12) : les mots tapés dans la recherche de l'accueil (sans e-mail ni numéro),
+// et en premier ceux qui n'ont rien donné : ce qu'il faut ajouter dans les magasins ou les rayons
+function searchesCard(q) {
+  if (!q) return "";
+  const none = q.none || [], top = q.top || [];
+  const line = (r, bad) => `<div class="v-row"><span>${bad ? "⛔" : "🔎"} <b>${UI.esc(r.q)}</b></span><b>${r.n}</b><small>${bad ? "rien trouvé · ajoutez-le dans un magasin ou un rayon" : `${r.sessions} visite${r.sessions > 1 ? "s" : ""}${r.none ? " · rien trouvé" : ""}`}</small></div>`;
+  return `<div class="card" id="searchCard" style="margin-top:12px"><h3>🔎 Ce que les clients cherchent (${Number(q.total) || 0})</h3>
+    ${none.length ? `<p class="small" style="margin:0 0 4px"><b>Recherches sans résultat :</b></p><div class="v-rows">${none.map(r => line(r, true)).join("")}</div>` : ""}
+    ${top.length ? `<p class="small" style="margin:10px 0 4px"><b>Les plus cherchés :</b></p><div class="v-rows">${top.map(r => line(r, false)).join("")}</div>`
+      : `<p class="muted small">Les mots cherchés s'afficheront ici dès la mise en ligne de la nouvelle version (sans e-mail ni numéro de téléphone).</p>`}</div>`;
 }
 // Commandes ouvertes et pas envoyées (07/11) : une ligne par visite, sans nom ni téléphone (rien n'a été envoyé)
 const REACH_LABEL = ["est entré dans un commerce ou un rayon, rien ajouté", "🛒 a mis un article au panier", "2️⃣ est allé au dernier écran (« Ma commande »)", "👆 a touché « Commander » sans que ça parte"];
@@ -981,6 +992,7 @@ function renderVisits(view) {
       <div class="stat"><small>Depuis l'appli installée</small><b>${d.app}</b><em class="muted small">${pct(d.app, d.sessions)} des visites</em></div>
     </div>
     ${funnelCard(d.funnel)}
+    ${searchesCard(d.searches)}
     ${openedCard(d.opened)}
     <div class="card" style="margin-top:12px"><h3>📈 Visites par jour</h3>${days.length ? vBars(days, "sessions", r => r.label) : `<p class="muted small">Pas encore de visite.</p>`}</div>
     <div class="card" style="margin-top:12px"><h3>🧭 D'où ils viennent</h3>
