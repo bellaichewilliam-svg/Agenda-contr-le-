@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.81';
+const VERSION = '1.82';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -311,11 +311,11 @@ async function plMeta(id) {
     const n = j.items.length;
     const mine = j.owner && S.me && j.owner === S.me.id;
     S.items[id] = j.items.map((x, i) => Object.assign(mkTrack(x.vid || '', x.title, '', (noCover(x.th) ? '' : x.th) || (x.vid ? `https://i.ytimg.com/vi/${x.vid}/mqdefault.jpg` : ''), { added: x.t || (n - i), pos: i, dur: x.dur || undefined }), { title: x.title, artist: x.artist, url: x.url || '', isNew: !mine && x.t && Date.now() - x.t < 7 * 864e5 }));
-    return S.plMeta[id] = { id, name: j.name, th: j.th, count: n, chName: j.by ? t('sharedBy', j.by) : (S.plMeta[id] || {}).chName || '', own: false, shared: true, owner: j.owner || '' };
+    return S.plMeta[id] = { id, name: j.name, th: j.th, count: n, chName: j.by ? t('sharedBy', j.by) : (S.plMeta[id] || {}).chName || '', own: false, shared: true, owner: j.owner || '', mineImp: !!mine };
   }
   const j = await yt('playlists', { part: 'snippet,contentDetails', id });
   const p = j.items && j.items[0];
-  return S.plMeta[id] = p ? { id, name: p.snippet.title, th: thumb(p.snippet), count: p.contentDetails.itemCount, chName: p.snippet.channelTitle, own: false } : { id, name: '', th: '', own: false };
+  return S.plMeta[id] = p ? { id, name: p.snippet.title, th: thumb(p.snippet), count: p.contentDetails.itemCount, chName: p.snippet.channelTitle, own: !!(S.me && S.me.id && p.snippet.channelId === S.me.id) } : { id, name: '', th: '', own: false };
 }
 async function loadLiked() {
   const it = await all('videos', { part: 'snippet,contentDetails', myRating: 'like' }, 1500);
@@ -2150,7 +2150,9 @@ function afterNav(fn) {
 }
 function trackSheet(tr, from) {
   const liked = S.likedSet.has(tr.vid);
-  const inOwn = from && from.type === 'pl' && from.id !== 'LIKED' && tr.itemId && (S.playlists || []).some(p => p.id === from.id);
+  const meta = from && S.plMeta[from.id] || {};
+  // mes listes YouTube (même si la liste des listes n'a pas pu être chargée) et mes listes importées
+  const inOwn = from && from.type === 'pl' && from.id !== 'LIKED' && ((tr.itemId && ((S.playlists || []).some(p => p.id === from.id && p.own !== false) || meta.own)) || meta.mineImp);
   sheet(`<div class="head"><img src="${esc(tr.th)}" alt=""><div><b>${esc(tr.title)}</b><span>${esc(tr.artist)}</span></div></div>` +
     `<button class="opt" data-k="like">${icon('favorite', liked)}<span class="lb">${esc(t(liked ? 'unlike' : 'like'))}</span></button>` +
     `<button class="opt" data-k="add">${icon('playlist_add')}<span class="lb">${esc(t('addTo'))}</span></button>` +
@@ -2301,12 +2303,18 @@ async function addTo(tr, p) {
   } catch (e) { if (e.message !== 'auth' && e.message !== 'quota') toast(t('errLoad')); }
 }
 async function removeFrom(tr, plId) {
+  // liste importée : on la met à jour sur le serveur Mixo (aucune limite YouTube)
+  if ((S.plMeta[plId] || {}).mineImp) {
+    if (S.items[plId]) S.items[plId] = S.items[plId].filter(x => x !== tr && !(x.vid && x.vid === tr.vid) && !(!x.vid && x.title === tr.title && x.artist === tr.artist));
+    const m = S.plMeta[plId]; if (m) m.count = (S.items[plId] || []).length;
+    saveMatched(plId); toast(t('removed')); route(true); return;
+  }
   try {
     await yt('playlistItems', { id: tr.itemId }, { method: 'DELETE' });
     if (S.items[plId]) S.items[plId] = S.items[plId].filter(x => x.itemId !== tr.itemId);
     const p = (S.playlists || []).find(x => x.id === plId); if (p) p.count = Math.max(0, p.count - 1);
     toast(t('removed')); route(true);
-  } catch (e) { if (e.message !== 'auth' && e.message !== 'quota') toast(t('errLoad')); }
+  } catch (e) { if (e.message === 'quota') toast(t('limitMsg')); else if (e.message !== 'auth') toast(t('errLoad')); }
 }
 function toggleSaved(p) {
   let L = LS.get('savedPl', []);
