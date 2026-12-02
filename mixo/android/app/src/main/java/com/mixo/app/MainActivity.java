@@ -35,7 +35,7 @@ public class MainActivity extends Activity {
     current = this;
     root = new FrameLayout(this);
     root.setBackgroundColor(0xFF0B0B0E);
-    web = new WebView(this);
+    web = new KeepWebView(this);
     root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     setContentView(root);
 
