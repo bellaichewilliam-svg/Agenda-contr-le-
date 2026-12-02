@@ -79,7 +79,7 @@ public class MainActivity extends Activity {
           return true;
         }
         // nouvelle version de l'appli : téléchargée par le navigateur du téléphone
-        if (host.equals("mixo-app.vercel.app") && u.getPath() != null && u.getPath().endsWith(".apk")) { openOutside(u); return true; }
+        if (u.getPath() != null && u.getPath().endsWith(".apk")) { downloadApk(u); return true; }
         if (host.equals("mixo-app.vercel.app")) return false;
         if (!r.isForMainFrame()) return false;
         openOutside(u);
@@ -107,6 +107,21 @@ public class MainActivity extends Activity {
 
     if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
     if (!handle(getIntent())) web.loadUrl(HOME);
+  }
+
+  // nouvelle version de l'appli : téléchargée par le téléphone, une notification « Téléchargement terminé » permet de l'installer
+  void downloadApk(Uri u) {
+    try {
+      android.app.DownloadManager dm = (android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+      android.app.DownloadManager.Request r = new android.app.DownloadManager.Request(u)
+          .setTitle("Mixo")
+          .setDescription("Nouvelle version de l'appli")
+          .setMimeType("application/vnd.android.package-archive")
+          .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+          .setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, "Mixo-" + System.currentTimeMillis() + ".apk");
+      dm.enqueue(r);
+      android.widget.Toast.makeText(this, "Téléchargement de la nouvelle version… Appuyez sur la notification pour l'installer.", android.widget.Toast.LENGTH_LONG).show();
+    } catch (Exception e) { openOutside(u); }
   }
 
   void openOutside(Uri u) {

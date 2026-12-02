@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.13';
+const VERSION = '2.14';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -41,7 +41,9 @@ function dgSend() {
 const IN_APP = /MixoApp\//.test(navigator.userAgent) && !!window.MixoApp;
 let appLast = '';
 // dernière version publiée de l'appli Android (le fichier /mixo.apk) : à changer à chaque nouvel APK
-const APP_LATEST = '2.7';
+const APP_LATEST = '2.8';
+// appli 2.8 et plus : elle télécharge elle-même ; avant : on passe par Chrome (sinon le lien revient dans Mixo)
+const appUpdHref = () => { const v = appVer().split('.').map(Number); return (v[0] > 2 || (v[0] === 2 && (v[1] || 0) >= 8)) ? '/mixo.apk' : 'intent://mixo-app.vercel.app/mixo.apk#Intent;scheme=https;package=com.android.chrome;end'; };
 const appVer = () => (navigator.userAgent.match(/MixoApp\/([\d.]+)/) || [])[1] || '0';
 const appOld = () => { const a = appVer().split('.').map(Number), b = APP_LATEST.split('.').map(Number); return a[0] < b[0] || (a[0] === b[0] && (a[1] || 0) < (b[1] || 0)); };
 function appState() {
@@ -322,7 +324,10 @@ const autoCtx = () => P.from && (P.from.type === 'mix' || P.from.type === 'flow'
 // mon identifiant de chaîne, gardé sur le téléphone : il sert même quand la limite YouTube est atteinte
 const meId = () => (S.me && S.me.id) || (LS.get('me', {}) || {}).id || '';
 async function loadMe() {
-  const j = await yt('channels', { part: 'snippet', mine: true });
+  // limite YouTube atteinte ou pas de réseau : on garde le compte connu sur le téléphone
+  let j;
+  try { j = await yt('channels', { part: 'snippet', mine: true }); }
+  catch (e) { const m = LS.get('me', null); if (e.message !== 'auth' && e.message !== 'nochannel' && m && m.id) { S.me = m; return; } throw e; }
   const c = j.items && j.items[0];
   S.me = c ? { id: c.id, name: c.snippet.title, av: thumb(c.snippet) } : { id: '', name: '', av: '' };
   if (c) LS.set('me', { id: c.id, name: S.me.name, av: S.me.av });
@@ -386,9 +391,17 @@ const IDB = (() => {
   };
 })();
 async function loadPlaylists() {
-  const it = await all('playlists', { part: 'snippet,contentDetails', mine: true });
+  let it;
+  try { it = await all('playlists', { part: 'snippet,contentDetails', mine: true }); }
+  catch (e) {
+    // limite YouTube atteinte ou pas de réseau : les listes gardées sur le téléphone
+    const c = e.message !== 'auth' ? await IDB.get('pls') : null;
+    if (c && c.length) { S.playlists = c; return; }
+    throw e;
+  }
   S.playlists = it.map((p, i) => ({ id: p.id, name: p.snippet.title, th: thumb(p.snippet), count: p.contentDetails.itemCount, pos: i, own: true, sig: (p.etag || '') + '|' + p.contentDetails.itemCount }));
   LS.set('myPl', S.playlists.map(p => p.id));
+  if (!DEMO) IDB.set('pls', S.playlists);
 }
 // listes des autres (albums, listes YouTube Music…) ajoutées par lien : gardées sur l'appareil
 const savedPls = () => LS.get('savedPl', []).map((p, i) => Object.assign({ pos: 10000 + i, own: false }, p));
@@ -418,7 +431,7 @@ async function loadLiked() {
   if (!DEMO) {
     try { const j = await yt('playlistItems', { part: 'contentDetails', playlistId: 'LL', maxResults: 1 }); probe = ((j.pageInfo || {}).totalResults || 0) + '|' + (((j.items || [])[0] || {}).contentDetails || {}).videoId; } catch (e) { if (e.message === 'auth' || e.message === 'nochannel') throw e; }
     const c = await IDB.get('liked');
-    if (c && c.list && probe && c.probe === probe && Date.now() - c.at < 7 * 864e5) {
+    if (c && c.list && ((probe && c.probe === probe && Date.now() - c.at < 7 * 864e5) || (!probe && searchPaused()))) {
       S.liked = c.list; S.likedSet = new Set(S.liked.map(x => x.vid));
       const q = LS.get('likeQ', []); q.forEach(x => { if (x.r === 'like' && !S.likedSet.has(x.vid) && x.tr) { S.liked.unshift(x.tr); S.likedSet.add(x.vid); } else if (x.r !== 'like') { S.likedSet.delete(x.vid); S.liked = S.liked.filter(y => y.vid !== x.vid); } });
       if (q.length) setTimeout(flushLikes, 3000);
@@ -469,7 +482,9 @@ async function loadItems0(id) {
     if (S.items[id]) return S.items[id];
     S.items[id] = c.items; S.hidden[id] = c.hidden || 0; return c.items;
   }
-  const it = await all('playlistItems', { part: 'snippet,contentDetails', playlistId: id });
+  let it;
+  try { it = await all('playlistItems', { part: 'snippet,contentDetails', playlistId: id }); }
+  catch (e) { if (e.message !== 'auth' && c && c.items) { S.items[id] = c.items; S.hidden[id] = c.hidden || 0; return c.items; } throw e; } // limite atteinte : la version du téléphone
   let hidden = 0; const out = [];
   it.forEach(x => {
     const sn = x.snippet;
@@ -1448,7 +1463,7 @@ function vHome() {
     (S.playlists ? pls.slice(0, 5).map(p => `<a class="q" href="#/pl/${encodeURIComponent(p.id)}"><img src="${esc(p.th)}" alt=""><span class="n">${esc(p.name)}</span></a>`).join('')
       : '<div class="q sk"></div><div class="q sk"></div><div class="q sk"></div>') + `</div>`;
   // appli Android plus ancienne que la dernière publiée : on propose la mise à jour
-  if (IN_APP && appOld()) h += `<a class="banner instb" id="h-upd" href="/mixo.apk">${icon('system_update')}<span>${esc(t('appUpd'))}</span>${icon('chevron_right')}</a>`;
+  if (IN_APP && appOld()) h += `<a class="banner instb" id="h-upd" href="${appUpdHref()}">${icon('system_update')}<span>${esc(t('appUpd'))}</span>${icon('chevron_right')}</a>`;
   if (!DEMO && !IN_APP && inBrowserTab() && (isAndroid || isIOS) && !LS.get('instSeen', false)) h += `<button class="banner instb" id="h-inst">${icon('add_to_home_screen')}<span>${esc(t('instTitle'))}</span>${icon('chevron_right')}</button>`;
   h += homeFriendsBlock() + homeNewBlock();
   // Vos mix du jour (vos artistes) + ambiances
