@@ -1,0 +1,21 @@
+process.env.MIXO_SUPABASE_URL='x';process.env.MIXO_SUPABASE_ANON='x';process.env.MIXO_DB_SECRET='x';process.env.MIXO_OWNER='OWNER';
+const A=__dirname+'/app/api/';
+const DB=require(A+'_db'); const S=require(A+'_session');
+const cache={}; let budget={}; let ytCalls=[];
+DB.rpc=async(fn,a)=>{ if(fn==='mixo_cache_get') return cache[a.p_k]?{data:cache[a.p_k],ts:new Date().toISOString()}:null; if(fn==='mixo_cache_set'){cache[a.p_k]=a.p_data;return null;} if(fn==='mixo_search_take'){const n=(budget[a.p_cid]||0); if(a.p_max>0&&n>=a.p_max) return -1; budget[a.p_cid]=n+1; return 1;} };
+S.sameOrigin=()=>true; S.open=v=>v;
+global.fetch=async(u)=>{ u=String(u); ytCalls.push(u.replace(/^.*v3\//,'')); if(u.includes('playlists?part=status')) return {ok:true,status:200,json:async()=>({items:[{status:{privacyStatus:u.includes('PRIV')?'private':'public'}}]})}; return {ok:true,status:200,text:async()=>JSON.stringify({items:[{id:'v1'}]})}; };
+const yt=require(A+'_yt');
+const call=(body,cid)=>new Promise(res=>{ const r={headers:{authorization:'Bearer T',cookie:cid?'mixo_cid='+cid:''},method:'POST',body}; const out={statusCode:200,setHeader(){},end(t){res([this.statusCode,t])}}; S.json=(o,c,j)=>{o.statusCode=c;o.end(JSON.stringify(j))}; yt(r,out); });
+(async()=>{
+  console.log(await call({path:'search',params:{q:'sade',part:'snippet'}},'U1'));
+  console.log(await call({path:'search',params:{part:'snippet',q:'sade'}},'U2'), '<- 2e personne, même recherche : hit');
+  for(let i=0;i<8;i++) await call({path:'search',params:{q:'x'+i}},'U3');
+  console.log(await call({path:'search',params:{q:'x9'}},'U3'), '<- 9e recherche : refusée');
+  console.log((await call({path:'search',params:{q:'x10'}},'OWNER'))[0], '<- patron : ok');
+  console.log(await call({path:'playlistItems',params:{playlistId:'LL'}},'U1'), '<- privé refusé');
+  await call({path:'playlistItems',params:{playlistId:'PLPRIV1'}},'U1'); await call({path:'playlistItems',params:{playlistId:'PLPRIV1'}},'U2');
+  console.log('appels YouTube liste privée:', ytCalls.filter(x=>x.includes('PLPRIV1')&&x.startsWith('playlistItems')).length, '(2 = pas partagée)');
+  await call({path:'playlistItems',params:{playlistId:'PLPUB'}},'U1'); await call({path:'playlistItems',params:{playlistId:'PLPUB'}},'U2');
+  console.log('appels YouTube liste publique:', ytCalls.filter(x=>x.includes('PLPUB')&&x.startsWith('playlistItems')).length, '(1 = partagée)');
+})();

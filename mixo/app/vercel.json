@@ -19,6 +19,10 @@
     {
       "source": "/api/new",
       "destination": "/api/social?fn=new"
+    },
+    {
+      "source": "/api/yt",
+      "destination": "/api/social?fn=yt"
     }
   ],
   "headers": [

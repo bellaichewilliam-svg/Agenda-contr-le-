@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.04';
+const VERSION = '2.05';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -217,17 +217,34 @@ function flushQuota() {
 }
 addEventListener('pagehide', flushQuota);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushQuota(); });
+// ce qui peut passer par la mémoire partagée : jamais mes listes, mes j'aime ni rien de privé
+const SHARE_PATHS = { search: 1, videos: 1, channels: 1, playlistItems: 1, playlists: 1 };
+function shareable(path, params, opt) {
+  if (opt.method && opt.method !== 'GET') return false;
+  if (!SHARE_PATHS[path] || params.mine || params.myRating) return false;
+  if (path === 'playlists' && params.id) return false;
+  if (path === 'playlistItems') { const id = params.playlistId || ''; if (/^(LL|WL|LM)$/.test(id) || (S.playlists || []).some(p => p.id === id) || LS.get('myPl', []).includes(id)) return false; }
+  return true;
+}
 async function ytCall(path, params = {}, opt = {}) {
   if (DEMO) { countQuota(path, opt); return demoApi(path, params, opt); }
   if ((!S.token || Date.now() > S.exp) && !(await refreshToken())) { expired(); throw new Error('auth'); }
   const u = new URL('https://www.googleapis.com/youtube/v3/' + path);
   Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null) u.searchParams.set(k, v); });
-  countQuota(path, opt);
-  const r = await fetch(u, {
+  // demande publique : elle passe par la mémoire partagée de Mixo (gratuite si quelqu'un l'a déjà faite)
+  const via = shareable(path, params, opt);
+  if (!via) countQuota(path, opt);
+  let r = via ? await fetch('/api/yt', { method: 'POST', credentials: 'same-origin', headers: { Authorization: 'Bearer ' + S.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ path, params }) }).catch(() => null) : null;
+  // relais indisponible ou refus du relais lui-même (pas de YouTube) : on demande directement à YouTube
+  let pre = null;
+  if (via && r && !r.ok) { pre = await r.clone().json().catch(() => null); if (!pre || typeof pre.error === 'string' || r.status >= 500) r = null; }
+  if (via && !r) countQuota(path, opt);
+  if (!r) r = await fetch(u, {
     method: opt.method || 'GET',
     headers: Object.assign({ Authorization: 'Bearer ' + S.token }, opt.body ? { 'Content-Type': 'application/json' } : {}),
     body: opt.body ? JSON.stringify(opt.body) : undefined
   });
+  else if (r.ok) { const j = await r.json(); if (!j.hit) countQuota(path, opt); return j.data; }
   if (!r.ok) {
     const j = await r.json().catch(() => ({}));
     const reason = (((j.error || {}).errors || [])[0] || {}).reason || '';

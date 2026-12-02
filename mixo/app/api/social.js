@@ -15,8 +15,8 @@ function item(kind, it) {
   return null;
 }
 
-// regroupement (compte gratuit Vercel : 12 fonctions au plus) : /api/feedback, /api/shared et /api/new passent par ici
-const SUB = { feedback: require('./_feedback'), shared: require('./_shared'), new: require('./_new') };
+// regroupement (compte gratuit Vercel : 12 fonctions au plus) : /api/feedback, /api/shared, /api/new et /api/yt passent par ici
+const SUB = { feedback: require('./_feedback'), shared: require('./_shared'), new: require('./_new'), yt: require('./_yt') };
 module.exports = async (req, res) => {
   const fn = req.query && req.query.fn;
   if (fn && SUB[fn]) return SUB[fn](req, res);
