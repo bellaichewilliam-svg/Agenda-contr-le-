@@ -91,12 +91,14 @@ public class MainActivity extends Activity {
         fullView = view; fullCb = cb;
         root.addView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         web.setVisibility(View.GONE);
+        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE); // plein écran : en paysage
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
       }
       @Override public void onHideCustomView() {
         if (fullView == null) return;
         root.removeView(fullView); fullView = null;
         web.setVisibility(View.VISIBLE);
+        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         getWindow().getDecorView().setSystemUiVisibility(0);
         if (fullCb != null) fullCb.onCustomViewHidden();
         fullCb = null;
