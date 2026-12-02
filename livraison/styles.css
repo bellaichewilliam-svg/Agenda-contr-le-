@@ -7939,3 +7939,24 @@ html.d4 .d4-promo .d4-sl small, html.d4 .d4-promo .d4-sl b { display: block; wid
 .vit-order .vo-nm { flex: 1 1 calc(100% - 92px); }
 .vit-order .vo-pos { margin-inline-start: auto; }
 .wa-list:not(.open) { overflow-y: auto !important; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+/* Bandeau Facebook / Instagram (02/12) : boutons Chrome / Safari + « Copier le lien », secoué quand la position y est refusée */
+.inapp-bar .ia-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.inapp-bar .ia-copy { background: transparent; border: 1px solid rgba(255,255,255,.5); color: #fff; font-weight: 700; }
+.inapp-bar small { flex-basis: 100%; opacity: .8; font-size: 12px; }
+.inapp-bar.ia-flash { animation: iaFlash .6s ease 2; }
+@keyframes iaFlash { 50% { transform: translateY(-6px); } }
+html.d3 .inapp-bar { background: #111418; border-radius: 12px; box-shadow: none; font-family: Heebo, system-ui, sans-serif; }
+html.d3 .inapp-bar .btn:not(.ia-copy) { background: #E8590C; border-color: #E8590C; }
+/* Liste de courses vide (02/12) : exemples à toucher + micro, au lieu d'un simple message d'erreur */
+.sl-need textarea { border-color: #E8590C !important; box-shadow: 0 0 0 3px rgba(232,89,12,.15); }
+.sl-help { grid-column: 1 / -1; margin: 6px 0 10px; }
+.sl-help p { margin: 10px 0 6px; font-size: 13px; color: #5A6270; }
+.sl-help .sl-mic { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; border-radius: 12px; border: 1px solid #111418; background: #fff; color: #111418; font: 700 15px/1.2 Heebo, system-ui, sans-serif; cursor: pointer; }
+.sl-help .sl-mic.on { background: #E8590C; border-color: #E8590C; color: #fff; }
+.sl-help .sl-ex { display: flex; flex-wrap: wrap; gap: 6px; }
+.sl-help .sl-ex button { min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1px solid #E6E8EB; background: #F2F3F5; color: #111418; font: 600 13.5px/1.2 Heebo, system-ui, sans-serif; cursor: pointer; }
+html body .inapp-bar { padding-inline-end: 44px; }
+html body .inapp-bar .ia-x { position: absolute !important; top: 2px; inset-inline-end: 2px; color: #fff; }
+html body .inapp-bar a.btn { background: #E8590C !important; border-color: #E8590C !important; color: #fff !important; }
+html body .inapp-bar .ia-copy { background: transparent !important; border: 1px solid rgba(255,255,255,.55) !important; color: #fff !important; }
+html body .inapp-bar .ia-acts a.btn.btn-primary.btn-sm { background: #E8590C !important; border-color: #E8590C !important; color: #fff !important; }

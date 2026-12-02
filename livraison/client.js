@@ -2119,6 +2119,50 @@ function showError(msg) {
   else if (!msg) wizShowErr("");
 }
 const showErrorFalse = msg => { showError(msg); return false; };
+// « Liste de courses » vide (patron, 02/12 : 2 blocages de suite le 30/11) : au lieu d'un simple message d'erreur, la case
+// s'ouvre avec des exemples à toucher et le micro (« Dites-la, on l'écrit ») ; ce qui est dit s'ajoute à la liste.
+function shopListAdd(txt) {
+  const ta = form.shopping_list, cur = ta.value.trim();
+  ta.value = cur ? cur + "\n" + txt : txt;
+  ta.rows = Math.min(9, Math.max(3, ta.value.split("\n").length + 1));
+  ta.dispatchEvent(new Event("input", { bubbles: true }));
+}
+function shopListNudge() {
+  const ta = form.shopping_list, box = ta.closest("label") || ta;
+  let help = document.getElementById("slHelp");
+  if (!help) {
+    help = document.createElement("div"); help.id = "slHelp"; help.className = "sl-help";
+    box.insertAdjacentElement("afterend", help);
+    help.addEventListener("click", e => {
+      const ex = e.target.closest("[data-sl-ex]");
+      if (ex) { shopListAdd(ex.dataset.slEx); ex.remove(); return; }
+      if (e.target.closest("[data-sl-mic]")) slMic(e.target.closest("[data-sl-mic]"));
+    });
+  }
+  const ex = (t("slEx") || "").split("|").filter(Boolean);
+  help.innerHTML = `${SpeechRec ? `<button type="button" class="sl-mic" data-sl-mic><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>${UI.esc(t("slMic"))}</span></button>` : ""}
+    <p>${UI.esc(t("slExT"))}</p><div class="sl-ex">${ex.map(x => `<button type="button" data-sl-ex="${UI.esc(x)}">+ ${UI.esc(x)}</button>`).join("")}</div>`;
+  help.classList.remove("hidden");
+  box.classList.add("sl-need");
+  box.scrollIntoView({ block: "center", behavior: "smooth" });
+  try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
+}
+let slRec = null;
+function slMic(btn) {
+  if (slRec) { try { slRec.stop(); } catch (e) { /* déjà arrêté */ } return; }
+  let r;
+  try { r = new SpeechRec(); } catch (e) { return toastCart(t("micNo")); }
+  r.lang = I18N.lang === "he" ? "he-IL" : "fr-FR"; r.interimResults = false; r.continuous = false; r.maxAlternatives = 1;
+  const lbl = btn.querySelector("span"), was = lbl.textContent;
+  const off = () => { slRec = null; btn.classList.remove("on"); lbl.textContent = was; };
+  r.onresult = e => { const said = Array.from(e.results).map(x => x[0].transcript).join(" ").trim(); if (said) shopListAdd(said); };
+  r.onerror = e => { off(); if (e.error === "not-allowed" || e.error === "service-not-allowed") toastCart(t("micDenied")); };
+  r.onend = off;
+  slRec = r; btn.classList.add("on"); lbl.textContent = t("slListen");
+  UI.track("voice_start", { page: "shopping_list" });
+  try { r.start(); } catch (e) { off(); }
+}
+form.shopping_list.addEventListener("input", () => { if (form.shopping_list.value.trim().length >= 3) { const b = form.shopping_list.closest(".sl-need"); if (b) b.classList.remove("sl-need"); } });
 
 // --- Adresses choisies dans la liste (carte) -----------------------------------------
 // Repère le type de lieu de retrait d'après le nom de l'enseigne
@@ -2611,7 +2655,8 @@ function saveAddrSheet() {
   const addr = { street: p.streetName || (p.brand ? "" : p.street) || "", number, brand: p.brand || null,
     city: p.city || cityId, cityId: CONFIG.cities.some(c => c.id === cityId) ? cityId : null, lat: p.lat, lon: p.lon, exact: !!(p.exact || number),
     floor: $("#asFloor").value.trim() || null, apt: $("#asApt").value.trim() || null, code: code || null,
-    note: $("#asNote").value.trim() || null, building: null, kind: sheet.kind, tag: sheet.tag, name: sheet.tag === "other" ? name : null };
+    note: $("#asNote").value.trim() || null, building: null, kind: sheet.kind, tag: sheet.tag, name: sheet.tag === "other" ? name : null,
+    gps: !!p.gps && !number };
   if (sheet.kind === "maison") { addr.floor = null; addr.apt = null; }
   if (sheet.idx >= 0) Store.deleteAddress(sheet.idx);
   Store.saveAddress(addr);
@@ -2652,7 +2697,7 @@ $("#asPos").addEventListener("click", async () => {
     sheet.ac.setPicked(r.label);
     if (r.housenumber) $("#asNo").value = r.housenumber;
     numChipsFor($("#asNo"), "as", r.nearNums);
-  } catch (e) { $("#asErr").textContent = t("geoDenied"); $("#asErr").classList.remove("hidden"); }
+  } catch (e) { $("#asErr").textContent = t(inAppBrowser() ? "geoInApp" : "geoDenied"); showInAppBar(true); $("#asErr").classList.remove("hidden"); }
   b.disabled = false; b.textContent = t("myPosChip");
 });
 // « ＋ Maison », « ＋ Travail », « ＋ Autre adresse » : partout (commande, compte)
@@ -2702,7 +2747,7 @@ function applySavedAddr(which, a) {
   // Adresse enregistrée sans type de lieu : appartement s'il y a un étage ou un n° d'appartement, bureau pour « Travail » ;
   // sinon la fiche résumée demande « Immeuble ou maison individuelle » (plus deviné « maison » : patron, 14/11)
   setKind(pre, a.kind || (a.brand ? null : (a.apt || a.floor) ? "appartement" : a.tag === "work" ? "bureau" : null));
-  state.pick[which] = { lat: a.lat, lon: a.lon, streetName: a.street, housenumber: a.number, brand: a.brand, cityId: a.cityId, city: a.city, label, exact: a.exact };
+  state.pick[which] = { lat: a.lat, lon: a.lon, streetName: a.street, housenumber: a.number, brand: a.brand, cityId: a.cityId, city: a.city, label, exact: a.exact, gps: !!a.gps };
   setBrandMode(which, !!a.brand);
   state[which + "Point"] = a.lat != null ? { lat: a.lat, lon: a.lon } : null;
   if (ac[which]) ac[which].setPicked(label);
@@ -2746,7 +2791,7 @@ function myPosition(maxMs) {
 // Adresse à la position du téléphone ; renvoie la clé du message d'erreur, ou null
 async function locateInto(which) {
   let pos;
-  try { pos = await myPosition(); } catch (e) { UI.track("geo", { page: "err:" + ((e && (e.code || e.message)) || "?") + (inAppBrowser() ? ":inapp" : "") }); return inAppBrowser() ? "geoInApp" : "geoDenied"; }
+  try { pos = await myPosition(); } catch (e) { UI.track("geo", { page: "err:" + ((e && (e.code || e.message)) || "?") + (inAppBrowser() ? ":inapp" : "") }); if (inAppBrowser()) { showInAppBar(true); return "geoInApp"; } return "geoDenied"; }
   setHomePos(pos);
   let list = [];
   // (patron, 01/12 : « même Ma position n'a pas fonctionné ») le nom de la rue a 6 s pour arriver ; sans lui, on garde le point GPS
@@ -3235,7 +3280,7 @@ function validateOrder() {
     if (!val("pickup_name").trim()) { form.pickup_name.focus(); return showErrorFalse(t("errPhoneName")); }
     if (state.phoneReady == null) { $("#phReadyChips").scrollIntoView({ block: "center" }); return showErrorFalse(t("errPhoneReady")); }
   }
-  if (val("service") === "achat" && shopListText().trim().length < 3) { form.shopping_list.focus(); return showErrorFalse(t("errShopList")); }
+  if (val("service") === "achat" && shopListText().trim().length < 3) { shopListNudge(); return showErrorFalse(t("errShopList2")); }
   const badPhone = [form.drop_me.checked ? null : "dropoff_phone", val("service") !== "retrait" && !near ? "pickup_phone" : null]
     .find(k => k && val(k).trim() && !phoneOk(val(k)));
   if (badPhone) { form.elements[badPhone].focus(); return showErrorFalse(t("errPhone")); }
@@ -6761,7 +6806,7 @@ function initHome() {
       setHomePos(pos); renderHomeMap(false); renderLive();
       if (home.map) home.map.flyTo([pos.lat, pos.lon], Math.max(home.map.getZoom(), 17), { duration: 0.6 });
       showHomeErr("");
-    } catch (e) { showHomeErr(t("geoDenied")); }
+    } catch (e) { showHomeErr(t(inAppBrowser() ? "geoInApp" : "geoDenied")); showInAppBar(true); }
     finally { b.classList.remove("busy"); }
   });
   $("#homeSheet").addEventListener("click", async e => {
@@ -8272,9 +8317,15 @@ async function homeFind(q) {
     const words = n.split(/\s+/).filter(Boolean);
     render(prev ? findCache.get(prev).filter(p => (h => words.every(w => h.includes(w)))(norm(`${p.name} ${p.category || ""}`))) : findLast);
   }
-  try { const r = await Store.productsSearch(q); if (Array.isArray(r)) { findCache.set(n, r); if (findCache.size > 60) findCache.delete(findCache.keys().next().value); findLast = r; } render(r || []); } catch (e) { /* les commerces suffisent */ }
-  UI.track("home_find", { q: q.slice(0, 40) });
+  let got = null;
+  try { const r = await Store.productsSearch(q); if (Array.isArray(r)) { findCache.set(n, r); if (findCache.size > 60) findCache.delete(findCache.keys().next().value); findLast = r; got = r; } render(r || []); } catch (e) { /* les commerces suffisent */ }
+  // Le mot cherché, une fois que le client a fini de taper (patron, 02/12 : savoir ce que les clients cherchent).
+  // « find_none » = rien trouvé (ni produit, ni commerce, ni rayon) → liste « recherches sans résultat » du panneau patron.
+  clearTimeout(findTrackT);
+  const hits = (got ? got.length : 0) + shops.length + rayonHits(q, 1).length;
+  findTrackT = setTimeout(() => { if (seq !== findSeq) return; UI.track(hits || got === null ? "find" : "find_none", { q: q.trim().slice(0, 40) }); }, 1800);
 }
+let findTrackT = 0;
 const findCache = new Map();
 let findLast = [];
 $("#homeFind").addEventListener("input", e => { clearTimeout(findTimer); findTimer = setTimeout(() => homeFind(e.target.value), 140); });
@@ -11229,18 +11280,32 @@ try { ensureDefaultTo(); } catch (e) { /* ignore */ }
 // Fenêtre de l'appli client : l'espace livreur ouvert d'ici proposera d'installer sa propre appli
 UI.markClientApp();
 
-// Ouvert depuis Facebook / Instagram : bandeau « ouvrez HOP! dans votre navigateur » (position et adresses enregistrées)
-(function inAppBar() {
+// Ouvert depuis Facebook / Instagram : bandeau « ouvrez HOP! dans votre navigateur » (position et adresses enregistrées).
+// (patron, 02/12) Le seul essai de « Ma position » de la veille venait de là : bouton qui ouvre vraiment Chrome (Android)
+// ou Safari (iPhone), « Copier le lien » pour tous ; et le bandeau revient (même fermé) quand la position y est refusée.
+function showInAppBar(force) {
   if (!inAppBrowser()) return;
-  try { if (sessionStorage.getItem("hop.inAppOff")) return; } catch (e) { /* ignore */ }
+  try { if (!force && sessionStorage.getItem("hop.inAppOff")) return; } catch (e) { /* ignore */ }
+  const old = document.querySelector(".inapp-bar");
+  if (old) { old.classList.remove("ia-flash"); void old.offsetWidth; old.classList.add("ia-flash"); return; }
   const android = /Android/i.test(navigator.userAgent), bar = document.createElement("div");
   bar.className = "inapp-bar";
-  const url = `intent://${location.host}${location.pathname}${location.search}#Intent;scheme=https;package=com.android.chrome;end`;
-  const draw = () => { bar.innerHTML = `<span>🌐 ${UI.esc(t("inAppMsg"))}</span>${android ? `<a class="btn btn-sm" href="${UI.esc(url)}">${UI.esc(t("inAppBtn"))}</a>` : `<b>${UI.esc(t("inAppIos"))}</b>`}<button type="button" class="ia-x" aria-label="✕">✕</button>`; };
-  draw();
-  bar.addEventListener("click", e => { if (e.target.closest(".ia-x")) { bar.remove(); try { sessionStorage.setItem("hop.inAppOff", "1"); } catch (x) { /* ignore */ } } });
+  const here = `${location.host}${location.pathname}${location.search}`;
+  const open = android ? `intent://${here}#Intent;scheme=https;package=com.android.chrome;end` : `x-safari-https://${here}`;
+  bar.innerHTML = `<span>${UI.esc(t("inAppMsg")).replace("HOP!", '<bdi dir="ltr">HOP!</bdi>')}</span><div class="ia-acts"><a class="btn btn-sm btn-primary" href="${UI.esc(open)}">${UI.esc(t(android ? "inAppBtn" : "inAppSafari"))}</a><button type="button" class="btn btn-sm btn-ghost ia-copy">${UI.esc(t("inAppCopy"))}</button></div>${android ? "" : `<small>${UI.esc(t("inAppIos"))}</small>`}<button type="button" class="ia-x" aria-label="✕">✕</button>`;
+  bar.addEventListener("click", e => {
+    if (e.target.closest(".ia-x")) { bar.remove(); try { sessionStorage.setItem("hop.inAppOff", "1"); } catch (x) { /* ignore */ } return; }
+    if (e.target.closest(".ia-copy")) {
+      const url = location.href;
+      const ok = () => toastCart(t("inAppCopied"), 4000);
+      (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(url) : Promise.reject()).then(ok).catch(() => {
+        try { const ta = document.createElement("textarea"); ta.value = url; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); ok(); } catch (x) { /* ignore */ }
+      });
+    }
+  });
   document.body.appendChild(bar);
-})();
+}
+showInAppBar();
 // Téléphone du patron : mode patron sur la page client (crayon ✏️ sur chaque produit)
 Store.amBoss().then(b => { if (!b) return; state.boss = true; if (state.shop) { renderCatalog(); bossMapLoad(state.shop.code); } if (rayonOn()) renderPharma(); }).catch(() => {});
 // Accessibilité (22/11) : noms lus par les lecteurs d'écran (bouton « Nous écrire », champs de recherche)
