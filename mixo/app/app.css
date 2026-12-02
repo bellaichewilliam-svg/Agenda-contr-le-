@@ -12,7 +12,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 a{color:inherit;text-decoration:none}
 input{font:inherit;color:inherit}
 img{display:block;object-fit:cover;background:var(--s2)}
-.ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;font-size:24px;line-height:1;display:inline-block;font-variation-settings:'FILL' 0,'wght' 400;user-select:none;white-space:nowrap;direction:ltr;width:1em;overflow:hidden}
+.ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;font-size:24px;line-height:1;display:inline-block;font-variation-settings:'FILL' 0,'wght' 400;user-select:none;white-space:nowrap;direction:ltr;width:1em;overflow:hidden;overflow:clip;overflow-clip-margin:6px}
 .ms.f{font-variation-settings:'FILL' 1,'wght' 400}
 .ltr{direction:ltr;unicode-bidi:isolate}
 [hidden]{display:none!important}
@@ -129,7 +129,7 @@ h2.sec{font-size:21px;font-weight:700;letter-spacing:-.3px;margin:26px 16px 12px
 .li .t{min-width:0;flex:1}
 .li .t b{display:block;font-size:15.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .li .t>span{font-size:13px;color:var(--tx2);margin-top:4px;display:flex;align-items:center;gap:5px}
-.li .pin{color:var(--ac);font-size:15px;width:16px;flex:none;overflow:hidden}
+.li .pin{color:var(--ac);font-size:15px;width:16px;flex:none;overflow:hidden;overflow:clip;overflow-clip-margin:4px}
 
 /* recherche */
 .sfield{margin:14px 16px 0;height:48px;border-radius:12px;background:#fff;color:#111;display:flex;align-items:center;gap:10px;padding:0 12px}

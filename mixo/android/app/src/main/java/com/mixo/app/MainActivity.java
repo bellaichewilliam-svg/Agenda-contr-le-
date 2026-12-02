@@ -47,6 +47,7 @@ public class MainActivity extends Activity {
     s.setLoadWithOverviewMode(true);
     s.setUseWideViewPort(true);
     s.setSupportZoom(false);
+    s.setTextZoom(100); // même rendu que dans le navigateur (sinon la taille de police du téléphone coupe icônes et textes)
     s.setUserAgentString(s.getUserAgentString() + " MixoApp/" + BuildConfigLite.VERSION);
     CookieManager.getInstance().setAcceptCookie(true);
     CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
