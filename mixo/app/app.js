@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.92';
+const VERSION = '1.93';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2607,6 +2607,12 @@ function shade(rgb, f) { const m = rgb.match(/\d+/g) || [40, 40, 48]; return `rg
 /* ---------- Lecteur ---------- */
 const P = { cur: null, tick: 0, cued: false, restoreT: 0, q: [], orig: null, i: -1, from: null, chunk: 0, clen: 0, ready: false, yt: null, playing: false, pending: null, counted: '', rep: LS.get('rep', 'off'), shuf: false, skip: false, prevI: -1 };
 const CH = 150;
+// le titre en erreur est celui où YouTube vient d'arriver (P.i peut encore être l'ancien)
+// YouTube est passé tout seul au titre suivant, qui est bloqué : on se cale dessus (jamais en arrière)
+function onYTError() {
+  try { const k = P.yt.getPlaylistIndex(), i = k >= 0 ? qAt(k) : null; if (i != null && i > P.i && !P.skip) { P.i = i; updateNow(); } } catch (e) {}
+  playAlt();
+}
 function loadYT() {
   if (DEMO) return;
   window.onYouTubeIframeAPIReady = () => {
@@ -2616,12 +2622,7 @@ function loadYT() {
       events: {
         onReady: () => { P.ready = true; if (P.pending) { const f = P.pending; P.pending = null; f(); } },
         onStateChange: onYTState,
-        onError: () => {
-          // le titre en erreur est celui où YouTube vient d'arriver (P.i peut encore être l'ancien)
-          // YouTube est passé tout seul au titre suivant, qui est bloqué : on se cale dessus (jamais en arrière)
-          try { const k = P.yt.getPlaylistIndex(), i = k >= 0 ? qAt(k) : null; if (i != null && i > P.i && !P.skip) { P.i = i; updateNow(); } } catch (e) {}
-          playAlt();
-        }
+        onError: onYTError
       }
     });
   };
@@ -2758,7 +2759,7 @@ function autoResume() {
   return true;
 }
 function playList(list, idx, from, shuffle, keepMix) {
-  P.cued = false; if (!keepMix) P.mix = null;
+  P.cued = false; P.sleepStop = false; if (!keepMix) P.mix = null;
   if (!list || !list.length) return;
   if (list.some(x => !x.vid)) {
     // liste importée : on garde tous les titres ; ceux pas encore retrouvés sur YouTube le sont au moment de les jouer
@@ -2834,6 +2835,7 @@ function checkLoaded(i, start, n) {
 function onYTState(e) {
   const st = e.data;
   if ((st === -1 || st === 5) && P.playing && !P.userPause) kickPlay();
+  if (st === 1 && P.sleepStop) { try { P.yt.pauseVideo(); } catch (e) {} return; }
   if (st === 1) {
     // le titre en cours d'après la VRAIE vidéo jouée (la position dans le lecteur peut être fausse juste après un rechargement)
     let idx = qAt(P.yt.getPlaylistIndex());
@@ -2895,6 +2897,7 @@ function syncIdx() {
 }
 function next() {
   if (!P.q.length) return;
+  P.sleepStop = false;
   if (P.ready && !P.cued) syncIdx();
   if (P.i + 1 >= P.q.length) return endOfQueue();
   P.skip = true;
@@ -2904,6 +2907,7 @@ function next() {
 }
 function prev() {
   if (!P.q.length) return;
+  P.sleepStop = false;
   if (P.ready && !P.cued) syncIdx();
   if (P.ready && P.yt.getCurrentTime && P.yt.getCurrentTime() > 3) { P.yt.seekTo(0); return; }
   if (P.i <= 0) { P.ready && P.yt.seekTo(0); return; }
@@ -2915,7 +2919,7 @@ function prev() {
 function toggle() {
   if (!P.ready || !P.q.length) return;
   if (P.cued) { P.playing = true; loadChunk(P.i, P.restoreT || 0); updatePlayBtns(); watchStart(); return; }
-  if (P.yt.getPlayerState() === 1) { P.want = false; P.userPause = true; P.yt.pauseVideo(); } else { P.userPause = false; P.yt.playVideo(); watchStart(); }
+  if (P.yt.getPlayerState() === 1) { P.want = false; P.userPause = true; P.yt.pauseVideo(); } else { P.userPause = false; P.sleepStop = false; P.yt.playVideo(); watchStart(); }
 }
 // Certains navigateurs bloquent le son lancé depuis l'appli : si rien ne démarre,
 // on ouvre le lecteur et on laisse appuyer sur le ▶ de la vidéo elle-même (toujours accepté).
@@ -2986,9 +2990,7 @@ function renderInLists(tr) {
   // un toucher = retirer (liste en vert) ou ajouter (liste grise) ; les listes les plus écoutées sont proposées
   const others = all.filter(id => !inIds.includes(id)).sort((a, b) => (played[b] || 0) - (played[a] || 0)).slice(0, Math.max(0, (innerHeight < 800 ? 2 : 5) - inIds.length));
   const name = id => ((S.playlists || []).find(p => p.id === id) || S.plMeta[id] || {}).name || '';
-  const liked = S.likedSet && S.likedSet.has(tr.vid);
-  const chips = [`<button class="chip${liked ? ' on' : ''}" data-like="1">${icon('favorite', liked)}<span>${esc(t('liked'))}</span></button>`]
-    .concat(inIds.map(id => `<button class="chip on" data-tg="${esc(id)}">${icon('check')}<span>${esc(name(id))}</span></button>`))
+  const chips = inIds.map(id => `<button class="chip on" data-tg="${esc(id)}">${icon('check')}<span>${esc(name(id))}</span></button>`)
     .concat(others.map(id => `<button class="chip" data-tg="${esc(id)}">${icon('add')}<span>${esc(name(id))}</span></button>`));
   box.innerHTML = `<h6>${esc(t(inIds.length ? 'inLists' : 'inNone'))}</h6><div class="chips">${chips.join('')}<button class="chip add" data-pl="+">${icon('more_horiz')}<span>${esc(t('moreLists'))}</span></button></div>`;
   indexMyLists();
@@ -3050,7 +3052,7 @@ function playNext(tr) {
   P.q.splice(P.i + 1, 0, Object.assign({}, tr)); if (P.orig) P.orig.splice(P.i + 1, 0, P.q[P.i + 1]);
   growChunk(); updateNow(); toast(t('playNextOk'));
 }
-function sleepNow() { P.sleepAt = 0; P.sleepEnd = false; P.userPause = true; try { P.yt.pauseVideo(); } catch (e) {} P.playing = false; updatePlayBtns(); updateNow(); }
+function sleepNow() { P.sleepAt = 0; P.sleepEnd = false; P.userPause = true; P.sleepStop = true; try { P.yt.pauseVideo(); } catch (e) {} P.playing = false; updatePlayBtns(); updateNow(); }
 function updateNow() {
   const tr = P.q[P.i];
   updFlowCard();
@@ -3160,7 +3162,7 @@ function bindPlayer() {
   }, { passive: true });
   if ('mediaSession' in navigator) {
     const ms = navigator.mediaSession;
-    ms.setActionHandler('play', () => { P.userPause = false; P.ready && P.yt.playVideo(); });
+    ms.setActionHandler('play', () => { P.userPause = false; P.sleepStop = false; P.ready && P.yt.playVideo(); });
     ms.setActionHandler('pause', () => { P.userPause = true; P.ready && P.yt.pauseVideo(); });
     ms.setActionHandler('nexttrack', next);
     ms.setActionHandler('previoustrack', prev);
