@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.84';
+const VERSION = '1.85';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2147,7 +2147,7 @@ function closeSheet(silent) {
   const s = $('#sheet'), d = $('#dim');
   if (!s) return;
   s.remove(); d && d.remove();
-  if (!silent && history.state && history.state.sheet) history.back();
+  if (!silent && history.state && history.state.sheet) { sheetBack = true; history.back(); }
 }
 // attend que le menu soit bien refermé (retour arrière) avant d'ouvrir autre chose
 function afterNav(fn) {
@@ -2163,6 +2163,7 @@ function trackSheet(tr, from) {
   sheet(`<div class="head"><img src="${esc(tr.th)}" alt=""><div><b>${esc(tr.title)}</b><span>${esc(tr.artist)}</span></div></div>` +
     `<button class="opt" data-k="like">${icon('favorite', liked)}<span class="lb">${esc(t(liked ? 'unlike' : 'like'))}</span></button>` +
     `<button class="opt" data-k="add">${icon('playlist_add')}<span class="lb">${esc(t('addTo'))}</span></button>` +
+    (P.q.length && tr.vid ? `<button class="opt" data-k="next">${icon('queue_play_next')}<span class="lb">${esc(t('playNext'))}</span></button>` : '') +
     (inOwn ? `<button class="opt" data-k="rm">${icon('playlist_remove')}<span class="lb">${esc(t('removeFrom'))}</span></button>` : '') +
     `<button class="opt" data-k="artist">${icon('person')}<span class="lb">${esc(t('artistGo'))}</span></button>` +
     `<button class="opt" data-k="mix">${icon('all_inclusive')}<span class="lb">${esc(t('mixGo'))}</span></button>` +
@@ -2177,6 +2178,7 @@ function trackSheet(tr, from) {
       if (b.dataset.k === 'like') toggleLike(tr);
       else if (b.dataset.k === 'add') afterNav(() => addToSheet(tr));
       else if (b.dataset.k === 'rm') removeFrom(tr, from.id);
+      else if (b.dataset.k === 'next') playNext(tr);
       else if (b.dataset.k === 'artist') afterNav(() => goArtist(tr));
       else if (b.dataset.k === 'album') afterNav(() => goAlbum(tr));
       else if (b.dataset.k === 'mix') startMix(tr);
@@ -2819,6 +2821,7 @@ function onYTState(e) {
       P.skip = true; P.yt.nextVideo(); return;
     }
     P.liveSkips = 0;
+    if ((P.rate || 1) !== 1) { try { if (P.yt.getPlaybackRate() !== P.rate) P.yt.setPlaybackRate(P.rate); } catch (e) {} }
     if (P.q[P.i + 1] && !P.q[P.i + 1].vid) findAhead(P.i + 1);
     prepareAhead();
     if (tr && P.counted !== P.i + tr.vid) { P.counted = P.i + tr.vid; noteListen(P.cur); P.cur = { tr, max: 0, dur: tr.dur || 0 }; countPlay(tr); }
@@ -2971,6 +2974,20 @@ function sleepSheet() {
     updateNow();
   });
 }
+// vitesse de lecture (jusqu'à très lent, pour apprendre un morceau)
+function speedSheet() {
+  const cur = P.rate || 1;
+  sheet(`<h4>${esc(t('speedT'))}</h4>` + [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2].map(r => `<button class="opt" data-r="${r}">${icon(r < 1 ? 'slow_motion_video' : r > 1 ? 'fast_forward' : 'play_circle')}<span class="lb">${esc(t('speedN', r))}</span>${r === cur ? icon('check') : ''}</button>`).join(''), e => {
+    const b = e.target.closest('[data-r]'); if (!b) return; closeSheet();
+    P.rate = +b.dataset.r; try { P.yt.setPlaybackRate(P.rate); } catch (er) {} updateNow();
+  });
+}
+// lire ensuite : le titre passe juste après celui en cours
+function playNext(tr) {
+  if (!P.q.length || P.i < 0) return playList([tr], 0, { type: 'search', name: tr.title });
+  P.q.splice(P.i + 1, 0, Object.assign({}, tr)); if (P.orig) P.orig.splice(P.i + 1, 0, P.q[P.i + 1]);
+  growChunk(); updateNow(); toast(t('playNextOk'));
+}
 function sleepNow() { P.sleepAt = 0; P.sleepEnd = false; P.userPause = true; try { P.yt.pauseVideo(); } catch (e) {} P.playing = false; updatePlayBtns(); updateNow(); }
 function updateNow() {
   const tr = P.q[P.i];
@@ -2993,7 +3010,7 @@ function updateNow() {
   const skipL = avoidLive() && autoCtx();
   const nx = P.q.slice(P.i + 1, P.i + 30).filter(x => !(autoCtx() && isBanned(x)) && !(skipL && isLive(x))).slice(0, 5);
   const nl = $('#p-next-list');
-  $('#pl-share').textContent = t('share'); $('#pl-add').textContent = t('qAdd'); $('#pl-art').textContent = t('qArt'); $('#pl-sleep').textContent = t('sleep'); $('#pa-sleep').classList.toggle('on', !!(P.sleepAt || P.sleepEnd)); renderInLists(tr);
+  $('#pl-share').textContent = t('share'); $('#pl-add').textContent = t('qAdd'); $('#pl-art').textContent = t('qArt'); $('#pl-sleep').textContent = t('sleep'); $('#pl-lyr').textContent = t('lyrics'); $('#pl-speed').textContent = (P.rate || 1) === 1 ? t('speed') : t('speedN', P.rate); $('#pa-speed').classList.toggle('on', (P.rate || 1) !== 1); $('#pl-mix').textContent = t('qMix'); $('#pl-full').textContent = t('fullVid'); $('#pa-sleep').classList.toggle('on', !!(P.sleepAt || P.sleepEnd)); renderInLists(tr);
   $('#l-add').textContent = t('qAdd'); $('#l-art').textContent = t('qArt'); $('#l-alb').textContent = t('qAlb'); $('#l-mix').textContent = t('qMix'); $('#l-share').textContent = t('share');
   $('#p-art2').style.visibility = '';
   nl.innerHTML = `<h5>${esc(t('upNext'))}</h5>` + nx.map((x, k) => trackRow(x, P.i + 1 + k).replace(/<button class="ibtn lkb[\s\S]*?<\/button><button class="ibtn" data-act="more">[\s\S]*?<\/button>/, '')).join('');
@@ -3015,7 +3032,10 @@ function closePlayer(silent) {
 // Retour : on reste dans Mixo. Sur l'accueil, il faut appuyer deux fois pour quitter.
 let exitArmed = false, exitTimer = 0;
 function armGuard() { if (!(history.state && history.state.g)) history.pushState({ g: 1 }, ''); }
+// retour arrière déclenché par la fermeture d'un menu : on ne ferme rien d'autre (le lecteur reste ouvert)
+var sheetBack = false;
 window.addEventListener('popstate', e => {
+  if (sheetBack) { sheetBack = false; return; }
   if ($('#sheet')) { closeSheet(true); return; }
   if ($('#player').classList.contains('open')) { closePlayer(true); return; }
   if (e.state && e.state.root) {
@@ -3040,6 +3060,10 @@ function bindPlayer() {
   $('#pa-add').onclick = () => $('#p-add').click();
   $('#pa-art').onclick = () => $('#p-art2').click();
   $('#pa-sleep').onclick = sleepSheet;
+  $('#pa-lyr').onclick = () => { const tr = P.q[P.i]; if (tr) window.open('https://www.google.com/search?q=' + encodeURIComponent(tr.artist + ' ' + tr.title + ' ' + t('lyricsQ')), '_blank'); };
+  $('#pa-speed').onclick = speedSheet;
+  $('#pa-mix').onclick = () => $('#p-mix').click();
+  $('#pa-full').onclick = () => { const a = $('.art'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (a.requestFullscreen) a.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }).catch(() => {}); };
   $('#p-in').onclick = e => { const c = e.target.closest('[data-pl]'); if (!c) return; if (c.dataset.pl === '+') return $('#p-add').click(); closePlayer(true); location.hash = '#/pl/' + encodeURIComponent(c.dataset.pl); };
   $('#p-share').onclick = () => { const tr = P.q[P.i]; tr && sendSheet({ title: tr.title + ' · ' + tr.artist, vid: tr.vid, tr }); };
   $('#p-add').onclick = () => { const tr = P.q[P.i]; if (tr) { queuePanel(false); addToSheet(tr); } };
