@@ -56,6 +56,20 @@ public class MainActivity extends Activity {
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
         Uri u = r.getUrl();
         String host = u.getHost() == null ? "" : u.getHost();
+        String sch = u.getScheme() == null ? "" : u.getScheme();
+        // lien spécial (intent://, market://…) : jamais affiché dans l'appli
+        if (!sch.equals("http") && !sch.equals("https")) {
+          if (sch.equals("intent")) {
+            try {
+              Intent it = Intent.parseUri(u.toString(), Intent.URI_INTENT_SCHEME);
+              if (getPackageName().equals(it.getPackage()) || it.getPackage() != null && it.getPackage().contains("brave")) return true;
+              startActivity(it);
+            } catch (Exception e) { }
+            return true;
+          }
+          openOutside(u);
+          return true;
+        }
         // connexion Google : Google refuse les connexions dans une appli, on la fait dans Chrome
         if (host.equals("mixo-app.vercel.app") && "/api/login".equals(u.getPath())) {
           Uri.Builder nb = u.buildUpon();
