@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.86';
+const VERSION = '1.87';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2975,11 +2975,19 @@ function sleepSheet() {
   });
 }
 // vitesse de lecture (jusqu'à très lent, pour apprendre un morceau)
+const RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
+function setRate(r) { P.rate = r; try { P.yt.setPlaybackRate(r); } catch (e) {} updateNow(); }
+function paintArtSpeed() {
+  const c = $('#sp-cur'), o = $('#sp-opts'); if (!c || !o) return;
+  const cur = P.rate || 1;
+  c.textContent = '× ' + String(cur).replace('.', ',');
+  o.innerHTML = RATES.map(r => `<button data-r="${r}" class="${r === cur ? 'on' : ''}">${String(r).replace('.', ',')}</button>`).join('');
+}
 function speedSheet() {
   const cur = P.rate || 1;
   sheet(`<h4>${esc(t('speedT'))}</h4>` + [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2].map(r => `<button class="opt" data-r="${r}">${icon(r < 1 ? 'slow_motion_video' : r > 1 ? 'fast_forward' : 'play_circle')}<span class="lb">${esc(t('speedN', r))}</span>${r === cur ? icon('check') : ''}</button>`).join(''), e => {
     const b = e.target.closest('[data-r]'); if (!b) return; closeSheet();
-    P.rate = +b.dataset.r; try { P.yt.setPlaybackRate(P.rate); } catch (er) {} updateNow();
+    setRate(+b.dataset.r);
   });
 }
 // lire ensuite : le titre passe juste après celui en cours
@@ -3010,7 +3018,7 @@ function updateNow() {
   const skipL = avoidLive() && autoCtx();
   const nx = P.q.slice(P.i + 1, P.i + 30).filter(x => !(autoCtx() && isBanned(x)) && !(skipL && isLive(x))).slice(0, 5);
   const nl = $('#p-next-list');
-  $('#pl-share').textContent = t('share'); $('#pl-art').textContent = t('qArt'); $('#pl-sleep').textContent = t('sleep'); $('#pl-lyr').textContent = t('lyrics'); $('#pl-speed').textContent = (P.rate || 1) === 1 ? t('speed') : t('speedN', P.rate); $('#pa-speed').classList.toggle('on', (P.rate || 1) !== 1); $('#pa-sleep').classList.toggle('on', !!(P.sleepAt || P.sleepEnd)); renderInLists(tr);
+  $('#pl-share').textContent = t('share'); $('#pl-art').textContent = t('qArt'); $('#pl-sleep').textContent = t('sleep'); $('#pl-lyr').textContent = t('lyrics'); $('#pl-speed').textContent = (P.rate || 1) === 1 ? t('speed') : t('speedN', P.rate); $('#pa-speed').classList.toggle('on', (P.rate || 1) !== 1); paintArtSpeed(); $('#pa-sleep').classList.toggle('on', !!(P.sleepAt || P.sleepEnd)); renderInLists(tr);
   $('#l-add').textContent = t('qAdd'); $('#l-art').textContent = t('qArt'); $('#l-alb').textContent = t('qAlb'); $('#l-mix').textContent = t('qMix'); $('#l-share').textContent = t('share');
   $('#p-art2').style.visibility = '';
   nl.innerHTML = `<h5>${esc(t('upNext'))}</h5>` + nx.map((x, k) => trackRow(x, P.i + 1 + k).replace(/<button class="ibtn lkb[\s\S]*?<\/button><button class="ibtn" data-act="more">[\s\S]*?<\/button>/, '')).join('');
@@ -3062,6 +3070,8 @@ function bindPlayer() {
   $('#pa-sleep').onclick = sleepSheet;
   $('#pa-lyr').onclick = () => { const tr = P.q[P.i]; if (tr) window.open('https://www.google.com/search?q=' + encodeURIComponent(tr.artist + ' ' + tr.title + ' ' + t('lyricsQ')), '_blank'); };
   $('#pa-speed').onclick = speedSheet;
+  $('#sp-cur').onclick = e => { e.stopPropagation(); $('#p-artsp').classList.toggle('open'); };
+  $('#sp-opts').onclick = e => { e.stopPropagation(); const b = e.target.closest('[data-r]'); if (!b) return; setRate(+b.dataset.r); $('#p-artsp').classList.remove('open'); };
   document.addEventListener('fullscreenchange', () => { const f = $('#pa-full'); if (f) f.innerHTML = icon(document.fullscreenElement ? 'fullscreen_exit' : 'fullscreen'); });
   $('#pa-full').onclick = () => { const a = $('.art'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (a.requestFullscreen) a.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }).catch(() => {}); };
   $('#p-in').onclick = e => { const c = e.target.closest('[data-pl]'); if (!c) return; if (c.dataset.pl === '+') return $('#p-add').click(); closePlayer(true); location.hash = '#/pl/' + encodeURIComponent(c.dataset.pl); };
