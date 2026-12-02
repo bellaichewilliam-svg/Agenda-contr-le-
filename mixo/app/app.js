@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.78';
+const VERSION = '1.79';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -947,6 +947,8 @@ async function findAhead(i) {
 // le lecteur YouTube ne connaît que les titres déjà retrouvés : dès que le suivant est trouvé, on l'ajoute
 // (sinon « suivant » sur l'écran verrouillé ou dans le volet ne fait rien)
 function growChunk() {
+  // jamais en arrière-plan : recharger le lecteur appli en fond arrête la musique (le téléphone bloque le redémarrage)
+  if (document.hidden) { P.growLater = true; return; }
   if (!P.ready || P.cued || kOf(P.i) < 0) return;
   const m = buildMap(P.i);
   if (P.map && m.length === P.map.length && m.every((x, k) => x === P.map[k])) return;
@@ -1525,7 +1527,8 @@ function prepareAhead() {
   const k = kOf(P.i);
   if (k >= 0 && k >= P.clen - 3 && qAt(P.clen - 1) < P.q.length - 1) growChunk();
   // fin de la liste proche : on ajoute la suite (Mon Flow, répéter, ou titres du même style)
-  if (P.i < P.q.length - 3 || P.aheadFor === P.q.length) return;
+  // préparé tôt (dès qu'il reste moins de 80 titres), de préférence quand l'appli est ouverte
+  if (P.q.length - P.i > 80 || P.aheadFor === P.q.length) return;
   P.aheadFor = P.q.length;
   if (P.from && P.from.type === 'flow') return startFlow(true, true);
   if (P.rep === 'all' && !P.mix) return appendQueue(P.orig.map(x => Object.assign({}, x)));
@@ -2689,7 +2692,7 @@ function restoreNow() {
 addEventListener('pagehide', () => saveNow());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { saveNow(); P.hideT = Date.now(); P.playAtHide = !!P.playing; P.resumeTries = 0; }
-  else setTimeout(() => { try { if (P.ready && P.playing && !P.cued && P.yt.getPlayerState() === 2) { P.playing = false; updatePlayBtns(); markRows(); } } catch (e) {} }, 600);
+  else setTimeout(() => { try { if (P.ready && P.playing && !P.cued && P.yt.getPlayerState() === 2) { P.playing = false; updatePlayBtns(); markRows(); } if (P.growLater) { P.growLater = false; growChunk(); } prepareAhead(); } catch (e) {} }, 600);
 });
 // iPhone : en sortant de l'appli, le téléphone met la vidéo en pause tout seul. On relance aussitôt
 // (seulement juste après la sortie, et jamais si c'est vous qui avez mis pause).
@@ -2718,6 +2721,7 @@ function playList(list, idx, from, shuffle, keepMix) {
   if (from && from.type === 'pl') { const pp = LS.get('plPlayed', {}); pp[from.id] = Date.now(); LS.set('plPlayed', pp); }
   loadChunk(idx, 0);
   P.playing = true; updateNow(); markRows(); watchStart();
+  P.aheadFor = 0; setTimeout(prepareAhead, 4000);
 }
 function loadChunk(i, start, tries) {
   P.cued = false;
