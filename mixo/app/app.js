@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.82';
+const VERSION = '1.83';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -1641,6 +1641,12 @@ function vLibrary() {
   let h = topBar(t('library'), `<button class="ibtn" id="lib-add">${icon('add')}</button>`) + (bslItems.length >= 3 ? bslHTML(bslItems) : '') +
     `<div class="lib-sort"><button id="lib-sort">${icon('swap_vert')}${esc(t(lab))}</button></div>` +
     `<a class="li" href="#/pl/LIKED">${likedCover()}<div class="t"><b>${esc(t('liked'))}</b><span>${icon('push_pin', 1).replace('class="ms f"', 'class="ms f pin"')}${esc(t('list'))}${S.liked ? ' · ' + esc(t('tracks', S.liked.length)) : ''}</span></div></a>`;
+  // mes artistes : ceux que je suis, puis ceux que j'écoute le plus
+  const fol = follows(), folK = new Set(fol.map(a => norm(a.name)));
+  const tops = topArtists(12).filter(a => !folK.has(norm(a.artist))).slice(0, Math.max(0, 12 - fol.length));
+  if (fol.length || tops.length) h += `<h2 class="sec hs">${esc(t('myArtists'))}</h2><div class="row lib-art" id="lib-art">` +
+    fol.map(a => `<a class="card round" href="#/artist/${encodeURIComponent(a.ch)}/${encodeURIComponent(a.name)}"><img loading="lazy" src="${esc(a.th)}" alt=""><b>${esc(a.name)}</b><span>${esc(t('following'))}</span></a>`).join('') +
+    tops.map((a, i) => `<button class="card round" data-ta="${i}"><img loading="lazy" src="${esc(a.tr.th)}" alt=""><b>${esc(a.artist)}</b><span>${esc(t('artistL'))}</span></button>`).join('') + `</div>`;
   if (S.err && !S.playlists) h += errorBox();
   else if (!S.playlists) h += loadingBox();
   else {
@@ -1652,6 +1658,7 @@ function vLibrary() {
       `<button class="li" id="lib-link"><span class="lk addc">${icon('link')}</span><div class="t"><b>${esc(t('addByLink'))}</b><span>${esc(t('addByLinkSub'))}</span></div></button>`;
   }
   $('#view').innerHTML = h;
+  const la = $('#lib-art'); if (la) la.onclick = e => { const b = e.target.closest('[data-ta]'); if (b) goArtist(tops[+b.dataset.ta].tr); };
   if (bslItems.length >= 3) mountBSL(bslItems);
   $('#lib-add').onclick = addMenu;
   const ln = $('#lib-new'); if (ln) ln.onclick = () => newListSheet();
