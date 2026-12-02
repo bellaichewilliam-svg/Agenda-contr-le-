@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.90';
+const VERSION = '1.91';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -1520,7 +1520,9 @@ function appendQueue(list) {
   const have = new Set(P.q.map(x => x.vid)), add = (list || []).filter(x => x && x.vid && !have.has(x.vid) && have.add(x.vid));
   if (!add.length) return;
   P.q = P.q.concat(add); P.orig = (P.orig || []).concat(add);
-  growChunk(); updateNow();
+  // ajouté au lecteur seulement si la fin du paquet est proche (évite de recharger le lecteur pour rien)
+  if (kOf(P.i) >= P.clen - 3) growChunk();
+  updateNow();
 }
 async function mixNext(seed) {
   const ids = await mixIds(seed.vid); if (!ids.length) return [];
@@ -2833,7 +2835,15 @@ function onYTState(e) {
   const st = e.data;
   if ((st === -1 || st === 5) && P.playing && !P.userPause) kickPlay();
   if (st === 1) {
-    const idx = qAt(P.yt.getPlaylistIndex());
+    // le titre en cours d'après la VRAIE vidéo jouée (la position dans le lecteur peut être fausse juste après un rechargement)
+    let idx = qAt(P.yt.getPlaylistIndex());
+    try {
+      const vid = (P.yt.getVideoData() || {}).video_id;
+      if (vid && !(P.q[idx] && P.q[idx].vid === vid)) {
+        const cand = (P.map || []).filter(i => P.q[i] && P.q[i].vid === vid);
+        if (cand.length) idx = cand.reduce((a, b) => Math.abs(b - P.i) < Math.abs(a - P.i) ? b : a);
+      }
+    } catch (e) {}
     if (idx !== P.i && P.rep === 'one' && !P.skip && P.prevI >= 0 && kOf(P.prevI) >= 0) { P.skip = true; P.yt.playVideoAt(kOf(P.prevI)); return; }
     P.skip = false; P.errRun = 0; P.userPause = false; if (P.startV !== idx) { P.startV = idx; P.startT = Date.now(); P.resumeTries = 0; } P.i = idx; P.prevI = idx; P.playing = true; P.want = false; $('.art').classList.remove('needtap');
     const tr = P.q[P.i];
