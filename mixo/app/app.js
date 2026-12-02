@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.99';
+const VERSION = '2.00';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -186,15 +186,18 @@ async function yt(path, params = {}, opt = {}) {
   return ytCall(path, params, opt);
 }
 // Compteur de la limite YouTube (vu dans l'espace patron) : on additionne ce que coûte chaque appel
-const QU = { u: 0, s: 0, t: 0 };
+const QU = { u: 0, s: 0, t: 0, p: {} };
 function countQuota(path, opt) {
   const cost = opt.method && opt.method !== 'GET' ? 50 : path === 'search' ? 100 : 1;
   QU.u += cost; if (path === 'search') QU.s++;
+  // détail par type d'appel (pour savoir ce qui consomme la limite) : envoyé dans le journal
+  const k = (opt.method && opt.method !== 'GET' ? opt.method + ' ' : '') + path; QU.p[k] = (QU.p[k] || 0) + cost;
   if (!QU.t) QU.t = setTimeout(flushQuota, 15000);
 }
 function flushQuota() {
   clearTimeout(QU.t); QU.t = 0;
   if (!QU.u || DEMO) return;
+  dg('quota', Object.entries(QU.p).map(([k, v]) => k + ':' + v).join(' ') + ' | ' + (location.hash || '#/')); QU.p = {};
   const body = JSON.stringify({ type: 'quota', units: QU.u, searches: QU.s }); QU.u = 0; QU.s = 0;
   fetch('/api/track', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body }).catch(() => {});
 }
@@ -3224,14 +3227,14 @@ async function toggleInList(tr, id) {
 // charge une fois le contenu de mes listes (1 point par tranche de 50 titres) pour savoir où est chaque titre
 let indexing = false;
 async function indexMyLists() {
-  if (indexing || DEMO || !S.playlists || searchPaused() || S.indexedAt && Date.now() - S.indexedAt < 6 * 3600e3) return;
+  if (indexing || DEMO || !S.playlists || searchPaused() || Date.now() - (S.indexedAt || LS.get('idxAt', 0)) < 6 * 3600e3) return;
   indexing = true;
   try {
     for (const p of (S.playlists || []).filter(p => p.own !== false && !S.items[p.id] && (p.count || 0) <= 800)) {
       try { await loadItems(p.id); } catch (e) { if (e.message === 'quota' || e.message === 'auth') break; }
       await new Promise(r => setTimeout(r, 400));
     }
-    S.indexedAt = Date.now();
+    S.indexedAt = Date.now(); LS.set('idxAt', S.indexedAt); // gardé même si l'appli est relancée
     const tr = P.q[P.i]; if (tr) { const b = $('#p-in'); if (b) { indexing = false; renderInLists(tr); } }
   } finally { indexing = false; }
 }

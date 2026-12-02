@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.mixo.app",
+    "sha256_cert_fingerprints": ["85:B9:A3:9C:2C:7D:1E:3D:FB:F2:E5:1A:A6:20:39:8D:18:8A:D0:20:52:DB:A1:C6:EE:0F:3B:3C:81:46:A5:FF"]
+  }
+}]
