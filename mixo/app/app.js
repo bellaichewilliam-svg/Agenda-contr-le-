@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.06';
+const VERSION = '2.07';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -45,9 +45,12 @@ function appState() {
   try {
     const tr = P.q[P.i]; if (!tr) return;
     const st = JSON.stringify({ title: tr.title || '', artist: tr.artist || '', art: tr.vid ? `https://i.ytimg.com/vi/${tr.vid}/hqdefault.jpg` : '', playing: !!P.playing });
-    if (st !== appLast) { appLast = st; window.MixoApp.state(st); }
+    if (st !== appLast) { appLast = st; window.MixoApp.state(st); setTimeout(() => { try { P.ready && appPos(P.yt.getCurrentTime(), P.yt.getDuration()); } catch (e) {} }, 800); }
   } catch (e) {}
 }
+// position du titre pour la barre de la notification (toutes les 5 s, et à chaque changement)
+function appPos(c, d) { if (!IN_APP || !window.MixoApp.pos) return; try { window.MixoApp.pos(Math.round((c || 0) * 1000), Math.round((d || 0) * 1000), !!P.playing); } catch (e) {} }
+window.appSeek = ms => { try { if (P.ready) { P.yt.seekTo(ms / 1000, true); appPos(ms / 1000, P.yt.getDuration()); } } catch (e) {} };
 window.appCmd = c => { try { if (c === 'next') next(); else if (c === 'prev') prev(); else if (c === 'toggle') toggle(); else if (c === 'play') { if (!P.playing) toggle(); } else if (c === 'pause') { if (P.playing) toggle(); } } catch (e) {} };
 ['freeze', 'resume', 'pageshow', 'pagehide'].forEach(ev => addEventListener(ev, () => dg(ev), true));
 document.addEventListener('visibilitychange', () => { dg(document.hidden ? 'cache' : 'retour'); if (!document.hidden) setTimeout(dgSend, 3000); });
@@ -3457,6 +3460,7 @@ function bindPlayer() {
     if (!P.ready || !P.q.length || !P.yt.getDuration || P.cued) return;
     const d = P.yt.getDuration() || 0, c = P.yt.getCurrentTime() || 0;
     paintProg(d ? c / d : 0, c, d);
+    if (P.tick % 10 === 0 || P.tick === 1) appPos(c, d);
     if (P.tick % 4 === 0 && d && 'mediaSession' in navigator && navigator.mediaSession.setPositionState) { try { navigator.mediaSession.setPositionState({ duration: d, position: Math.min(c, d), playbackRate: P.playing ? (P.rate || 1) : 1 }); } catch (e) {} }
     if (++P.tick % 10 === 0 && P.playing) saveNow(c);
     if (P.sleepAt && Date.now() >= P.sleepAt) sleepNow();

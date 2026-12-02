@@ -149,8 +149,18 @@ public class MainActivity extends Activity {
     a.runOnUiThread(() -> a.web.evaluateJavascript("window.appCmd && appCmd('" + c + "')", null));
   }
 
+  static void seek(long ms) {
+    MainActivity a = current;
+    if (a == null || a.web == null) return;
+    a.runOnUiThread(() -> a.web.evaluateJavascript("window.appSeek && appSeek(" + ms + ")", null));
+  }
+
   // la page dit ce qui joue
   class Bridge {
+    @JavascriptInterface public void pos(long pos, long dur, boolean playing) {
+      PlayerService ps = PlayerService.instance;
+      if (ps != null) runOnUiThread(() -> ps.position(pos, dur, playing));
+    }
     @JavascriptInterface public void state(String json) {
       try {
         JSONObject o = new JSONObject(json);

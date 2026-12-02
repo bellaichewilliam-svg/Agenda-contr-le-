@@ -34,6 +34,7 @@ public class PlayerService extends Service {
   WifiManager.WifiLock wifi;
   String title = "Mixo", artist = "", art = "";
   boolean playing = false;
+  long posMs = PlaybackState.PLAYBACK_POSITION_UNKNOWN, durMs = 0;
   Bitmap cover;
   String coverFor = "";
 
@@ -53,6 +54,7 @@ public class PlayerService extends Service {
       @Override public void onSkipToNext() { MainActivity.command("next"); }
       @Override public void onSkipToPrevious() { MainActivity.command("prev"); }
       @Override public void onStop() { MainActivity.command("pause"); }
+      @Override public void onSeekTo(long pos) { posMs = pos; pushState(); MainActivity.seek(pos); }
     });
     session.setActive(true);
     PowerManager pm = getSystemService(PowerManager.class);
@@ -63,7 +65,9 @@ public class PlayerService extends Service {
 
   @Override public int onStartCommand(Intent i, int flags, int id) {
     if (i != null && ACTION_STATE.equals(i.getAction())) {
-      title = i.getStringExtra("title"); if (title == null || title.isEmpty()) title = "Mixo";
+      String nt = i.getStringExtra("title"); if (nt == null || nt.isEmpty()) nt = "Mixo";
+      if (!nt.equals(title)) { posMs = 0; durMs = 0; } // nouveau titre : la barre repart de zéro
+      title = nt;
       artist = i.getStringExtra("artist"); if (artist == null) artist = "";
       art = i.getStringExtra("art"); if (art == null) art = "";
       playing = i.getBooleanExtra("playing", false);
@@ -106,12 +110,9 @@ public class PlayerService extends Service {
         .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
         .putString(MediaMetadata.METADATA_KEY_ALBUM, "Mixo");
     if (cover != null) m.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, cover);
+    if (durMs > 0) m.putLong(MediaMetadata.METADATA_KEY_DURATION, durMs);
     session.setMetadata(m.build());
-    session.setPlaybackState(new PlaybackState.Builder()
-        .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
-            | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS)
-        .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
-        .build());
+    pushState();
 
     Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
     PendingIntent openPi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
@@ -131,6 +132,21 @@ public class PlayerService extends Service {
     Notification note = n.build();
     if (Build.VERSION.SDK_INT >= 29) startForeground(7, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
     else startForeground(7, note);
+  }
+
+  // barre de progression (notification, écran verrouillé) : Android la fait avancer tout seul entre deux mises à jour
+  void pushState() {
+    session.setPlaybackState(new PlaybackState.Builder()
+        .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
+            | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO)
+        .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, posMs, playing ? 1f : 0f)
+        .build());
+  }
+  void position(long pos, long dur, boolean isPlaying) {
+    boolean durChanged = dur > 0 && Math.abs(dur - durMs) > 1500;
+    posMs = pos; playing = isPlaying;
+    if (dur > 0) durMs = dur;
+    if (durChanged) show(); else pushState();
   }
 
   @Override public void onTaskRemoved(Intent root) {
