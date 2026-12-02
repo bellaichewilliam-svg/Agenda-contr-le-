@@ -533,11 +533,13 @@ function topBar(title, extra) {
     (title ? `<h1>${esc(title)}</h1>` : `<div class="logo"><img src="img/logo.webp" alt="mixo"></div><div class="sp"></div>`) +
     (extra || `<a class="ibtn bell" href="#/inbox" aria-label="inbox">${icon('notifications')}${S.unread ? `<b>${S.unread > 9 ? '9+' : S.unread}</b>` : ''}</a><a class="ibtn" href="#/settings">${icon('settings')}</a>`) + `</div>`;
 }
+// pochette manquante ou vide (ancien import) : on prend l'image YouTube du titre
+const thOf = tr => (!tr.th || /d41d8cd98f00b204e9800998ecf8427e/.test(tr.th)) ? (tr.vid ? `https://i.ytimg.com/vi/${tr.vid}/mqdefault.jpg` : '') : tr.th;
 function trackRow(tr, i, opts = {}) {
   const liked = S.likedSet.has(tr.vid);
   const cur = P.q[P.i] && P.q[P.i].vid === tr.vid;
   return `<div class="tr${cur ? ' cur' : ''}${cur && !P.playing ? ' paused' : ''}" data-i="${i}" data-vid="${esc(tr.vid)}" role="button">` +
-    `<img loading="lazy" src="${esc(tr.th)}" alt="">` +
+    `<img loading="lazy" src="${esc(thOf(tr))}" alt="">` +
     `<div class="t"><b>${esc(tr.title)}</b><span>${cur ? '<span class="eq"><i></i><i></i><i></i></span>' : ''}${tr.isNew ? `<i class="nwt">${esc(t('newBadge'))}</i>` : ''}${esc(tr.artist)}</span></div>` +
     (opts.mus ? `<button class="ibtn musadd" data-act="musadd" aria-label="add">${icon('playlist_add')}</button><button class="ibtn" data-act="more">${icon('more_vert')}</button>` :
     opts.drag ? `<span class="ibtn drag">${icon('drag_indicator')}</span>` :
