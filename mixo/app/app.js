@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.14';
+const VERSION = '2.15';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -397,6 +397,12 @@ async function loadPlaylists() {
     // limite YouTube atteinte ou pas de réseau : les listes gardées sur le téléphone
     const c = e.message !== 'auth' ? await IDB.get('pls') : null;
     if (c && c.length) { S.playlists = c; return; }
+    // pas encore de sauvegarde complète : on reconstruit avec ce que le téléphone connaît (noms, pochettes, contenus déjà ouverts)
+    const ix = getIdx(), ids = LS.get('myPl', []).filter(id => ix[id]);
+    if (e.message !== 'auth' && ids.length) {
+      S.playlists = ids.map((id, i) => ({ id, name: ix[id].n || '', th: (LS.get('covers', {})[id]) || ix[id].th || '', count: (ix[id].v || []).length, pos: i, own: true }));
+      return;
+    }
     throw e;
   }
   S.playlists = it.map((p, i) => ({ id: p.id, name: p.snippet.title, th: thumb(p.snippet), count: p.contentDetails.itemCount, pos: i, own: true, sig: (p.etag || '') + '|' + p.contentDetails.itemCount }));
