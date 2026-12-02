@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.94';
+const VERSION = '1.95';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -23,6 +23,21 @@ const LS = {
   },
   del(k) { try { localStorage.removeItem('mixo.' + k); } catch (e) {} }
 };
+// journal de lecture (pour comprendre les arrêts appli en fond) : gardé sur le téléphone, envoyé au retour dans l'appli
+const DG = { a: (() => { try { return JSON.parse(localStorage.getItem('mixo.diag') || '[]'); } catch (e) { return []; } })(), t: 0 };
+function dg(type, x) {
+  try {
+    DG.a.push([Date.now(), type, x == null ? '' : x]); if (DG.a.length > 300) DG.a.splice(0, DG.a.length - 300);
+    clearTimeout(DG.t); DG.t = setTimeout(() => { try { localStorage.setItem('mixo.diag', JSON.stringify(DG.a)); } catch (e) {} }, 400);
+  } catch (e) {}
+}
+function dgSend() {
+  if (!DG.a.length || (typeof DEMO !== 'undefined' && DEMO)) return;
+  const items = DG.a.slice(); DG.a = []; try { localStorage.setItem('mixo.diag', '[]'); } catch (e) {}
+  fetch('/api/track', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'diag', v: typeof VERSION !== 'undefined' ? VERSION : '', items }) }).catch(() => {});
+}
+['freeze', 'resume', 'pageshow', 'pagehide'].forEach(ev => addEventListener(ev, () => dg(ev), true));
+document.addEventListener('visibilitychange', () => { dg(document.hidden ? 'cache' : 'retour'); if (!document.hidden) setTimeout(dgSend, 3000); });
 function freeSpace(keep) {
   try {
     const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^mixo\.(m\.|pl\.|items\.)/.test(k) && k !== 'mixo.' + keep) ks.push([k, (localStorage.getItem(k) || '').length]); }
@@ -954,6 +969,7 @@ async function findAhead(i) {
 // le lecteur YouTube ne connaît que les titres déjà retrouvés : dès que le suivant est trouvé, on l'ajoute
 // (sinon « suivant » sur l'écran verrouillé ou dans le volet ne fait rien)
 function growChunk() {
+  dg('grow', document.hidden ? 'fond' : '');
   // jamais en arrière-plan : recharger le lecteur appli en fond arrête la musique (le téléphone bloque le redémarrage)
   if (document.hidden) { P.growLater = true; return; }
   if (!P.ready || P.cued || kOf(P.i) < 0) return;
@@ -1640,18 +1656,31 @@ function mountBSL(items) {
     setTimeout(tick, beat < 5 ? 600 : 2400);
   };
   setTimeout(tick, 900);
-  // choisir une liste : glisser vers le haut / le bas, ou toucher une ligne ; l'animation s'arrête dès qu'on touche
-  let y0 = null, swiped = 0;
-  box.addEventListener('pointerdown', e => { paused = true; y0 = e.clientY; });
-  box.addEventListener('pointerup', e => {
-    if (y0 == null) return; const dy = e.clientY - y0; y0 = null;
-    if (Math.abs(dy) > 18) { swiped = Date.now(); i = (i + (dy < 0 ? 1 : -1) + items.length) % items.length; beat++; set(i); }
+  // choisir une liste : faire défiler au doigt (avec élan, comme une roue), ou toucher une ligne
+  const vp = box.querySelector('.bsl-vp');
+  let drag = null, swiped = 0;
+  const place = pos => { const y = center - pos * ROW; [list, lens].forEach(el => { el.style.transition = 'none'; }); list.style.transform = `translateY(${y}px)`; lens.style.transform = `translateY(${y - center}px)`; };
+  vp.addEventListener('pointerdown', e => { paused = true; drag = { y0: e.clientY, i0: i, last: e.clientY, t: performance.now(), v: 0, moved: false }; try { vp.setPointerCapture(e.pointerId); } catch (er) {} });
+  vp.addEventListener('pointermove', e => {
+    if (!drag) return; const now = performance.now(), dy = e.clientY - drag.y0;
+    if (Math.abs(dy) > 6) drag.moved = true;
+    drag.v = (e.clientY - drag.last) / Math.max(1, now - drag.t); drag.last = e.clientY; drag.t = now;
+    if (drag.moved) place(Math.max(-0.4, Math.min(items.length - 0.6, drag.i0 - dy / ROW)));
   });
-  box.querySelector('.bsl-vp').addEventListener('click', e => {
+  const endDrag = e => {
+    if (!drag) return; const d = drag; drag = null;
+    if (!d.moved) return;
+    swiped = Date.now();
+    // élan : un geste rapide fait défiler plusieurs listes
+    const pos = d.i0 - (e.clientY - d.y0) / ROW - d.v * 6;
+    i = Math.max(0, Math.min(items.length - 1, Math.round(pos))); beat++; set(i);
+  };
+  vp.addEventListener('pointerup', endDrag); vp.addEventListener('pointercancel', endDrag);
+  vp.addEventListener('click', e => {
     if (Date.now() - swiped < 400) { e.preventDefault(); return; }
     if (e.target.closest('#bsl-pill')) return;
-    const r = box.querySelector('.bsl-vp').getBoundingClientRect(), off = Math.round((e.clientY - r.top - vpH / 2) / ROW);
-    if (off) { e.preventDefault(); i = (i + off + items.length) % items.length; beat++; set(i); }
+    const r = vp.getBoundingClientRect(), off = Math.round((e.clientY - r.top - vpH / 2) / ROW);
+    if (off) { e.preventDefault(); i = Math.max(0, Math.min(items.length - 1, i + off)); beat++; set(i); }
   });
   // « Lire » : la liste choisie démarre tout de suite ; « Ouvrir » : on va dans la liste
   $('#bsl-open').onclick = () => { location.hash = '#/pl/' + encodeURIComponent(items[i].id); };
@@ -2628,7 +2657,8 @@ const P = { cur: null, tick: 0, cued: false, restoreT: 0, q: [], orig: null, i: 
 const CH = 150;
 // le titre en erreur est celui où YouTube vient d'arriver (P.i peut encore être l'ancien)
 // YouTube est passé tout seul au titre suivant, qui est bloqué : on se cale dessus (jamais en arrière)
-function onYTError() {
+function onYTError(e) {
+  dg('err', (e && e.data) + ' i' + P.i);
   try { const k = P.yt.getPlaylistIndex(), i = k >= 0 ? qAt(k) : null; if (i != null && i > P.i && !P.skip) { P.i = i; updateNow(); } } catch (e) {}
   playAlt();
 }
@@ -2773,7 +2803,7 @@ function autoResume() {
   const afterHide = document.hidden && P.playAtHide && Date.now() - (P.hideT || 0) < 4000;
   const atStart = Date.now() - (P.startT || 0) < 3000;
   if (!afterHide && !atStart) return false;
-  P.resumeTries = (P.resumeTries || 0) + 1;
+  P.resumeTries = (P.resumeTries || 0) + 1; dg('autoresume', P.resumeTries);
   setTimeout(() => { try { if (P.yt.getPlayerState() !== 1) P.yt.playVideo(); } catch (e) {} }, 250);
   return true;
 }
@@ -2797,6 +2827,7 @@ function playList(list, idx, from, shuffle, keepMix) {
   P.aheadFor = 0; setTimeout(prepareAhead, 4000);
 }
 function loadChunk(i, start, tries) {
+  dg('load', i + (document.hidden ? ' fond' : ''));
   P.cued = false;
   if (!P.ready) { P.pending = () => loadChunk(i, start); return; }
   const tr = P.q[i]; if (!tr) return;
@@ -2828,7 +2859,7 @@ function loadChunk(i, start, tries) {
 function kickPlay() {
   clearTimeout(P.kickT);
   P.kickT = setTimeout(() => {
-    try { const st = P.yt.getPlayerState(); if (!P.userPause && !P.cued && (st === -1 || st === 5 || st === 2)) { P.yt.playVideo(); if (!document.hidden) watchStart(); } } catch (e) {}
+    try { const st = P.yt.getPlayerState(); dg('kick', st); if (!P.userPause && !P.cued && (st === -1 || st === 5 || st === 2)) { P.yt.playVideo(); if (!document.hidden) watchStart(); } } catch (e) {}
   }, 2500);
 }
 // Le téléphone affiche le nouveau titre tout de suite ; on vérifie que YouTube joue vraiment ce titre,
@@ -2853,6 +2884,7 @@ function checkLoaded(i, start, n) {
 }
 function onYTState(e) {
   const st = e.data;
+  try { dg('st', st + ' i' + P.i + ' k' + P.yt.getPlaylistIndex() + ' ' + ((P.yt.getVideoData() || {}).video_id || '')); } catch (er) { dg('st', st); }
   if ((st === -1 || st === 5) && P.playing && !P.userPause) kickPlay();
   if (st === 1 && P.sleepStop) { try { P.yt.pauseVideo(); } catch (e) {} return; }
   if (st === 1) {
@@ -2894,6 +2926,7 @@ function onYTState(e) {
 // fin de la liste : la musique ne s'arrête jamais. On enchaîne sur un mix du dernier titre (comme YouTube),
 // ou on reprend la liste si « répéter » est activé.
 function endOfQueue() {
+  dg('fin-liste', P.q.length);
   if (P.rep === 'all' && !P.mix) return loadChunk(0, 0);
   if (P.from && P.from.type === 'flow') return flowAgain();
   const seed = seedTrack();
@@ -2915,6 +2948,7 @@ function syncIdx() {
   } catch (e) {}
 }
 function next() {
+  dg('next', P.i);
   if (!P.q.length) return;
   P.sleepStop = false;
   if (P.ready && !P.cued) syncIdx();
@@ -2925,6 +2959,7 @@ function next() {
   if (k >= 0) P.yt.playVideoAt(k); else loadChunk(P.i, 0);
 }
 function prev() {
+  dg('prev', P.i);
   if (!P.q.length) return;
   P.sleepStop = false;
   if (P.ready && !P.cued) syncIdx();
@@ -2936,6 +2971,7 @@ function prev() {
   if (k >= 0) P.yt.playVideoAt(k); else loadChunk(P.i, 0);
 }
 function toggle() {
+  dg("toggle", P.playing ? "pause" : "play");
   if (!P.ready || !P.q.length) return;
   if (P.cued) { P.playing = true; loadChunk(P.i, P.restoreT || 0); updatePlayBtns(); watchStart(); return; }
   if (P.yt.getPlayerState() === 1) { P.want = false; P.userPause = true; P.yt.pauseVideo(); } else { P.userPause = false; P.sleepStop = false; P.yt.playVideo(); watchStart(); }

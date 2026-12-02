@@ -648,4 +648,4 @@ h2.sec .cnt{font-size:14px;color:var(--tx3);font-weight:600;margin-inline-start:
 .bsl-act{display:flex;gap:8px}
 .bsl-act button{height:34px;padding:0 14px;border-radius:17px;background:rgba(255,255,255,.12);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;gap:4px;letter-spacing:0}
 .bsl-act button.go{background:#fff;color:#0B0B0E}.bsl-act button .ms{font-size:20px}
-.bsl-vp{cursor:pointer;touch-action:pan-x}
+.bsl-vp{cursor:grab;touch-action:none;user-select:none}
