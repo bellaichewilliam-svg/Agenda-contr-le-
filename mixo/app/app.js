@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.01';
+const VERSION = '2.02';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2267,7 +2267,7 @@ function vSettings() {
     `<button class="opt" id="set-share"><span class="lb">${esc(t('shareListsOpt'))}<small>${esc(t('shareListsSub'))}</small></span><span class="sw${LS.get('shareLists', true) ? ' on' : ''}"></span></button>` +
     `<a class="opt" href="#/friends">${icon('group')}<span class="lb">${esc(t('friendsTitle'))}</span>${icon('chevron_right')}</a></div>` +
     `<div class="grp"><h3>${esc(t('braveTitle'))}</h3>` +
-    (isAndroid ? `<button class="opt" id="set-brave"><span class="lb">${esc(t('setBraveOpen'))}<small>${esc(t('setBraveSub'))}</small></span><span class="sw${braveOn() ? ' on' : ''}"></span></button>` : '') +
+    (isAndroid && !IN_APP ? `<button class="opt" id="set-brave"><span class="lb">${esc(t('setBraveOpen'))}<small>${esc(t('setBraveSub'))}</small></span><span class="sw${braveOn() ? ' on' : ''}"></span></button>` : '') +
     `<p>${esc(t('braveText'))}</p></div>` +
     ((S.owner || LS.get('owner', false)) ? `<div class="grp"><a class="opt" href="/patron.html">${icon('insights')}<span class="lb">${esc(t('patron'))}</span>${icon('chevron_right')}</a></div>` : '') +
     `<div class="grp"><button class="opt" id="logout">${icon('logout')}<span class="lb">${esc(t('logout'))}</span></button>` +
@@ -2299,7 +2299,7 @@ function braveGate(force) {
   // arrivé par la bascule : on est dans Brave, on ne rebascule jamais (pas de boucle d'onglets)
   if (/[?&]b=1/.test(location.search)) { LS.set('braveHere', true); history.replaceState(null, '', location.pathname + location.hash); return false; }
   if (LS.get('braveHere', false)) return false;
-  if (!isAndroid || isBrave || DEMO || (!force && !braveOn())) return false;
+  if (IN_APP || !isAndroid || isBrave || DEMO || (!force && !braveOn())) return false; // l'appli Android garde déjà la musique
   const g = document.createElement('div'); g.id = 'brave-gate';
   g.innerHTML = `<div class="biglogo"><img src="img/logo.webp" alt="mixo"></div><p class="tag">${esc(t('gateText'))}</p>` +
     `<a class="gbtn bravebtn" href="${braveIntent()}">${icon('open_in_new')}<span>${esc(t('openInBrave'))}</span></a>` +
