@@ -3276,7 +3276,7 @@ function bindPlayer() {
   $('#pa-add').onclick = () => $('#p-add').click();
   $('#pa-art').onclick = () => $('#p-art2').click();
   $('#pa-sleep').onclick = sleepSheet;
-  $('#pa-lyr').onclick = () => { const tr = P.q[P.i]; if (tr) window.open('https://www.google.com/search?q=' + encodeURIComponent(tr.artist + ' ' + tr.title + ' ' + t('lyricsQ')), '_blank'); };
+  $('#pa-lyr').onclick = () => { const tr = P.q[P.i]; if (tr) lyricsSheet(tr); };
   $('#pa-speed').onclick = speedSheet;
   $('#sp-cur').onclick = e => { e.stopPropagation(); $('#p-artsp').classList.toggle('open'); };
   $('#sp-opts').onclick = e => { e.stopPropagation(); const b = e.target.closest('[data-r]'); if (!b) return; setRate(+b.dataset.r); $('#p-artsp').classList.remove('open'); };
@@ -3331,6 +3331,44 @@ function bindPlayer() {
   }, 500);
 }
 // glisser vers la gauche = titre suivant, vers la droite = précédent (inversé en hébreu)
+// Paroles dans Mixo (lrclib.net, gratuit) : elles défilent avec la chanson, un toucher sur une ligne y va
+const lyClean = x => String(x || '').replace(/[\(\[][^\)\]]*[\)\]]/g, ' ').replace(/\b(official|video|audio|lyrics?|clip|hd|4k|remaster(ed)?|visuali[sz]er)\b/gi, ' ').replace(/\s*[-–|].*$/, '').replace(/\s+/g, ' ').trim();
+async function lyFetch(tr) {
+  const c = memGet('lyrics', tr.vid, 30 * 864e5); if (c) return c;
+  const a = lyClean(tr.artist).split(/,| feat\.? | ft\.? | & | x /i)[0].trim(), ti = lyClean(tr.title);
+  let j = null;
+  try { const r = await fetch('https://lrclib.net/api/get?' + new URLSearchParams({ artist_name: a, track_name: ti })); if (r.ok) j = await r.json(); } catch (e) {}
+  if (!j || (!j.syncedLyrics && !j.plainLyrics && !j.instrumental)) {
+    try { const r = await fetch('https://lrclib.net/api/search?' + new URLSearchParams({ q: a + ' ' + ti })); const L = r.ok ? await r.json() : []; j = (L || []).find(x => x.syncedLyrics) || (L || [])[0] || null; } catch (e) { throw e; }
+  }
+  const o = j ? { s: j.syncedLyrics || '', p: j.plainLyrics || '', i: !!j.instrumental } : { none: 1 };
+  memSet('lyrics', tr.vid, o, 60); return o;
+}
+let lyTimer = 0;
+async function lyricsSheet(tr) {
+  sheet(`<h4>${esc(tr.title)}</h4><div class="sub">${esc(tr.artist)}</div><div class="lyr" id="lyr">${loadingBox()}</div>`);
+  const box = $('#lyr'), gg = `<button class="opt" id="ly-g">${icon('search')}<span class="lb">${esc(t('lyGoogle'))}</span></button>`;
+  let o; try { o = await lyFetch(tr); } catch (e) { o = { err: 1 }; }
+  if (!$('#lyr')) return;
+  if (o.i) { box.innerHTML = `<div class="center">${esc(t('lyInstr'))}</div>`; return; }
+  if (o.none || o.err || (!o.s && !o.p)) { box.innerHTML = `<div class="center">${esc(t(o.err ? 'errLoad' : 'lyNone'))}</div>` + gg; }
+  else if (o.s) {
+    const L = o.s.split('\n').map(l => { const m = l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/); return m ? { t: +m[1] * 60 + +m[2], x: m[3] } : null; }).filter(Boolean);
+    box.innerHTML = L.map((l, k) => `<p data-k="${k}" data-t="${l.t}">${esc(l.x) || '♪'}</p>`).join('') + `<small class="lysrc">${esc(t('lySrc'))}</small>`;
+    box.onclick = e => { const p = e.target.closest('[data-t]'); if (p && P.ready && P.q[P.i] === tr) { P.yt.seekTo(+p.dataset.t, true); } };
+    let cur = -1; clearInterval(lyTimer);
+    lyTimer = setInterval(() => {
+      const sh = $('#sheet'); if (!sh || !$('#lyr')) return clearInterval(lyTimer);
+      if (P.q[P.i] !== tr || !P.ready || !P.yt.getCurrentTime) return;
+      const now = P.yt.getCurrentTime() + .3; let k = -1; for (let i = 0; i < L.length && L[i].t <= now; i++) k = i;
+      if (k === cur) return; cur = k;
+      box.querySelectorAll('p.on').forEach(x => x.classList.remove('on'));
+      const el = k >= 0 && box.querySelector(`p[data-k="${k}"]`);
+      if (el) { el.classList.add('on'); sh.scrollTo({ top: el.offsetTop - sh.clientHeight * .4, behavior: 'smooth' }); }
+    }, 250);
+  } else box.innerHTML = `<div class="lyp">${esc(o.p)}</div><small class="lysrc">${esc(t('lySrc'))}</small>`;
+  const g = $('#ly-g'); if (g) g.onclick = () => window.open('https://www.google.com/search?q=' + encodeURIComponent(tr.artist + ' ' + tr.title + ' ' + t('lyricsQ')), '_blank');
+}
 function swipe(zone, moving, onTap) {
   let x0 = null, y0 = 0, dx = 0, horiz = false, moved = false;
   zone.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; horiz = false; moved = false; }, { passive: true });

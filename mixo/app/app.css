@@ -678,3 +678,10 @@ h2.sec .cnt{font-size:14px;color:var(--tx3);font-weight:600;margin-inline-start:
 @keyframes bslL{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}@keyframes bslR{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}
 /* dans un navigateur (Brave…), la barre du bas peut cacher la fin des menus : marge en plus */
 @media (display-mode: browser){:root{--hidden-b:48px}}
+/* paroles */
+.lyr{padding:6px 22px 30px}
+.lyr p{font-size:21px;font-weight:700;line-height:1.35;color:var(--tx3);margin:0 0 14px;cursor:pointer;transition:color .25s}
+.lyr p.on{color:var(--tx)}
+.lyp{white-space:pre-wrap;font-size:17px;line-height:1.6;color:var(--tx)}
+.lysrc{display:block;margin-top:18px;font-size:11px;color:var(--tx3)}
+.lyr .opt{margin-top:8px}
