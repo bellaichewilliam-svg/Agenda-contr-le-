@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '1.87';
+const VERSION = '1.88';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2267,15 +2267,23 @@ async function addAll(list, p) {
   toast(t('addedAll', n, p.name));
 }
 function addToSheet(tr) {
-  const mine = (S.playlists || []).slice().sort((a, b) => (LS.get('plPlayed', {})[b.id] || 0) - (LS.get('plPlayed', {})[a.id] || 0));
+  const played = LS.get('plPlayed', {});
+  const imp = Object.keys(S.plMeta).filter(id => (S.plMeta[id] || {}).mineImp).map(id => Object.assign({ imp: true }, S.plMeta[id], { id }));
+  const all = (S.playlists || []).filter(p => p.own !== false).concat(imp);
+  const hasIt = p => (S.items[p.id] || []).some(x => (x.vid && x.vid === tr.vid) || (tr.title && dupKey(x) === dupKey(tr)));
+  // les listes où le titre est déjà, en premier (✓), puis les autres
+  const mine = all.slice().sort((a, b) => (hasIt(b) - hasIt(a)) || ((played[b.id] || 0) - (played[a.id] || 0)));
   sheet(`<h4>${esc(t('addTo'))}</h4>` +
     `<button class="opt" data-k="new"><span class="lk addc sm">${icon('add')}</span><span class="lb">${esc(t('newList'))}</span></button>` +
-    mine.map(p => { const has = (S.items[p.id] || []).some(x => x.vid === tr.vid || (tr.title && dupKey(x) === dupKey(tr)));
-      return `<button class="opt${has ? ' has' : ''}" data-id="${esc(p.id)}">${p.th ? `<img class="oimg" src="${esc(p.th)}" alt="">` : `<span class="lk addc sm">${icon('queue_music')}</span>`}<span class="lb">${esc(p.name)}<small>${esc(has ? t('inList') : t('tracks', p.count))}</small></span>${has ? icon('check_circle', 1) : ''}</button>`; }).join(''),
+    mine.map(p => { const has = hasIt(p);
+      return `<button class="opt${has ? ' has' : ''}" data-id="${esc(p.id)}">${p.th ? `<img class="oimg" src="${esc(p.th)}" alt="">` : `<span class="lk addc sm">${icon('queue_music')}</span>`}<span class="lb">${esc(p.name)}<small>${esc(has ? t('inList') : t('tracks', p.count || 0))}</small></span>${has ? icon('check_circle', 1) : ''}</button>`; }).join(''),
     e => {
       const b = e.target.closest('[data-k],[data-id]'); if (!b) return; closeSheet();
-      if (b.dataset.k === 'new') afterNav(() => newListSheet(tr));
-      else addTo(tr, mine.find(p => p.id === b.dataset.id));
+      if (b.dataset.k === 'new') return afterNav(() => newListSheet(tr));
+      const p = mine.find(x => x.id === b.dataset.id); if (!p) return;
+      // déjà dedans : on ouvre la liste pour la voir
+      if (hasIt(p)) { closePlayer(true); location.hash = '#/pl/' + encodeURIComponent(p.id); return; }
+      addTo(tr, p);
     });
 }
 const dupKey = x => norm(x.artist) + '|' + norm(x.title).replace(/\s+/g, ' ').trim();
@@ -2302,14 +2310,21 @@ function removeDupes(id, name, list) {
     });
 }
 async function addTo(tr, p) {
+  // liste importée : ajout sur le serveur Mixo (aucune limite YouTube)
+  if (p.imp || (S.plMeta[p.id] || {}).mineImp) {
+    const L = S.items[p.id] || (S.items[p.id] = []);
+    if (L.some(x => (x.vid && x.vid === tr.vid) || dupKey(x) === dupKey(tr))) return toast(t('already', p.name));
+    L.push(Object.assign({}, tr, { added: Date.now(), pos: L.length })); if (S.plMeta[p.id]) S.plMeta[p.id].count = L.length;
+    saveMatched(p.id); toast(t('addedTo', p.name)); updateNow(); return;
+  }
   try {
     const cur = await loadItems(p.id).catch(() => null);
     if (cur && cur.some(x => x.vid === tr.vid || (tr.title && dupKey(x) === dupKey(tr)))) return toast(t('already', p.name));
     const j = await yt('playlistItems', { part: 'snippet' }, { method: 'POST', body: { snippet: { playlistId: p.id, resourceId: { kind: 'youtube#video', videoId: tr.vid } } } });
     p.count = (p.count || 0) + 1; if (!p.th) p.th = tr.th;
     if (S.items[p.id]) S.items[p.id].push(Object.assign({}, tr, { added: Date.now(), pos: S.items[p.id].length, itemId: j.id }));
-    toast(t('addedTo', p.name));
-  } catch (e) { if (e.message !== 'auth' && e.message !== 'quota') toast(t('errLoad')); }
+    toast(t('addedTo', p.name)); updateNow();
+  } catch (e) { if (e.message === 'quota') toast(t('limitMsg')); else if (e.message !== 'auth') toast(t('errLoad')); }
 }
 async function removeFrom(tr, plId) {
   // liste importée : on la met à jour sur le serveur Mixo (aucune limite YouTube)
