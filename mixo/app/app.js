@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.15';
+const VERSION = '2.16';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -1320,8 +1320,7 @@ async function fillHomeFriends() {
 async function publishLists() {
   if (DEMO || !S.server || LS.get('shareLists', true) === false) return;
   if (Date.now() - LS.get('pubAt', 0) < 12 * 3600e3) return;
-  const mine = (S.playlists || []).filter(p => p.own).slice(0, 25);
-  if (!mine.length) return;
+  const mine = (S.playlists || []).filter(p => p.own && !isPrivList(p.id)).slice(0, 25); // listes privées : jamais montrées
   const lists = [];
   for (const p of mine) {
     try { const it = await loadItems(p.id); if (it && it.length) lists.push({ id: p.id, name: p.name, th: p.th, items: it.slice(0, 200).map(x => ({ vid: x.vid, title: x.title, artist: x.artist, th: x.th, dur: x.dur || 0 })) }); }
@@ -1330,6 +1329,18 @@ async function publishLists() {
   }
   try { await social('publish', { lists, by: ((S.me && S.me.name) || '').split(' ')[0] }); LS.set('pubAt', Date.now()); } catch (e) {}
 }
+
+// réglages des listes : visibles par mes amis / utilisées par Mon Flow (un toucher = changer)
+function listFlagsSheet(key, title, sub, onIcon, offIcon, after) {
+  const ls = (S.playlists || []).filter(p => p.own);
+  const draw = () => sheet(`<h4>${esc(title)}</h4><div class="sub">${esc(sub)}</div>` + (ls.length ? ls.map(p => { const off = !!LS.get(key, {})[p.id];
+    return `<button class="opt" data-id="${esc(p.id)}">${p.th ? `<img class="lthumb" src="${esc(p.th)}" alt="">` : icon('queue_music')}<span class="lb">${esc(p.name)}</span>${icon(off ? offIcon : onIcon)}<span class="sw${off ? '' : ' on'}"></span></button>`; }).join('') : `<div class="note">${esc(t('noLists'))}</div>`),
+    e => { const b = e.target.closest('[data-id]'); if (!b) return; const id = b.dataset.id, off = !LS.get(key, {})[id]; setListFlag(key, id, off);
+      const sw = b.querySelector('.sw'); if (sw) sw.classList.toggle('on', !off); const ic = b.querySelectorAll('.ms'); if (ic.length) ic[ic.length - 1].textContent = off ? offIcon : onIcon; if (after) after(); });
+  draw();
+}
+function flowListsSheet() { listFlagsSheet('flowOff', t('flowLists'), t('flowListsSub'), 'all_inclusive', 'block'); }
+function privListsSheet() { listFlagsSheet('plPriv', t('friendLists'), t('friendListsSub'), 'group', 'lock', () => { LS.del('pubAt'); clearTimeout(privListsSheet.t); privListsSheet.t = setTimeout(publishLists, 1500); }); }
 
 /* ---------- Nouveautés ---------- */
 // styles (les listes sont calculées par le serveur une fois par jour, pour tout le monde)
@@ -1461,7 +1472,8 @@ function vHome() {
     `<div class="ring">${fa.map((a, i) => `<span class="d r${i}"><img src="${esc(a.tr.th)}" alt=""></span>`).join('')}</div>` +
     `<h3 class="ftitle">${flowTitle(t('flow'))}</h3>` +
     `<p class="fsub"><span class="eq5" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="ft">${esc(flowNowText() || t('flowSub'))}</span></p><div class="fplay"><button class="btnplay" id="flow-go">${PLAY_SVG}</button>` +
-    `<div class="seg">${[['known', 'fKnown'], ['mid', 'fMid'], ['new', 'fNew']].map(([k, l]) => `<button data-fm="${k}" class="${k === fm ? 'on' : ''}">${esc(t(l))}</button>`).join('')}</div></div></div>`;
+    `<div class="seg">${[['known', 'fKnown'], ['mid', 'fMid'], ['new', 'fNew']].map(([k, l]) => `<button data-fm="${k}" class="${k === fm ? 'on' : ''}">${esc(t(l))}</button>`).join('')}</div>` +
+    `<button class="flists" id="flow-lists" aria-label="${esc(t('flowLists'))}">${icon('tune')}</button></div></div>`;
   if (isAndroid && !isBrave && !DEMO && !braveOn()) h += `<div class="banner">${icon('bedtime')}<span>${esc(t('notBrave'))}</span></div>`;
   if (S.err && !S.playlists) { $('#view').innerHTML = h + errorBox(); return; }
   const pls = libSorted(LS.get('libSort', 'played'));
@@ -1492,6 +1504,7 @@ function vHome() {
   $('#h-fb').onclick = feedbackSheet;
   const hi = $('#h-inst'); if (hi) hi.onclick = () => { installSheet(); hi.remove(); };
   $('#flow-go').onclick = () => { if (P.from && P.from.type === 'flow' && P.q.length) return toggle(); startFlow(false); };
+  const fl = $('#flow-lists'); if (fl) fl.onclick = flowListsSheet;
   $('#view').querySelectorAll('[data-fm]').forEach(b => b.onclick = () => { LS.set('flowMode', b.dataset.fm); $('#view').querySelectorAll('[data-fm]').forEach(x => x.classList.toggle('on', x === b)); });
   const hm = $('#h-mix'); if (hm) hm.onclick = e => { const c = e.target.closest('[data-i]'); if (c) { const a = tops[+c.dataset.i]; startMix(a.tr, false, t('mixName', a.artist)); } };
   $('#h-moods').onclick = e => { const b = e.target.closest('[data-k]'); if (b) openMood(b.dataset.k); };
@@ -1506,7 +1519,7 @@ function vHome() {
 }
 
 /* ---------- Vos goûts : titres passés, « ne plus proposer », synchronisation ---------- */
-var SYNC_KEYS = ['hist', 'plays', 'taste', 'ban', 'sort', 'order', 'plOrder', 'covers', 'libSort', 'flowMode', 'avoidLive', 'lang', 'savedPl', 'searches', 'moods', 'follows', 'musician', 'instr', 'musLists', 'musDefault'];
+var SYNC_KEYS = ['hist', 'plays', 'taste', 'ban', 'sort', 'order', 'plOrder', 'covers', 'libSort', 'flowMode', 'plPriv', 'flowOff', 'avoidLive', 'lang', 'savedPl', 'searches', 'moods', 'follows', 'musician', 'instr', 'musLists', 'musDefault'];
 var syncApplying = false, syncTimer = 0, syncDirty = false;
 function scheduleSync() { syncDirty = true; clearTimeout(syncTimer); syncTimer = setTimeout(pushTaste, 15000); }
 function pushTaste() {
@@ -1536,7 +1549,7 @@ async function pullTaste() {
     const bl = LS.get('ban', { v: [], a: [] }), br = R.ban || { v: [], a: [] };
     (br.v || []).forEach(x => { if (!bl.v.some(y => y.vid === x.vid)) bl.v.push(x); }); (br.a || []).forEach(x => { if (!bl.a.some(y => y.k === x.k)) bl.a.push(x); });
     LS.set('ban', bl);
-    if (remoteNewer) ['sort', 'order', 'plOrder', 'covers', 'libSort', 'flowMode', 'avoidLive', 'lang', 'savedPl', 'searches', 'moods', 'follows', 'musician', 'instr', 'musLists', 'musDefault'].forEach(k => { if (R[k] != null) LS.set(k, R[k]); });
+    if (remoteNewer) ['sort', 'order', 'plOrder', 'covers', 'libSort', 'flowMode', 'plPriv', 'flowOff', 'avoidLive', 'lang', 'savedPl', 'searches', 'moods', 'follows', 'musician', 'instr', 'musLists', 'musDefault'].forEach(k => { if (R[k] != null) LS.set(k, R[k]); });
   } finally { syncApplying = false; }
   try { localStorage.setItem('mixo.syncTs', JSON.stringify(Math.max(R.ts, localTs))); } catch (e) {}
   if (remoteNewer && R.lang && R.lang !== S.lang && I18N[R.lang]) { S.lang = R.lang; applyLang(); }
@@ -1580,10 +1593,23 @@ function topArtists(n) {
   const list = [...score.entries()].filter(([k, o]) => !bannedA.has(k) && o.s > 0).map(([, o]) => o).sort((a, b) => b.s - a.s).slice(0, n);
   return list.map(o => Object.assign(o, { others: list.filter(x => x !== o).slice(0, 2).map(x => x.artist) }));
 }
+// listes cachées à mes amis (privées) et listes que Mon Flow n'utilise pas (cours, podcasts…)
+const isPrivList = id => !!LS.get('plPriv', {})[id];
+const flowOffList = id => !!LS.get('flowOff', {})[id];
+function setListFlag(key, id, on) { const m = LS.get(key, {}); if (on) m[id] = 1; else delete m[id]; LS.set(key, m); }
+// titres des listes sorties de Mon Flow (même pas encore ouvertes : la mémoire du téléphone en garde la liste)
+function flowOffVids() {
+  const off = Object.keys(LS.get('flowOff', {})); if (!off.length) return null;
+  const ix = getIdx(), v = new Set();
+  off.forEach(id => { (S.items[id] || []).forEach(x => x.vid && v.add(x.vid)); ((ix[id] || {}).v || []).forEach(x => x && x.length === 11 && v.add(x)); });
+  return v;
+}
 function pool() {
   const seen = new Set(), out = [];
-  [].concat(S.liked || [], ...Object.values(S.items), LS.get('hist', [])).forEach(x => {
+  const off = flowOffVids(), liked = S.likedSet || new Set();
+  [].concat(S.liked || [], ...Object.entries(S.items).filter(([id]) => !flowOffList(id)).map(([, l]) => l), LS.get('hist', [])).forEach(x => {
     if (!x || !x.vid || seen.has(x.vid) || isBanned(x)) return;
+    if (off && off.has(x.vid) && !liked.has(x.vid)) return; // liste sortie de Mon Flow
     const tv = tasteOf(x).v; if (tv[0] >= 3 && tv[0] > tv[1] * 2) return; // trop souvent passé
     seen.add(x.vid); out.push(x);
   });
@@ -2044,11 +2070,15 @@ async function vPlaylist(id) {
     (all.length ? `<button class="opt" data-k="addall">${icon('playlist_add')}<span class="lb">${esc(t('addAll'))}<small>${esc(t('tracks', all.length))}</small></span></button>` : '') +
     (id !== 'LIKED' && !/^MX/.test(id) ? `<button class="opt" data-k="yt">${icon('smart_display')}<span class="lb">${esc(t('openYT'))}</span></button>` : '') +
     `<button class="opt" data-k="sort">${icon('swap_vert')}<span class="lb">${esc(t('sortTitle'))}</span></button>` +
+    (info.own && id !== 'LIKED' && !/^MX/.test(id) ? `<button class="opt" data-k="priv">${icon(isPrivList(id) ? 'lock' : 'group')}<span class="lb">${esc(t('listFriends'))}<small>${esc(t(isPrivList(id) ? 'listPrivSub' : 'listPubSub'))}</small></span><span class="sw${isPrivList(id) ? '' : ' on'}"></span></button>` : '') +
+    (id !== 'LIKED' ? `<button class="opt" data-k="flow">${icon('all_inclusive')}<span class="lb">${esc(t('listInFlow'))}<small>${esc(t(flowOffList(id) ? 'listFlowOffSub' : 'listFlowOnSub'))}</small></span><span class="sw${flowOffList(id) ? '' : ' on'}"></span></button>` : '') +
     (LS.get('covers', {})[id] ? `<button class="opt" data-k="uncover">${icon('hide_image')}<span class="lb">${esc(t('resetCover'))}</span></button>` : ''),
     e => {
       const b = e.target.closest('[data-k]'); if (!b) return; closeSheet();
       if (b.dataset.k === 'addall') afterNav(() => addAllSheet(all, info.name, id));
       else if (b.dataset.k === 'yt') window.open('https://www.youtube.com/playlist?list=' + id, '_blank');
+      else if (b.dataset.k === 'priv') { const p = !isPrivList(id); setListFlag('plPriv', id, p); toast(t(p ? 'listNowPriv' : 'listNowPub')); LS.del('pubAt'); publishLists(); }
+      else if (b.dataset.k === 'flow') { const off = !flowOffList(id); setListFlag('flowOff', id, off); toast(t(off ? 'listFlowOffT' : 'listFlowOnT')); }
       else if (b.dataset.k === 'uncover') { const c = LS.get('covers', {}); delete c[id]; LS.set('covers', c); route(true); }
       else sortSheet(id, info.name);
     });
@@ -2362,6 +2392,8 @@ function vSettings() {
     musicianSettingsHTML() +
     `<div class="grp"><h3>${esc(t('friendsTitle'))}</h3><button class="opt" id="set-vis"><span class="lb">${esc(t('visibleOpt'))}<small>${esc(t('visibleSub'))}</small></span><span class="sw${LS.get('visible', true) ? ' on' : ''}"></span></button>` +
     `<button class="opt" id="set-share"><span class="lb">${esc(t('shareListsOpt'))}<small>${esc(t('shareListsSub'))}</small></span><span class="sw${LS.get('shareLists', true) ? ' on' : ''}"></span></button>` +
+    (LS.get('shareLists', true) ? `<button class="opt" id="set-priv">${icon('lock')}<span class="lb">${esc(t('friendLists'))}<small>${esc(t('friendListsSub'))}</small></span>${icon('chevron_right')}</button>` : '') +
+    `<button class="opt" id="set-flow">${icon('all_inclusive')}<span class="lb">${esc(t('flowLists'))}<small>${esc(t('flowListsSub'))}</small></span>${icon('chevron_right')}</button>` +
     `<a class="opt" href="#/friends">${icon('group')}<span class="lb">${esc(t('friendsTitle'))}</span>${icon('chevron_right')}</a></div>` +
     `<div class="grp"><h3>${esc(t('braveTitle'))}</h3>` +
     (isAndroid && !IN_APP ? `<button class="opt" id="set-brave"><span class="lb">${esc(t('setBraveOpen'))}<small>${esc(t('setBraveSub'))}</small></span><span class="sw${braveOn() ? ' on' : ''}"></span></button>` : '') +
@@ -2378,6 +2410,8 @@ function vSettings() {
   const si = $('#set-inst'); if (si) si.onclick = installSheet;
   bindMusicianSettings();
   $('#set-share').onclick = () => { const on = !LS.get('shareLists', true); LS.set('shareLists', on); LS.del('pubAt'); social('share', { on }).catch(() => {}); if (on) setTimeout(publishLists, 500); vSettings(); };
+  const sp = $('#set-priv'); if (sp) sp.onclick = privListsSheet;
+  $('#set-flow').onclick = flowListsSheet;
   $('#set-vis').onclick = () => { const on = !LS.get('visible', true); LS.set('visible', on); social('visible', { on }).catch(() => {}); vSettings(); };
   const sfs = $('#set-fs'); if (sfs) sfs.onclick = e => { e.stopPropagation(); const on = !fsOn(); LS.set('fullscreen2', on); if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); vSettings(); };
   $('#set-live').onclick = () => { LS.set('avoidLive', !avoidLive()); lastSearch = { q: '', yt: null }; vSettings(); };
