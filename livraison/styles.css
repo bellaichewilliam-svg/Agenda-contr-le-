@@ -7967,3 +7967,33 @@ form.wiz[data-step="2"].svc-retrait.place-home .kind-chips.hide-retrait[data-kin
 form.svc-retrait.place-home:not(.wiz) .fields4.hide-retrait[data-details="pickup"],
 form.wiz[data-step="2"].svc-retrait.place-home .fields4.hide-retrait[data-details="pickup"] { display: grid !important; }
 form.wiz[data-step="2"].svc-retrait.place-home .addr-note[data-more] { display: flex !important; }
+
+/* ===== Page magasin sur ordinateur (patron, 03/12 : « tout est affreux sur PC ») =====
+   Colonne de gauche propre (rien qui déborde), produits 3 par ligne, récapitulatif blanc et lisible,
+   collé sous l'en-tête (il passait dessous), bouton d'action orange. Téléphone : rien ne change. */
+@media (min-width: 1024px) {
+  html body #commander > .wrap { max-width: 1280px; }
+  html body #orderForm.shop-mode.order-layout { grid-template-columns: minmax(0, 1fr) 360px; gap: 32px; }
+  html body #orderForm.shop-mode #shopHero { margin: 16px 14px 0 !important; width: auto !important; border-radius: 20px; overflow: hidden; }
+  html body #orderForm.shop-mode #shopHero .d6h { min-height: 380px !important; height: auto !important; }
+  html body #orderForm.shop-mode #vitrineBox.vt { margin-inline: 0 !important; width: auto !important; max-width: 100% !important; border-radius: 20px; overflow: hidden; }
+  html body #orderForm.shop-mode #vitrineBox .vt-band, html body #orderForm.shop-mode #vitrineBox .vt-stage { width: auto !important; margin-inline: 0 !important; left: auto !important; }
+  html body #orderForm.shop-mode #catalogBox#catalogBox .cg-grid:not(.cg-pa) { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px !important; }
+  html body #orderForm.shop-mode #catalogBox#catalogBox .cg-grid:not(.cg-pa).cg-one { grid-template-columns: minmax(0, 1fr); max-width: 520px; }
+  html body #orderForm.shop-mode #catalogBox#catalogBox .cg-grid:not(.cg-pa) > .cg-item { height: auto !important; width: auto !important; margin: 0 !important; }
+  html body #orderForm.shop-mode #catalogBox#catalogBox .cg-grid:not(.cg-pa) .cg-info { padding: 12px 14px 16px !important; padding-inline-end: 60px !important; }
+  html body #orderForm.shop-mode #catalogBox#catalogBox .cg-grid:not(.cg-pa) .cg-info b { font-size: 18px !important; line-height: 1.15 !important; }
+  /* Récapitulatif */
+  html body #orderForm.shop-mode #summary { top: 152px !important; background: #fff !important; background-image: none !important; color: #111418 !important;
+    border: 1px solid #E6E8EB !important; border-radius: 16px !important; box-shadow: none !important; }
+  html body #orderForm.shop-mode #summary * { color: #111418 !important; border-color: #E6E8EB !important; }
+  html body #orderForm.shop-mode #summary small, html body #orderForm.shop-mode #summary .muted, html body #orderForm.shop-mode #summary p { color: #5A6270 !important; }
+  html body #orderForm.shop-mode #summary a { text-decoration: underline; }
+  html body #orderForm.shop-mode #summary button.btn, html body #orderForm.shop-mode #summary .btn-primary, html body #orderForm.shop-mode #summary [type=submit] {
+    background: #E8590C !important; border-color: #E8590C !important; color: #fff !important; box-shadow: none !important; }
+  html body #orderForm.shop-mode #summary button.btn *, html body #orderForm.shop-mode #summary [type=submit] * { color: #fff !important; }
+}
+@media (min-width: 1024px) {
+  html body #orderForm.shop-mode #summary li.area-why, html body #orderForm.shop-mode #summary li.area-why span { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; display: block !important; max-width: 100% !important; line-height: 1.4 !important; }
+  html body #orderForm.shop-mode #shopHero .d6h { min-height: 320px !important; }
+}
