@@ -163,3 +163,4 @@ FR + HE partout · jamais « partenaire » côté client · aucun concurrent cit
 - Statistiques : la base ne garde que 10 sortes d'événements (`site_track`) ; l'élargir attend l'accord du patron.
 - Recherches (02/12) : le mot tapé sur l'accueil est gardé (`find` / `find_none`, sans e-mail ni numéro) ; panneau patron 📊 Visites → « Ce que les clients cherchent » (`admin_searches`).
 - Facebook / Instagram (02/12) : bandeau `showInAppBar` (Chrome sur Android, Safari sur iPhone, « Copier le lien »), revient quand la position est refusée. Liste de courses vide : `shopListNudge` (exemples + micro).
+- Colis à récupérer « chez quelqu'un » (03/12) : lieu `particulier` (classe `place-home`) → type de lieu, bâtiment, étage, appt, code du départ à l'étape 2, envoyés (`pickHome`).
