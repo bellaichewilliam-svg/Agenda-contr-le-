@@ -1277,6 +1277,7 @@ window.COURIER_HE = [["Je possède un permis de conduire valide pour mon véhicu
 ["Point relais","נקודת איסוף"],
 ["Casier / locker","לוקר"],
 ["Magasin","חנות"],
+["Chez un particulier (maison, immeuble)","אצל אדם פרטי (בית, בניין)"],
 ["📨 Avis / SMS","📨 הודעה / SMS"],
 ["🪪 Carte d'identité","🪪 תעודת זהות"],
 ["✍️ Procuration signée","✍️ ייפוי כוח חתום"],

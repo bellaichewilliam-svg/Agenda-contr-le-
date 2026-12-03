@@ -446,7 +446,7 @@ const IN_APP = LOCAL ? "" : "app/";
 function trackUrl(o) { return appUrl(IN_APP + "suivi.html") + "?t=" + o.token; }
 
 const SERVICE_FR = { colis: "Envoi de colis", retrait: "Retrait de colis", achat: "Achat pour le client", repas: "Repas / restaurant" };
-const PLACE_FR = { poste: "Bureau de poste", superpharm: "Super-Pharm", relais: "Point relais", locker: "Casier / locker", autre: "Magasin" };
+const PLACE_FR = { poste: "Bureau de poste", superpharm: "Super-Pharm", relais: "Point relais", locker: "Casier / locker", autre: "Magasin", particulier: "Chez un particulier (maison, immeuble)" };
 const DOC_FR = { avis: "📨 Avis / SMS", identite: "🪪 Carte d'identité", procuration: "✍️ Procuration signée", rdv: "📅 Rendez-vous à la poste" };
 
 // Horaires d'un commerce [{ d: 0..6, h: "08:30-13:30,15:30-19:00" }] à l'heure d'Israël :
