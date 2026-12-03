@@ -7960,3 +7960,10 @@ html body .inapp-bar .ia-x { position: absolute !important; top: 2px; inset-inli
 html body .inapp-bar a.btn { background: #E8590C !important; border-color: #E8590C !important; color: #fff !important; }
 html body .inapp-bar .ia-copy { background: transparent !important; border: 1px solid rgba(255,255,255,.55) !important; color: #fff !important; }
 html body .inapp-bar .ia-acts a.btn.btn-primary.btn-sm { background: #E8590C !important; border-color: #E8590C !important; color: #fff !important; }
+
+/* Colis à récupérer chez quelqu'un (03/12) : type de lieu + bâtiment, étage, appartement, code visibles à l'étape 2 */
+form.svc-retrait.place-home:not(.wiz) .kind-chips.hide-retrait[data-kind="pickup"],
+form.wiz[data-step="2"].svc-retrait.place-home .kind-chips.hide-retrait[data-kind="pickup"] { display: flex !important; }
+form.svc-retrait.place-home:not(.wiz) .fields4.hide-retrait[data-details="pickup"],
+form.wiz[data-step="2"].svc-retrait.place-home .fields4.hide-retrait[data-details="pickup"] { display: grid !important; }
+form.wiz[data-step="2"].svc-retrait.place-home .addr-note[data-more] { display: flex !important; }

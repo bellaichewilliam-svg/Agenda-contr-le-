@@ -493,12 +493,14 @@ function syncVisibility() {
   if (P.carAvailable === false && gros.checked) form.querySelector('input[name=size][value=moyen]').checked = true;
   form.classList.remove("svc-colis", "svc-retrait", "svc-achat", "svc-repas", "place-poste");
   form.classList.add("svc-" + svc);
-  form.classList.remove("place-locker", "post-send");
+  form.classList.remove("place-locker", "post-send", "place-home");
   if (svc === "colis" && form.post_send.checked) form.classList.add("post-send");
   form.querySelector(".sale-paid").classList.toggle("hidden", !(svc === "colis" && form.p2p_sale.checked));
   $("#apptNote").textContent = t(svc === "colis" ? "apptNoteSend" : "apptNote");
   if (svc === "retrait" && val("place_kind") === "poste") form.classList.add("place-poste");
   if (svc === "retrait" && val("place_kind") === "locker") form.classList.add("place-locker");
+  // (patron, 03/12) Colis à récupérer chez quelqu'un : type de lieu, bâtiment, étage, appartement et code, comme pour la livraison
+  if (svc === "retrait" && val("place_kind") === "particulier") form.classList.add("place-home");
   renderDocs();
   // Supermarché : rappel « petites courses seulement » (le top case du scooter)
   const sp = state.pick.from && (state.pick.from.brand || state.pick.from.streetName || "");
@@ -3435,6 +3437,8 @@ async function submit(e) {
     if (!checked) return;
     const pick = near && !nearShop ? null : checked.pick, drop = checked.drop;
     const pv = k => (near ? "" : val(k).trim());
+    // Étage, appartement, code du départ : toujours, sauf un retrait à la poste / un point relais (chez quelqu'un : oui)
+    const pickHome = svc !== "retrait" || val("place_kind") === "particulier";
     const order = {
       lang: I18N.lang,
       service: svc,
@@ -3445,13 +3449,13 @@ async function submit(e) {
       pickup_place: pf ? pf.brand : nearShop ? nearShop.name : null,
       pickup_near: near ? state.homeKind : null,
       pickup_learned: learnIt(pf),
-      pickup_kind: svc !== "retrait" && !near ? kindOf("pickup") : null,
+      pickup_kind: (svc !== "retrait" || val("place_kind") === "particulier") && !near ? kindOf("pickup") : null,
       dropoff_kind: kindOf("dropoff") || (state.soft && state.soft.door ? "maison" : null),
       rules_accepted_at: checked.rulesOk ? new Date().toISOString() : null,
-      pickup_building: svc !== "retrait" ? pv("pickup_building") || null : null,
-      pickup_floor: svc !== "retrait" ? pv("pickup_floor") || null : null,
-      pickup_apt: svc !== "retrait" ? pv("pickup_apt") || null : null,
-      pickup_code: svc !== "retrait" ? pv("pickup_code") || null : null,
+      pickup_building: pickHome ? pv("pickup_building") || null : null,
+      pickup_floor: pickHome ? pv("pickup_floor") || null : null,
+      pickup_apt: pickHome ? pv("pickup_apt") || null : null,
+      pickup_code: pickHome ? pv("pickup_code") || null : null,
       pickup_exact: !!(pick && pick.exact),
       pickup_note: pv("pickup_note") || null,
       pickup_lat: pick && pick.lat != null ? pick.lat : null, pickup_lon: pick && pick.lon != null ? pick.lon : null,
