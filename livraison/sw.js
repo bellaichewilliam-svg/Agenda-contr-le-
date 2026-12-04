@@ -22,6 +22,10 @@ const ackSeen = n => {
 };
 self.addEventListener("notificationclose", e => { e.waitUntil(Promise.all([markSeen(e.notification.tag || "", e.notification.title), ackSeen(e.notification)])); });
 
+// Quelle appli HOP! : patron, livreur, commerce ou client (d'après l'adresse de la page)
+const appOf = u => { const p = String(u || "").split("?")[0].split("#")[0];
+  return /\/patron\/|\/admin\.html$/.test(p) ? "patron" : /\/livreur\/|\/coursier\.html$/.test(p) ? "livreur" : /\/commerce/.test(p) ? "commerce" : "client"; };
+
 // Notification « push » envoyée par HOP! (nouvelle commande, message) : affichée même appli fermée
 self.addEventListener("push", e => {
   let d = {};
@@ -36,8 +40,6 @@ self.addEventListener("push", e => {
   // Déjà vue (touchée / balayée) ou appli ouverte à l'écran (elle sonne elle-même) : plus de renvoi qui ressurgit.
   // Seulement le panneau patron ou l'appli livreur de CE téléphone (celle qui a reçu la notification) : le 15/11, le patron
   // passait une commande sur la page client, la notification de la course est restée muette et rien n'a sonné.
-  const appOf = u => { const p = String(u || "").split("?")[0].split("#")[0];
-    return /\/patron\/|\/admin\.html$/.test(p) ? "patron" : /\/livreur\/|\/coursier\.html$/.test(p) ? "livreur" : /\/commerce/.test(p) ? "commerce" : "client"; };
   const mine = appOf(self.registration.scope), rootScope = new URL(self.registration.scope).pathname === "/";
   const visible = self.clients.matchAll({ type: "window", includeUncontrolled: true })
     .then(list => list.some(c => c.visibilityState === "visible" && c.focused !== false
@@ -68,11 +70,20 @@ self.addEventListener("notificationclick", e => {
   // Bouton de la notification du patron (« Je la prends », « Donner à un livreur ») : la page ouvre la course
   if (e.action) url += (url.includes("?") ? "&" : "?") + "do=" + encodeURIComponent(e.action);
   if (e.notification.tag !== "hop-duty") { e.notification.close(); e.waitUntil(Promise.all([markSeen(tag, e.notification.title), ackSeen(e.notification)])); }
+  // Ouvrir la BONNE appli (04/12, le patron arrivait sur l'accueil client ou sur rien) :
+  // - on cherche une fenêtre de la même appli (patron, livreur, commerce, client), même si elle est ouverte en « admin.html » ;
+  // - jamais « la première fenêtre HOP! venue » ;
+  // - panneau patron : la page est rechargée sur la course / la conversation (sûr d'arriver au bon endroit) ;
+  // - sinon (ou si ça échoue) : nouvelle fenêtre sur l'adresse exacte.
+  const abs = new URL(url, self.registration.scope).href, want = appOf(abs);
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
-    const page = url.split("?")[0].split("#")[0];
-    const open = list.find(c => c.url.split("?")[0].split("#")[0] === page) || list[0];
-    // Page déjà ouverte : elle reçoit l'adresse (ex. la course à donner) et passe au premier plan
-    if (open) { open.postMessage({ hop: "open", url }); return open.focus(); }
-    return self.clients.openWindow(url);
+    const same = list.filter(c => appOf(c.url) === want);
+    const open = same.find(c => c.visibilityState === "visible") || same[0];
+    if (!open) return self.clients.openWindow(abs);
+    const mineCtl = open.url.startsWith(self.registration.scope);
+    const viaMsg = () => { open.postMessage({ hop: "open", url: abs }); return open.focus(); };
+    if (want === "patron" && mineCtl && open.navigate)
+      return open.focus().catch(() => {}).then(() => open.navigate(abs)).then(c => c || viaMsg()).catch(() => viaMsg().catch(() => self.clients.openWindow(abs)));
+    return viaMsg().catch(() => self.clients.openWindow(abs));
   }));
 });
