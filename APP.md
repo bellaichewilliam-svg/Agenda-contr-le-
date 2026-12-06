@@ -164,3 +164,7 @@ FR + HE partout · jamais « partenaire » côté client · aucun concurrent cit
 - Recherches (02/12) : le mot tapé sur l'accueil est gardé (`find` / `find_none`, sans e-mail ni numéro) ; panneau patron 📊 Visites → « Ce que les clients cherchent » (`admin_searches`).
 - Facebook / Instagram (02/12) : bandeau `showInAppBar` (Chrome sur Android, Safari sur iPhone, « Copier le lien »), revient quand la position est refusée. Liste de courses vide : `shopListNudge` (exemples + micro).
 - Colis à récupérer « chez quelqu'un » (03/12) : lieu `particulier` (classe `place-home`) → type de lieu, bâtiment, étage, appt, code du départ à l'étape 2, envoyés (`pickHome`).
+
+### 06/12 : magasins de chaîne vidés la nuit
+- `shop_catalog` n'envoie plus les articles indisponibles pour HOPUNIVERSE, HOPSHUFERSAL, HOPYOHANANOF, HOPTIVTAAM, HOPOSHERAD : ils faisaient dépasser 140 Ko et l'import du soir cachait les promos valides (Universe 34 → 79 visibles, Shufersal 0 → 73).
+- Reste : les promos sans photo restent cachées (Universe : 262 sur 300, dont toutes les promos fruits et légumes) ; les vrais fruits et légumes du magasin (prix au kilo) sont dans `chain_items` (781 chez Universe) mais pas en rayon.
