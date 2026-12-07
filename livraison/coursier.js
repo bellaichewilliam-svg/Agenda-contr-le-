@@ -1616,8 +1616,9 @@ function ficheArticles(o) {
   const items = ficheItems(o), shop = UI.bi(o.shop_name || o.pickup_place || "", "fr");
   const head = `<div class="fi-shop"><b>🏪 <bdi>${UI.esc(shop || "Commerce")}</bdi></b>${o.shop_ref ? `<span>Sac n° <b>${UI.esc(o.shop_ref)}</b></span>` : ""}</div>`;
   if (!items.length) {
-    const list = String(o.notes || "").trim();
-    return head + (o.service === "achat" && list ? `<h4 class="fi-h">📝 Liste du client</h4><div class="fi-notes"><p><bdi>${UI.esc(list)}</bdi></p></div>`
+    // « J'achète pour vous » : la liste écrite par le client est dans shopping_list (pas dans les notes de livraison)
+    const list = String(o.shopping_list || "").trim(), bud = Number(o.budget) || 0;
+    return head + (list ? `${freeListBox(o, "📝 Liste du client") || `<h4 class="fi-h">📝 Liste du client</h4><div class="fi-notes"><p><bdi>${UI.esc(list)}</bdi></p></div>`}${bud ? `<p class="fi-empty">Budget max du client : <b>${UI.esc(UI.money(bud))}</b> · prix au ticket</p>` : ""}`
       : `<p class="fi-empty">Pas de liste d'articles pour cette course : c'est une commande préparée par le commerce (ou un colis). Prenez ce qu'on vous remet${o.shop_ref ? ` au n° <b>${UI.esc(o.shop_ref)}</b>` : ""}.</p>`);
   }
   const total = items.reduce((a, i) => a + i.qty * i.price, 0) || Number(o.items_total) || 0;
@@ -1652,7 +1653,7 @@ function renderFiche() {
     return;
   }
   if (!box) { box = document.createElement("div"); box.id = "fiche"; box.className = "fiche hidden"; document.body.appendChild(box); }
-  const pick = fiche.which === "pickup", n = ficheCount(o);
+  const pick = fiche.which === "pickup", n = ficheCount(o) || freeListItems(o).length;
   const firm = String(o.company || "").trim();
   const title = pick ? UI.bi(o.shop_name || o.pickup_place || "", "fr") || o.pickup_contact || "Départ" : (o.dropoff_contact || o.contact_name || "Client");
   const act = ficheAct(o, fiche.which);
