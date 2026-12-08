@@ -1484,7 +1484,15 @@ async function sendSubmit() {
     let pt = send.pick && send.pick.lat != null ? { lat: send.pick.lat, lon: send.pick.lon, exact: !!send.pick.housenumber } : null;
     if (!pt) {
       const g = await Pricing.geocode(`${v.street.trim()}, ${city ? city.fr : ""}`, CONFIG.countryCode, 3000).catch(() => null);
-      if (g) pt = { lat: g.lat, lon: g.lon, exact: false };
+      if (g) {
+        pt = { lat: g.lat, lon: g.lon, exact: false };
+        // (patron, 08/12) adresse tapée sans la choisir dans la liste : le prix doit suivre le vrai quartier
+        // (Ir Yamim, Agamim, zones industrielles = 30 ₪). S'il change, on montre le bon prix avant d'envoyer.
+        const before = sendPrice();
+        send.pick = { lat: g.lat, lon: g.lon };
+        const after = sendPrice();
+        if (after !== before) { sendRefreshPrice(); sendErr(t("sdPriceNew", { price: UI.money(after), why: sendAreaWhy() || "" })); return; }
+      }
     }
     const saved = await Store.createOrder({
       service: "colis", urgency: "asap", size: "petit", lang: I18N.lang,
