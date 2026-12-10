@@ -1043,6 +1043,8 @@ function readyChip(o) {
   return o.shop_status === "prete" ? `<span class="ready-chip ok">✅ Prête</span>`
     : nb && nbLeft(nb) > 0 ? `<span class="ready-chip nb">⏰ Pour <b>${UI.esc(UI.fmtTime(nb))}</b></span>`
     : left != null && left <= 0 ? `<span class="ready-chip soon">⏱️ Prête maintenant · pas confirmé</span>`
+    // (patron, 10/12 : « Prête dans 286 min » ne dit pas l'heure) : au-delà d'une heure, l'heure en clair
+    : left != null && left > 60 ? `<span class="ready-chip nb">⏰ Prête à <b>${UI.esc(UI.fmtTime(o.ready_at))}</b></span>`
     : left != null ? `<span class="ready-chip${left <= 5 ? " soon" : ""}">⏳ Prête dans <b>${left} min</b></span>` : `<span class="ready-chip">🍳 En préparation</span>`;
 }
 // Dès que ça sonne : prête ou pas, et dans combien de temps (commerce, commande par téléphone, rendez-vous, heure programmée)
