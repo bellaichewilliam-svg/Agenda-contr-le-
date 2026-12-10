@@ -341,6 +341,7 @@ window.COURIER_HE = [["Je possède un permis de conduire valide pour mon véhicu
 ["⏰ Pour","⏰ ל־"],
 ["⏱️ Prête maintenant · pas confirmé","⏱️ מוכנה עכשיו · לא אושר"],
 ["⏳ Prête dans","⏳ מוכנה בעוד"],
+["⏰ Prête à","⏰ מוכנה בשעה"],
 ["🍳 En préparation","🍳 בהכנה"],
 ["✅ Commande","✅ הזמנה"],
 ["PRÊTE","מוכנה"],
