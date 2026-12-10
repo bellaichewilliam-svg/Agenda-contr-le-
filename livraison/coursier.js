@@ -2880,7 +2880,11 @@ function renderHome() {
   const lv = demandLevel(demand);
   const title = !isOnline() ? "Vous êtes hors ligne" : !lv ? "Bonjour " + String(me.name || "").split(" ")[0] + " !" : lv.n === 3 ? "🔥 Ça vaut le coup de sortir !" : lv.n === 2 ? "Ça roule tranquille" : "C'est calme pour l'instant";
   // Même départ : une seule carte, celle de la commande à récupérer maintenant (« 1 sur 2 »)
-  const cur = mine().filter(o => { const r = pickupRank(o); return !r || r.current.id === o.id; });
+  const curAll = mine().filter(o => { const r = pickupRank(o); return !r || r.current.id === o.id; });
+  // (patron, 10/12 : « pas pourrir les livreurs ») : une course programmée pour plus tard n'a pas sa grande carte sur
+  // l'accueil ; une seule ligne discrète « 📅 Programmée 19:00 ». Elle reprend sa place TOUR_LEAD min avant (avec le rappel).
+  const cur = curAll.filter(o => !isLater(o)), later = curAll.filter(isLater);
+  const laterLine = later.length ? `<button type="button" class="rd-line rd-later" data-tab="mine">📅 ${later.length > 1 ? `${later.length} courses programmées · la 1re à <b>${UI.esc(UI.fmtTime(new Date(laterAt(later[0]))))}</b>` : `Course programmée à <b>${UI.esc(UI.fmtTime(new Date(laterAt(later[0]))))}</b> · rien à faire avant ${UI.esc(startAt(later[0]))}`}<span class="go">›</span></button>` : "";
   const p = pool();
   // En course : la prochaine destination toujours en haut du panneau (comme une appli pro), un toucher ouvre sa fiche
   const nextStop = (() => { try { const st = tourStops(mine().filter(o => !isLater(o))); return st[0] || null; } catch (e) { return null; } })();
@@ -2904,6 +2908,7 @@ function renderHome() {
           <em class="rc-step">${isLater(o) ? `⏰ PLUS TARD · ${UI.esc(dueLabel(o))} · rien à faire avant ${UI.esc(startAt(o))}` : `${UI.notBefore(o) && nbLeft(UI.notBefore(o)) > 0 ? `⏰ PAS AVANT ${UI.esc(UI.fmtTime(UI.notBefore(o)))} · ` : ""}${UI.esc(mineStep(o, o.paid_to === "hop"))}`}</em>
           <small class="${o.status === "confirmee" ? "now" : ""}">📍 ${UI.esc(o.pickup_place || o.pickup_address)}, ${UI.esc(UI.cityFr(o.from_city))}</small>
           <small class="${o.status === "recuperee" ? "now" : ""}">🏁 ${UI.esc(o.dropoff_address)}, ${UI.esc(UI.cityFr(o.to_city))}</small></span><span class="go">›</span></button>`).join("")}
+    ${laterLine}
     ${!isOnline() && !cur.length ? `<button type="button" class="rd-card" data-tab="zones"><span>📈 ${lv && lv.n === 3 ? "Beaucoup de commandes en ce moment : passez en ligne !" : "Passez en ligne pour recevoir des courses"}<small>Voir les prévisions de la journée</small></span><span class="go">›</span></button>` : ""}
     ${isOnline() && (p.length || !cur.length) ? (p.length ? `<button type="button" class="rd-card hot" data-tab="pool"><span>🆕 ${p.length} course(s) disponible(s)<small>Touchez pour voir et accepter</small></span><span class="go">›</span></button>`
       : `<button type="button" class="rd-line" data-tab="zones">⏰ Pas de course · pointe ${UI.esc(CONFIG.peakHours[CLANG] || CONFIG.peakHours.fr)}<span class="go">›</span></button>`) : ""}
