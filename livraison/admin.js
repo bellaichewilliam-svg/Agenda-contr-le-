@@ -876,7 +876,7 @@ function funnelCard(f) {
 function searchesCard(q) {
   if (!q) return "";
   const none = q.none || [], top = q.top || [];
-  const line = (r, bad) => `<div class="v-row"><span>${bad ? "⛔" : "🔎"} <b>${UI.esc(r.q)}</b></span><b>${r.n}</b><small>${bad ? "rien trouvé · ajoutez-le dans un magasin ou un rayon" : `${r.sessions} visite${r.sessions > 1 ? "s" : ""}${r.none ? " · rien trouvé" : ""}`}</small></div>`;
+  const line = (r, bad) => `<div class="v-row"><span>${bad ? "⛔" : "🔎"} <b>${UI.esc(r.q)}</b></span><b>${r.n}</b><small>${bad ? "pas dans nos catalogues · le client peut le commander avec « On vous l'apporte », le livreur l'achète au plus proche" : `${r.sessions} visite${r.sessions > 1 ? "s" : ""}${r.none ? " · rien trouvé" : ""}`}</small></div>`;
   return `<div class="card" id="searchCard" style="margin-top:12px"><h3>🔎 Ce que les clients cherchent (${Number(q.total) || 0})</h3>
     ${none.length ? `<p class="small" style="margin:0 0 4px"><b>Recherches sans résultat :</b></p><div class="v-rows">${none.map(r => line(r, true)).join("")}</div>` : ""}
     ${top.length ? `<p class="small" style="margin:10px 0 4px"><b>Les plus cherchés :</b></p><div class="v-rows">${top.map(r => line(r, false)).join("")}</div>`
