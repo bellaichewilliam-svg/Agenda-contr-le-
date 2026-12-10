@@ -1472,7 +1472,7 @@ async function sendSubmit() {
     const [h, m] = v.at.split(":").map(Number);
     at = new Date(); at.setHours(h, m, 0, 0);
     if (at < Date.now() - 60000) at.setDate(at.getDate() + 1);
-    if (at - Date.now() > 3 * 3600000) { f.elements.at.classList.add("field-bad"); return sendErr(t("sdErrAt"), f.elements.at); }
+    if (at - Date.now() > 24 * 3600000) { f.elements.at.classList.add("field-bad"); return sendErr(t("sdErrAt"), f.elements.at); }
   }
   sendErr("");
   send.busy = true;
