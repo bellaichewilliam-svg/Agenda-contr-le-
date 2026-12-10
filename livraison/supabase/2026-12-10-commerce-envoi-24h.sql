@@ -1,0 +1,4 @@
+-- (10/12, patron : un commerce bloqué pour 19 h à 13 h 28) : l'espace commerce peut programmer une course
+-- jusqu'à 24 h à l'avance (avant : 3 h). Au-delà d'1 h, la course est marquée « programmee ».
+-- Fonction appliquée en ligne : migration commerce_envoi_24h (orders_zx_shop_sent, même corps qu'avant
+-- sauf « now() + interval '24 hours' » et la ligne urgency).
