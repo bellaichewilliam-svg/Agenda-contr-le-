@@ -277,6 +277,36 @@ function dirPlace(e, lang) {
     label: [name, e.s, city].filter(Boolean).join(", ") };
 }
 
+// (patron, 11/12 : une cliente écrit « ice coffee roladin ir yamim » dans « J'achète pour vous », le livreur n'avait pas l'adresse)
+// Un commerce de l'annuaire nommé dans un texte libre (liste de courses) : ses adresses, de la plus proche à la plus loin
+// (mot distinctif d'au moins 4 lettres, en hébreu ou en lettres latines ; pas les mots génériques : café, pizza, casher…)
+// (mots de courses courants : jamais pris pour un nom de commerce, « pain » n'est pas « Pain Artisan »)
+const ITEM_WORDS = new RegExp("^(pain|pains|lait|eau|eaux|minerale|minérale|mineral|glace|glaces|gelato|גלידה|גלידות|קפה|coffee|light|elite|עלית|ice|briquet|briquets|cigarette|cigarettes|סיגריות|סיגריה|chocolat|שוקולד|fromage|גבינה|viande|בשר|poulet|עוף|fruits|legumes|légumes|פירות|ירקות|לחם|חלב|ביצים|oeufs|œufs|croissant|croissants|salade|bière|biere|bieres|bières|בירה|vin|vins|יין|bouteille|bouteilles|בקבוק|בקבוקים|paquet|paquets|חבילה|grand|grande|petit|petite|gros|גדול|קטן|frais|fraiche|fraîche|bio|nature|cola|coca|sprite|fanta|bamba|במבה|tnuva|תנובה|tara|טרה|strauss|שטראוס|osem|אסם|elit|nestle|נסטלה|pharmacie|בית|מרקחת|makolet|מכולת|super|supermarché|סופר|fleurs|פרחים|gâteau|gateau|עוגה|עוגות|tarte|pizza|sushi|burger|sandwich|toast|טוסט|cafe|café|thé|tea|תה|sucre|סוכר|sel|riz|אורז|pates|pâtes|פסטה|huile|שמן|beurre|חמאה|cottage|קוטג|yaourt|יוגורט|savon|סבון|shampoing|שמפו|couches|חיתולים|papier|נייר|toilette|mouchoirs|lessive|כביסה|chips|צ׳יפס|ציפס|cornflakes|קורנפלקס)$", "i");
+async function brandsIn(text, at, lang) {
+  // (hébreu : « מגולדה » = « de Golda » : on enlève aussi la lettre collée devant, מ ב ל ה ו ש)
+  const raw = String(text || "").toLowerCase().split(/[^a-z\u00e0-\u00ff\u0590-\u05ff0-9]+/);
+  const words = raw.concat(raw.filter(w => /^[מבלהוש][\u0590-\u05ff]{4,}$/.test(w)).map(w => w.slice(1)))
+    .filter(w => w.length >= 4 && !GENERIC_WORDS.test(w) && !ITEM_WORDS.test(w));
+  if (!words.length) return [];
+  // (prononciation : seulement d'une écriture à l'autre, « roladin » ↔ « רולדין »)
+  const sk = new Set(words.filter(w => w.length >= 5 && /[a-z]/.test(w)).map(skel).filter(x => x.length >= 4));
+  const skHe = new Set(words.filter(w => w.length >= 5 && /[\u0590-\u05ff]/.test(w)).map(skel).filter(x => x.length >= 4));
+  const list = await loadDir();
+  const hit = e => {
+    const own = [e.n, e.fr].concat(e.alt || []).join(" ").toLowerCase().split(/[^a-z\u00e0-\u00ff\u0590-\u05ff0-9]+/).filter(w => w.length >= 4 && !GENERIC_WORDS.test(w) && !ITEM_WORDS.test(w));
+    return own.find(w => words.includes(w) || (w.length >= 5 && (/[a-z]/.test(w) ? skHe : sk).has(skel(w))));
+  };
+  const found = [];
+  list.forEach(e => { if (e.lat == null) return; const w = hit(e); if (w) found.push({ e, w: skel(w) || w }); });
+  if (!found.length) return [];
+  // Le nom le plus cité d'abord (une seule enseigne), ses adresses autour du client (8 km au plus)
+  const top = found.reduce((m, f) => (m[f.w] = (m[f.w] || 0) + 1, m), {});
+  const best = Object.keys(top).sort((a, b) => top[b] - top[a])[0];
+  const here = at && at.lat != null ? at : CONFIG.cities.find(c => c.id === CONFIG.homeCity);
+  return found.filter(f => f.w === best).map(f => Object.assign(dirPlace(f.e, lang), { km: km(here, f.e) }))
+    .filter(p => p.cityId === CONFIG.homeCity ? p.km <= 10 : p.km <= 3).sort((a, b) => a.km - b.km).slice(0, 3);
+}
+
 async function search(q, lang) {
   const at = near || CONFIG.cities.find(c => c.id === CONFIG.homeCity);
   const mine = local ? await Promise.resolve(local(q)).catch(() => []) : [];
@@ -691,7 +721,7 @@ function attach(input, opts) {
 
 window.Places = {
   kindRx,
-  attach, search, moreNearby, phoneOf, reverse, matchCity, km, distText, foodIcon, dirName, dirPlace, directory: () => loadDir().then(l => l.filter(e => !partnerDup(e))), setPartners, partnerDup,
+  attach, search, brandsIn, moreNearby, phoneOf, reverse, matchCity, km, distText, foodIcon, dirName, dirPlace, directory: () => loadDir().then(l => l.filter(e => !partnerDup(e))), setPartners, partnerDup,
   setNear(p) { near = p && p.lat != null ? { lat: p.lat, lon: p.lon } : null; },
   setLocal(fn) { local = fn; },
   get near() { return near; },
