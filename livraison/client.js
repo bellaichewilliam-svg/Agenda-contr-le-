@@ -35,9 +35,28 @@ const viewTitle = () => { $("#viewTitle").textContent = { order: shopTitle() || 
 // Retour du téléphone : chaque écran retrouve l'endroit où on l'avait laissé (pas de retour en haut, rien de perdu)
 const scrollMem = {};
 try { history.scrollRestoration = "manual"; } catch (e) { /* vieux navigateur */ }
+// (patron, 11/12 : 4 clients ont commencé une commande et sont partis sans rien envoyer, sans savoir où ils s'arrêtaient)
+// En quittant « Ma commande » sans l'envoyer (autre écran ou appli fermée), on note où on en était, sans aucune donnée perso :
+// « s1 achat D a t L » = écran 1, service, Départ / Arrivée / Téléphone / Liste ou pN articles (majuscule = rempli)
+let orderSentNow = false;
+function orderSnap() {
+  const f = n => { const el = form.elements[n]; return !!(el && !el.length && String(el.value || "").trim()); };
+  const items = Object.values(state.cart || {}).reduce((a, q) => a + (Number(q) || 0), 0);
+  return ["s" + (wiz.on ? wiz.step : 0), val("service") || "?", f("pickup_address") ? "D" : "d", f("dropoff_address") ? "A" : "a", f("phone") ? "T" : "t",
+    items ? "p" + items : ["shopping_list", "what_item", "shop_order", "description"].some(f) ? "L" : "l"].join(" ").slice(0, 40);
+}
+function orderLeave() {
+  try {
+    if (orderSentNow || !UI.track || sessionStorage.getItem("hop.left")) return;
+    sessionStorage.setItem("hop.left", "1");
+    UI.track("order_leave", { page: orderSnap(), shop_code: state.shop ? state.shop.code : null });
+  } catch (e) { /* jamais bloquant */ }
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden && document.body.dataset.view === "order") orderLeave(); });
 function setView(v, push) {
   if (!v || document.body.dataset.view === v) return false;
   if (document.body.dataset.view) scrollMem[document.body.dataset.view] = window.scrollY;
+  if (v !== "order" && document.body.dataset.view === "order") orderLeave();
   document.body.dataset.view = v;
   viewTitle();
   try { d6ShopColor(); } catch (e) { /* design 5 */ }
@@ -797,6 +816,8 @@ function hopExtraUnits() {
 function purchaseKind() {
   if (val("service") !== "achat") return null;
   const r = rayonOn();
+  // Commerce précis choisi dans la liste (Roladin…) qui n'est pas du rayon (makolet, tabac…) : vrai achat en boutique
+  if (r && nearMode() && state.nearPick && !rayonRe(r).test(`${state.nearPick.brand} ${state.nearPick.kind || ""}`)) return null;
   // (patron, 30/11) cigarettes seules : la livraison seule (25 ₪ en ville) ; dès qu'il y a autre chose à acheter
   // (bière, vin, apéro, briquet…) : l'achat est compté en plus (30 ₪ en ville)
   if (r && r.kind === "tabac" && !rayonTobaccoOnly(r)) return "tabacMix";
@@ -1167,6 +1188,60 @@ const pharmaOn = () => !!rayonOn();
 const nearMode = () => !!state.homeKind && RAYON_KINDS.includes(state.homeKind) && !state.shop && val("service") === "achat";
 // Le magasin du rayon le plus proche de l'adresse de livraison (3 km au plus) : le point Waze du livreur
 const NEAR_CAT = { pharm: "pharm", tabac: "kiosk", bakery: "breakfast", shop: "super", baby: "baby", pets: "pet", home: "home", gift: "flower" };
+// (patron, 11/12 : « ice coffee roladin ir yamim » écrit dans « J'achète pour vous », le livreur n'avait pas l'adresse de Roladin)
+// Le client nomme un commerce dans sa liste : on lui propose ses adresses (annuaire), la choisie devient le départ
+// (Waze direct pour le livreur ; prix d'un vrai achat en boutique s'il ne s'agit pas du rayon : makolet, tabac…)
+let brandHintQ = "";
+const brandHintOn = () => val("service") === "achat" && !state.shop && (nearMode() || (form.nearest_store && form.nearest_store.checked));
+const brandHintShown = () => { const b = $("#brandHint"); return !!(b && !b.classList.contains("hidden")); };
+const bhAddr = p => [p.streetName, p.housenumber].filter(Boolean).join(" ") || cityLabel(p.cityId || CONFIG.homeCity);
+async function refreshBrandHint() {
+  const box = $("#brandHint");
+  if (!box) return;
+  const txt = [val("shopping_list"), val("what_item")].join(" ").trim();
+  if (!brandHintOn() || txt.length < 4 || !window.Places || !Places.brandsIn) {
+    brandHintQ = ""; state.brandList = []; if (!brandHintOn()) state.nearPick = null; return renderBrandHint();
+  }
+  if (txt === brandHintQ) return;
+  brandHintQ = txt;
+  const list = await Places.brandsIn(txt, state.toPoint || state.pick.to, I18N.lang).catch(() => []);
+  if (txt !== brandHintQ) return;
+  const was = (state.brandList || [])[0];
+  state.brandList = list;
+  if (!list.length || (was && list[0].brand !== was.brand)) { state.brandNo = false; }
+  if (state.nearPick && !list.some(p => p.lat === state.nearPick.lat && p.lon === state.nearPick.lon)) { state.nearPick = null; renderQuote(); }
+  renderBrandHint();
+}
+function renderBrandHint() {
+  const box = $("#brandHint");
+  if (!box) return;
+  const list = state.brandList || [];
+  if (!list.length || state.brandNo) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+  const on = p => state.nearPick && p.lat === state.nearPick.lat && p.lon === state.nearPick.lon;
+  box.classList.remove("hidden");
+  // Le nom court de l'enseigne dans la langue du client (« Roladin », « רולדין »), sans la ville
+  const latin = I18N.lang !== "he", parts = list.flatMap(p => String(p.brand).split(" · "));
+  const title = (parts.find(x => /[a-z]/i.test(x) === latin) || parts[0]).replace(/\s+(netanya|נתניה)$/i, "");
+  const far = !(state.toPoint || state.pick.to);
+  const dist = p => (far || p.km == null ? "" : " · " + (p.km < 0.975 ? Math.max(50, Math.round(p.km * 20) * 50) + " m" : p.km.toFixed(1).replace(".", ",") + " km"));
+  box.innerHTML = `<p class="bh-t">${UI.esc(t("bhTitle", { name: title }))}</p><div class="bh-list">${list.map((p, i) =>
+    `<button type="button" class="bh-opt${on(p) ? " on" : ""}" data-bh="${i}" aria-pressed="${on(p)}"><b>${UI.esc(p.brand)}</b><small>${UI.esc(bhAddr(p) + dist(p))}</small></button>`).join("")}
+    <button type="button" class="bh-opt bh-no" data-bh="no">${UI.esc(t("bhNo"))}</button></div>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-bh]");
+  if (!b) return;
+  const p = (state.brandList || [])[Number(b.dataset.bh)];
+  if (b.dataset.bh === "no" || !p) { state.nearPick = null; state.brandNo = true; renderBrandHint(); renderQuote(); return; }
+  showError("");
+  if (!nearMode()) {
+    // « Le plus proche de chez moi » coché : ce commerce devient simplement l'adresse de départ
+    form.nearest_store.checked = false; applyNearest();
+    onPlacePicked("from", Object.assign({}, p, { label: p.label }));
+    state.brandList = []; renderBrandHint(); renderQuote(); return;
+  }
+  state.nearPick = p; renderBrandHint(); renderQuote();
+});
 async function nearestShop(kind, at) {
   if (!window.Enseignes || !at || at.lat == null || !NEAR_CAT[kind]) return null;
   try {
@@ -2164,6 +2239,9 @@ function slMic(btn) {
   UI.track("voice_start", { page: "shopping_list" });
   try { r.start(); } catch (e) { off(); }
 }
+let bhTimer = 0;
+["shopping_list", "what_item"].forEach(n => form.elements[n] && form.elements[n].addEventListener("input", () => { clearTimeout(bhTimer); bhTimer = setTimeout(refreshBrandHint, 450); }));
+form.addEventListener("change", e => { if (e.target && (e.target.name === "service" || e.target.name === "nearest_store")) setTimeout(refreshBrandHint, 0); });
 form.shopping_list.addEventListener("input", () => { if (form.shopping_list.value.trim().length >= 3) { const b = form.shopping_list.closest(".sl-need"); if (b) b.classList.remove("sl-need"); } });
 
 // --- Adresses choisies dans la liste (carte) -----------------------------------------
@@ -3243,6 +3321,8 @@ function validateOrder() {
   if (state.shop && state.shop.demo) return showErrorFalse(t("errDemoShop"));
   // Commerce mis en pause par le patron : visible, mais pas de commande pour le moment
   if (state.shop && state.shop.paused && proShopOn()) return showErrorFalse(t("shPaused"));
+  // Un commerce nommé dans la liste et pas encore choisi : on demande une fois lequel (ou « le plus proche »)
+  if (brandHintShown() && !state.nearPick && !state.bhAsked) { state.bhAsked = true; $("#brandHint").scrollIntoView({ block: "center" }); return showErrorFalse(t("bhAsk")); }
   const near = nearMode();
   const fromCity = near ? cityOf("to") : cityOf("from"), toCity = cityOf("to");
   // Colis : on doit savoir ce qu'on transporte (des clés, des documents…)
@@ -3430,10 +3510,11 @@ async function submit(e) {
     const named = (p, a) => (p && p.brand && !a.includes(p.brand) ? `${p.brand} · ${a}` : a);
     // Au plus proche : on cherche tout de suite le magasin le plus proche de l'arrivée (le livreur reçoit son point Waze) ;
     // rien trouvé : Waze cherchera ce type de magasin autour du client
-    const nearShop = near ? await nearestShop(state.homeKind, drop0) : null;
+    const np = near && state.nearPick, nearShop = np ? { name: np.brand, street: np.streetName || "", number: np.housenumber || "", lat: np.lat, lon: np.lon }
+      : near ? await nearestShop(state.homeKind, drop0) : null;
     const nearAddr = nearShop ? (`${nearShop.street || ""} ${nearShop.number || ""}`.trim() || nearShop.name) : "";
     const checked = await confirmAddresses(nearShop ? { lat: nearShop.lat, lon: nearShop.lon, exact: true } : pick0, drop0,
-      nearShop ? `🏪 ${nearShop.name} · ${nearAddr} (${t("nearClosest")})` : named(pf, pAddr), named(pt, dAddr), fromCity, toCity);
+      nearShop ? `🏪 ${nearShop.name} · ${nearAddr}${np ? "" : ` (${t("nearClosest")})`}` : named(pf, pAddr), named(pt, dAddr), fromCity, toCity);
     if (!checked) return;
     const pick = near && !nearShop ? null : checked.pick, drop = checked.drop;
     const pv = k => (near ? "" : val(k).trim());
@@ -3447,7 +3528,7 @@ async function submit(e) {
       from_city: fromCity,
       pickup_address: nearShop ? nearAddr : pAddr,
       pickup_place: pf ? pf.brand : nearShop ? nearShop.name : null,
-      pickup_near: near ? state.homeKind : null,
+      pickup_near: near && !np ? state.homeKind : null,
       pickup_learned: learnIt(pf),
       pickup_kind: (svc !== "retrait" || val("place_kind") === "particulier") && !near ? kindOf("pickup") : null,
       dropoff_kind: kindOf("dropoff") || (state.soft && state.soft.door ? "maison" : null),
@@ -3544,6 +3625,7 @@ async function submit(e) {
     const saved = await Store.createOrder(order);
     // (la base marque la livraison offerte ; l'écran de confirmation le sait déjà)
     if (q.gift) saved.shop_pays = true;
+    orderSentNow = true;
     UI.track("order_sent", { order_ref: saved.ref, amount: Number(saved.price) || 0, shop_code: state.shop ? state.shop.code : null });
     try { localStorage.removeItem("livraison.list.v1"); } catch (e) { /* ignore */ }
     if (state.shop && order.items) { try { const m = JSON.parse(localStorage.getItem(LS_REORDER) || "{}"); m[saved.ref] = state.shop.code; localStorage.setItem(LS_REORDER, JSON.stringify(m)); } catch (e) { /* ignore */ } }

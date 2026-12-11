@@ -1,0 +1,5 @@
+-- 11/12/2026 : les numéros de demande pg_net reviennent parfois (BOOOM a échoué la nuit du 10/12, Victory avant).
+-- Migrations appliquées : booom_nuit_doublon, sync_doublon_req_partout.
+-- Chaque récupération (BOOOM, Rami Lévy, Victory, Lahav, Maxstock, chaînes) fait désormais :
+--   insert into <x>_sync (req, …) values (…) on conflict (req) do update set …, at = now(), done_at = null, result = null;
+-- au lieu d'échouer sur « duplicate key value violates unique constraint <x>_sync_pkey ».

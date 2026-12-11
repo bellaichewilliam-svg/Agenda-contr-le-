@@ -7997,3 +7997,19 @@ form.wiz[data-step="2"].svc-retrait.place-home .addr-note[data-more] { display: 
   html body #orderForm.shop-mode #summary li.area-why, html body #orderForm.shop-mode #summary li.area-why span { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; display: block !important; max-width: 100% !important; line-height: 1.4 !important; }
   html body #orderForm.shop-mode #shopHero .d6h { min-height: 320px !important; }
 }
+
+/* (11/12) Commerce nommé dans la liste « J'achète pour vous » : ses adresses à choisir */
+.brand-hint:not(.hidden) { display: block; grid-column: 1 / -1; width: 100%; margin: 6px 0 4px; }
+.brand-hint .bh-t { margin: 0 0 8px; font-size: 14px; font-weight: 600; line-height: 1.35; }
+.brand-hint .bh-list { display: flex; flex-direction: column; gap: 8px; }
+.brand-hint .bh-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: start; padding: 10px 12px; min-height: 48px;
+  border: 1px solid rgba(127,127,127,.35); border-radius: 12px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.brand-hint .bh-opt b { font-size: 15px; overflow-wrap: anywhere; }
+.brand-hint .bh-opt small { font-size: 13px; opacity: .75; overflow-wrap: anywhere; }
+.brand-hint .bh-opt.on { border: 2px solid currentColor; padding: 9px 11px; }
+.brand-hint .bh-no { flex-direction: row; justify-content: center; min-height: 44px; font-size: 14px; font-weight: 600; }
+html.d3 .brand-hint .bh-t { color: #111418; }
+html.d3 .brand-hint .bh-opt { border-color: #E6E8EB; background: #fff; color: #111418; }
+html.d3 .brand-hint .bh-opt small { color: #5A6270; opacity: 1; }
+html.d3 .brand-hint .bh-opt.on { border-color: #111418; }
+html.d3 .brand-hint .bh-no { background: #F2F3F5; border-color: #F2F3F5; }
