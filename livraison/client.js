@@ -63,6 +63,7 @@ function setView(v, push) {
   if (v === "home") { try { d6Resume(); } catch (e) { /* ignore */ } }
   // Analytique : la commande ouverte (une fois par visite)
   if (v === "order") setTimeout(fillKnown, 0);
+  if (v === "order") setTimeout(() => { try { shopListAuto(); } catch (e) { /* jamais bloquant */ } }, 50);
   if (v === "order") { let s = null; try { s = sessionStorage.getItem("hop.started"); sessionStorage.setItem("hop.started", "1"); } catch (e) { /* ignore */ } if (!s) UI.track("order_start"); }
   if (push) { history.pushState(null, "", v === "home" ? location.pathname : "#" + VIEW_HASH[v]); here = location.href; }
   window.scrollTo(0, 0);
@@ -2204,7 +2205,14 @@ function shopListAdd(txt) {
   ta.rows = Math.min(9, Math.max(3, ta.value.split("\n").length + 1));
   ta.dispatchEvent(new Event("input", { bubbles: true }));
 }
-function shopListNudge() {
+// (patron, 12/12) liste vide = encore le seul blocage : les exemples et le micro s'affichent dès l'ouverture (sans attendre l'erreur)
+function shopListAuto() {
+  const help = document.getElementById("slHelp");
+  const on = document.body.dataset.view === "order" && val("service") === "achat" && !state.shop && !rayonOn() && !val("shopping_list").trim();
+  if (on) shopListNudge(true);
+  else if (help && val("service") !== "achat") help.classList.add("hidden");
+}
+function shopListNudge(quiet) {
   const ta = form.shopping_list, box = ta.closest("label") || ta;
   let help = document.getElementById("slHelp");
   if (!help) {
@@ -2220,6 +2228,7 @@ function shopListNudge() {
   help.innerHTML = `${SpeechRec ? `<button type="button" class="sl-mic" data-sl-mic><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>${UI.esc(t("slMic"))}</span></button>` : ""}
     <p>${UI.esc(t("slExT"))}</p><div class="sl-ex">${ex.map(x => `<button type="button" data-sl-ex="${UI.esc(x)}">+ ${UI.esc(x)}</button>`).join("")}</div>`;
   help.classList.remove("hidden");
+  if (quiet) return;
   box.classList.add("sl-need");
   box.scrollIntoView({ block: "center", behavior: "smooth" });
   try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
@@ -2241,7 +2250,7 @@ function slMic(btn) {
 }
 let bhTimer = 0;
 ["shopping_list", "what_item"].forEach(n => form.elements[n] && form.elements[n].addEventListener("input", () => { clearTimeout(bhTimer); bhTimer = setTimeout(refreshBrandHint, 450); }));
-form.addEventListener("change", e => { if (e.target && (e.target.name === "service" || e.target.name === "nearest_store")) setTimeout(refreshBrandHint, 0); });
+form.addEventListener("change", e => { if (e.target && (e.target.name === "service" || e.target.name === "nearest_store")) { setTimeout(refreshBrandHint, 0); setTimeout(shopListAuto, 0); } });
 form.shopping_list.addEventListener("input", () => { if (form.shopping_list.value.trim().length >= 3) { const b = form.shopping_list.closest(".sl-need"); if (b) b.classList.remove("sl-need"); } });
 
 // --- Adresses choisies dans la liste (carte) -----------------------------------------
