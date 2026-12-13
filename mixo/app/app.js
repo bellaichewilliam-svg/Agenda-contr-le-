@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.17';
+const VERSION = '2.18';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -675,7 +675,7 @@ function trackRow(tr, i, opts = {}) {
   const liked = S.likedSet.has(tr.vid);
   const cur = P.q[P.i] && P.q[P.i].vid === tr.vid;
   return `<div class="tr${cur ? ' cur' : ''}${cur && !P.playing ? ' paused' : ''}" data-i="${i}" data-vid="${esc(tr.vid)}" role="button">` +
-    coverImg(tr) +
+    `<span class="slv"><i class="vin"></i>${coverImg(tr)}</span>` +
     `<div class="t"><b>${esc(tr.title)}</b><span>${cur ? '<span class="eq"><i></i><i></i><i></i></span>' : ''}${tr.isNew ? `<i class="nwt">${esc(t('newBadge'))}</i>` : ''}${esc(tr.artist)}</span></div>` +
     (opts.mus ? `<button class="ibtn musadd" data-act="musadd" aria-label="add">${icon('playlist_add')}</button><button class="ibtn" data-act="more">${icon('more_vert')}</button>` :
     opts.drag ? `<span class="ibtn drag">${icon('drag_indicator')}</span>` :

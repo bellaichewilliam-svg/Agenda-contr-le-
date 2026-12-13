@@ -720,3 +720,16 @@ html[dir=rtl] .lyr p{transform-origin:right center}
 .flow .seg button{white-space:nowrap}
 @media (max-width:400px){.flow .seg button{padding:0 8px}.flow .fplay{gap:8px}.flow .flists{margin-inline-start:0;width:36px;height:36px}}
 @media (max-width:370px){.flow .seg button{padding:0 6px;font-size:11.5px}}
+/* chaque titre : une pochette avec un disque vinyle glissé dedans ; il sort et tourne quand le titre joue */
+.tr .slv{position:relative;flex:none;width:48px;height:48px;margin-inline-end:14px;transition:margin .45s cubic-bezier(.2,.8,.2,1)}
+.tr .slv img{position:relative;z-index:1;display:block;box-shadow:2px 0 6px rgba(0,0,0,.45)}
+.tr .slv .vin{position:absolute;top:2px;inset-inline-start:12px;width:44px;height:44px;border-radius:50%;z-index:0;
+  background:radial-gradient(circle,var(--ac) 0 14%,#0b0b0e 15% 19%,#2a2a31 20%,#111114 27%,#2a2a31 28%,#111114 40%,#2b2b32 41%,#101013 55%,#2a2a31 56%,#0f0f12 72%,#33333b 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);transition:inset-inline-start .45s cubic-bezier(.2,.8,.2,1)}
+.tr .slv .vin::after{content:'';position:absolute;inset:0;border-radius:50%;background:linear-gradient(135deg,rgba(255,255,255,.14),transparent 45%,rgba(255,255,255,.05) 70%,transparent)}
+.tr:hover .slv .vin{inset-inline-start:15px}
+.tr.cur .slv{margin-inline-end:26px}
+.tr.cur .slv .vin{inset-inline-start:24px;animation:vinspin 2.4s linear infinite}
+.tr.cur.paused .slv .vin{animation-play-state:paused}
+@keyframes vinspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.tr.cur .slv .vin{animation:none}}
