@@ -29,6 +29,7 @@ Spell every text exactly as written, letter by letter.
 ### Les thèmes prêts (remplacer les crochets)
 | Thème | [LIGNE 1] / [LIGNE 2] | [HÉBREU] | [ACTION] | [PHRASE FRANÇAISE] / [PHRASE HÉBREU] |
 |---|---|---|---|---|
+| Motsei Chabbat (`motsei`, samedi soir) | ON LIVRE DÈS / LA FIN DE CHABBAT | משלוחים כבר במוצאי שבת | holding a steaming pizza box in one paw and a small grocery bag (bread, milk) in the other, three small golden stars twinkling in the sky-blue background | Restos, makolet, pharmacie : on y va pour vous. Dès 25 ₪ en ville. / מסעדות, מכולת, פארם: אנחנו הולכים בשבילכם. החל מ-25 ₪ בעיר. |
 | Courses | ON FAIT / VOS COURSES | עושים לכם את הקניות | holding a wicker basket full of groceries (baguette, fresh vegetables, fruit, a bottle of milk) | Supermarché, épicerie, pharmacie… on y va à votre place. / סופר, מכולת, פארם… במקומכם. |
 | Magasins | ON VA DANS / VOS MAGASINS PRÉFÉRÉS | הולכים לחנויות שאתם אוהבים | holding colorful shopping bags | Vêtements, chaussures, cadeaux, déco… on vous les rapporte. / בגדים, נעליים, מתנות, עיצוב… ואנחנו מביאים. |
 | Restaurants | VOTRE RESTO / LIVRÉ CHAUD | המסעדה שלכם, חמה עד הבית | carrying a steaming pizza box and a burger bag | Au prix du resto, livré au plus vite. / במחיר המסעדה, הכי מהר. |

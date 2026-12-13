@@ -235,6 +235,33 @@ function askPop(box, on, key) {
   if (window.Notification && Notification.permission === "granted") UI.notify("HOP! · " + t("trAskNotif"), { tag: "hop-ask-" + key, vibrate: [400, 150, 400], requireInteraction: true });
 }
 
+// Livreur à moins de 250 m de l'adresse de livraison : bandeau « Votre livreur arrive ! », son et vibreur, une seule fois
+// par course (même sans notifications : la page de suivi ouverte suffit)
+function renderNear(o) {
+  let box = $("#nearBanner");
+  const near = o && o.status === "recuperee" && o.courier_lat != null && o.dropoff_lat != null && !UI.laterStart(o)
+    && Pricing.haversineKm({ lat: Number(o.courier_lat), lon: Number(o.courier_lon) }, { lat: Number(o.dropoff_lat), lon: Number(o.dropoff_lon) }) < 0.25;
+  if (!near) { if (box) box.classList.add("hidden"); return; }
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "nearBanner"; box.className = "near-banner"; box.setAttribute("role", "alert");
+    document.body.appendChild(box);
+  }
+  box.innerHTML = `<div><b>${UI.esc(t("trNearTitle"))}</b><span>${UI.esc(t("trNearSub"))}</span></div><button type="button" aria-label="OK">✕</button>`;
+  box.querySelector("button").onclick = () => { box.classList.add("hidden"); box.dataset.closed = o.id; };
+  if (box.dataset.closed === String(o.id)) return;
+  box.classList.remove("hidden");
+  const key = "hop.near." + o.id;
+  let done = false; try { done = sessionStorage.getItem(key) === "1"; sessionStorage.setItem(key, "1"); } catch (e) { /* ignore */ }
+  if (done) return;
+  try { if (navigator.vibrate) navigator.vibrate([500, 150, 500]); } catch (e) { /* ignore */ }
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.22, 0.44].forEach((t0, i) => { const os = ctx.createOscillator(), g = ctx.createGain(); os.frequency.value = [660, 880, 1100][i]; os.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.25, ctx.currentTime + t0); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t0 + 0.2); os.start(ctx.currentTime + t0); os.stop(ctx.currentTime + t0 + 0.2); });
+  } catch (e) { /* ignore */ }
+}
+
 // Le livreur a dit dans combien de temps il est au départ : le client accepte, ou préfère un autre livreur
 let others = null;
 function etaAsk(o) {
@@ -472,6 +499,7 @@ function render() {
 
   // Notifications sur ce téléphone (livreur accepté, en route, livré) : proposées tant que la course n'est pas finie
   renderNotif(o);
+  renderNear(o);
   renderPhotoAsk(o);
   // Le commerce suit sa course (lien « &shop=1 ») : le rappel d'envoyer le suivi à la personne livrée, en haut
   const sk = $("#shopTrk");

@@ -8013,3 +8013,13 @@ html.d3 .brand-hint .bh-opt { border-color: #E6E8EB; background: #fff; color: #1
 html.d3 .brand-hint .bh-opt small { color: #5A6270; opacity: 1; }
 html.d3 .brand-hint .bh-opt.on { border-color: #111418; }
 html.d3 .brand-hint .bh-no { background: #F2F3F5; border-color: #F2F3F5; }
+
+/* 13/12 : « Me prévenir quand le livreur arrive » bien visible après la commande ; bandeau « Votre livreur arrive ! » sur le suivi */
+#doneNotif.done-notif, html.d3 #doneNotif.done-notif { border: 2px solid #111418 !important; background: #fff !important; color: #111418 !important; font-weight: 700; white-space: normal; }
+.done-ios { margin: 0; text-align: start; }
+.near-banner { position: fixed; z-index: 3000; top: calc(10px + env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; border-radius: 16px; background: #0F1F3D; color: #fff; box-shadow: 0 8px 24px rgba(15,31,61,.35); }
+.near-banner > div { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.near-banner b { font-size: 18px; }
+.near-banner span { font-size: 14px; opacity: .9; }
+.near-banner button { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: rgba(255,255,255,.15); color: #fff; font-size: 14px; cursor: pointer; }
+.near-banner.hidden { display: none; }
