@@ -165,7 +165,7 @@ public class MainActivity extends Activity {
 
   // on ne met JAMAIS la page en pause : la musique doit continuer appli fermée ou écran éteint
   @Override protected void onPause() { super.onPause(); CookieManager.getInstance().flush(); }
-  @Override protected void onResume() { super.onResume(); web.onResume(); web.resumeTimers(); }
+  @Override protected void onResume() { super.onResume(); web.onResume(); web.resumeTimers(); web.evaluateJavascript("window.appResume && appResume()", null); } // à chaque retour dans l'appli : nouvelle version ?
 
   @Override public void onBackPressed() {
     if (fullView != null) { WebChromeClient wc = web.getWebChromeClient(); if (wc != null) wc.onHideCustomView(); return; }

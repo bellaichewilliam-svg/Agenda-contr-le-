@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.19';
+const VERSION = '2.20';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -41,7 +41,7 @@ function dgSend() {
 const IN_APP = /MixoApp\//.test(navigator.userAgent) && !!window.MixoApp;
 let appLast = '';
 // dernière version publiée de l'appli Android (le fichier /mixo.apk) : à changer à chaque nouvel APK
-const APP_LATEST = '2.9';
+const APP_LATEST = '3.0';
 // appli 2.8 et plus : elle télécharge elle-même ; avant : on passe par Chrome (sinon le lien revient dans Mixo)
 const appUpdHref = () => { const v = appVer().split('.').map(Number); return (v[0] > 2 || (v[0] === 2 && (v[1] || 0) >= 8)) ? '/mixo.apk' : 'intent://mixo-app.vercel.app/mixo.apk#Intent;scheme=https;package=com.android.chrome;end'; };
 const appVer = () => (navigator.userAgent.match(/MixoApp\/([\d.]+)/) || [])[1] || '0';
@@ -64,6 +64,21 @@ function appPos(c, d) {
 // dans l'appli la page reste « visible » : on envoie le journal toutes les 2 minutes
 if (IN_APP) setInterval(() => { try { dgSend(); } catch (e) {} }, 120000);
 window.appSeek = ms => { try { if (P.ready) { P.yt.seekTo(ms / 1000, true); appPos(ms / 1000, P.yt.getDuration()); } } catch (e) {} };
+// mise à jour automatique : l'appli Android garde la page ouverte en permanence (pour la musique), elle ne se recharge donc jamais
+// toute seule. On regarde toutes les 3 minutes si une nouvelle version est en ligne ; on recharge dès que rien ne joue.
+const curBuild = () => +(((document.querySelector('script[src*="app.js?v="]') || {}).src || '').match(/v=(\d+)/) || [])[1] || 0;
+let newBuild = 0;
+async function checkUpdate() {
+  if (DEMO || newBuild) return maybeReload();
+  try {
+    const t0 = await (await fetch('/sw.js?u=' + Date.now(), { cache: 'no-store' })).text(), n = +((t0.match(/mixo-(\d+)/) || [])[1] || 0);
+    if (n && curBuild() && n > curBuild()) { newBuild = n; dg('maj', curBuild() + '>' + n); maybeReload(); }
+  } catch (e) {}
+}
+function maybeReload() { if (newBuild && !P.playing && !$('#sheet')) { try { saveNow(); } catch (e) {} location.reload(); } }
+setInterval(checkUpdate, 180000); setTimeout(checkUpdate, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+window.appResume = checkUpdate;
 window.appCmd = c => { try { if (c === 'next') next(); else if (c === 'prev') prev(); else if (c === 'toggle') toggle(); else if (c === 'play') { if (!P.playing) toggle(); } else if (c === 'pause') { if (P.playing) toggle(); } } catch (e) {} };
 ['freeze', 'resume', 'pageshow', 'pagehide'].forEach(ev => addEventListener(ev, () => dg(ev), true));
 document.addEventListener('visibilitychange', () => { dg(document.hidden ? 'cache' : 'retour'); if (!document.hidden) setTimeout(dgSend, 3000); });
@@ -3368,6 +3383,7 @@ const PLAY_SVG = '<svg class="lp" viewBox="0 0 100 100" aria-hidden="true"><poly
 const PAUSE_SVG = '<svg class="lp" viewBox="0 0 100 100" aria-hidden="true"><rect x="33" y="29" width="12" height="42" rx="4.5" fill="#0B0B0E"/><rect x="55" y="29" width="12" height="42" rx="4.5" fill="#0B0B0E"/></svg>';
 function updatePlayBtns() {
   appState();
+  if (!P.playing && newBuild) { clearTimeout(updatePlayBtns.t); updatePlayBtns.t = setTimeout(maybeReload, 4000); } // nouvelle version en attente : on l'installe à la pause
   $('#player').classList.toggle('playing', !!P.playing);
   const ic = P.playing ? 'pause' : 'play_arrow';
   $('#p-play').innerHTML = P.playing ? PAUSE_SVG : PLAY_SVG;
