@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.22';
+const VERSION = '2.23';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -1372,7 +1372,7 @@ async function publishLists() {
 function listFlagsSheet(key, title, sub, onIcon, offIcon, after) {
   const ls = (S.playlists || []).filter(p => p.own);
   const draw = () => sheet(`<h4>${esc(title)}</h4><div class="sub">${esc(sub)}</div>` + (ls.length ? ls.map(p => { const off = !!LS.get(key, {})[p.id];
-    return `<button class="opt" data-id="${esc(p.id)}">${p.th ? `<img class="lthumb" src="${esc(p.th)}" alt="">` : icon('queue_music')}<span class="lb">${esc(p.name)}</span>${icon(off ? offIcon : onIcon)}<span class="sw${off ? '' : ' on'}"></span></button>`; }).join('') : `<div class="note">${esc(t('noLists'))}</div>`),
+    const cov = listCover(p.id); return `<button class="opt" data-id="${esc(p.id)}">${cov ? `<img class="lthumb" src="${esc(cov)}" alt="">` : icon('queue_music')}<span class="lb">${esc(p.name)}</span>${icon(off ? offIcon : onIcon)}<span class="sw${off ? '' : ' on'}"></span></button>`; }).join('') : `<div class="note">${esc(t('noLists'))}</div>`),
     e => { const b = e.target.closest('[data-id]'); if (!b) return; const id = b.dataset.id, off = !LS.get(key, {})[id]; setListFlag(key, id, off);
       const sw = b.querySelector('.sw'); if (sw) sw.classList.toggle('on', !off); const ic = b.querySelectorAll('.ms'); if (ic.length) ic[ic.length - 1].textContent = off ? offIcon : onIcon; if (after) after(); });
   draw();
@@ -2667,7 +2667,8 @@ function addToSheet(tr) {
   sheet(`<h4>${esc(t('addTo'))}</h4>` +
     `<button class="opt" data-k="new"><span class="lk addc sm">${icon('add')}</span><span class="lb">${esc(t('newList'))}</span></button>` +
     mine.map(p => { const has = hasIt(p);
-      return `<button class="opt${has ? ' has' : ''}" data-id="${esc(p.id)}">${p.th ? `<img class="oimg" src="${esc(p.th)}" alt="">` : `<span class="lk addc sm">${icon('queue_music')}</span>`}<span class="lb">${esc(p.name)}<small>${esc(has ? t('inList') : t('tracks', p.count || 0))}</small></span>${has ? icon('check_circle', 1) : ''}</button>`; }).join(''),
+      const cov = listCover(p.id);
+      return `<button class="opt${has ? ' has' : ''}" data-id="${esc(p.id)}">${cov ? `<img class="oimg" src="${esc(cov)}" alt="">` : `<span class="lk addc sm">${icon('queue_music')}</span>`}<span class="lb">${esc(p.name)}<small>${esc(has ? t('inList') : t('tracks', p.count || 0))}</small></span>${has ? icon('check_circle', 1) : ''}</button>`; }).join(''),
     e => {
       const b = e.target.closest('[data-k],[data-id]'); if (!b) return; closeSheet();
       if (b.dataset.k === 'new') return afterNav(() => newListSheet(tr));
@@ -3423,9 +3424,15 @@ function noteList(id) {
   getIdx()[id] = { n: meta.name || '', th: (LS.get('covers', {})[id]) || meta.th || '', v: L.map(x => x.vid || ('t:' + dupKey(x))) };
   clearTimeout(plIdxT); plIdxT = setTimeout(() => LS.set('plIdx', plIdx), 1500);
 }
+// image d'une liste : la même partout (bibliothèque, accueil, lecteur, « Ajouter à une liste ») :
+// la pochette choisie par la personne, sinon celle de la liste, sinon la copie gardée sur le téléphone
+function listCover(id) {
+  const p = (S.playlists || []).find(x => x.id === id) || S.plMeta[id] || {}, ix = getIdx()[id] || {};
+  return (LS.get('covers', {})[id]) || p.th || (S.plMeta[id] || {}).th || ix.th || '';
+}
 function myListMeta(id) {
   const p = (S.playlists || []).find(x => x.id === id) || S.plMeta[id] || {}, ix = getIdx()[id] || {};
-  return { name: p.name || ix.n || '', th: (LS.get('covers', {})[id]) || p.th || ix.th || '', imp: /^MX/.test(id) };
+  return { name: p.name || ix.n || '', th: listCover(id), imp: /^MX/.test(id) };
 }
 // nombre réel de titres (une liste importée peut perdre les titres introuvables sur YouTube)
 function realCount(p) { const L = S.items[p.id]; if (L) return L.length; const ix = getIdx()[p.id]; return ix && ix.v ? ix.v.length : p.count; }
