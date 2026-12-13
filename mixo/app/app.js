@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.23';
+const VERSION = '2.24';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -1835,6 +1835,11 @@ async function listNext(n = 25) {
     let l = []; try { l = await mixNext(sd); } catch (e) {}
     l.slice(0, 30).forEach((x, r) => { const c = cand.get(x.vid) || { x, h: 0, r: 99 }; c.h++; c.r = Math.min(c.r, r); cand.set(x.vid, c); });
   }
+  // page artiste : la suite reste sur le même artiste tant qu'il y a des titres de lui
+  if (P.from && P.from.type === 'artist') {
+    const ak0 = artKey(base[0] || {}), same = [...cand.values()].filter(c => artKey(c.x) === ak0);
+    if (same.length >= 3) { cand.clear(); same.forEach(c => cand.set(c.x.vid, c)); }
+  }
   const ranked = [...cand.values()].filter(c => { const ta = tasteOf(c.x); return !isDead(c.x.vid) && !isBanned(c.x) && !(ta.v[0] >= 2 && !ta.v[1]) && !(ta.a[0] >= 3 && ta.a[0] > ta.a[1] * 2); }).map(c => {
     const a = artKey(c.x), tt = tasteOf(c.x);
     const s = c.h * 2 - c.r * .1 + (listA.has(a) ? 4 + Math.min(3, listA.get(a) * .3) : 0) + tt.a[1] * .7 - tt.a[0] * 2 - tt.v[0] * 4 + (liked(c.x.vid) ? 2 : 0) + Math.random() * .8;
@@ -2924,7 +2929,7 @@ async function vArtist(ch, name) {
   const aa = $('#ar-all'); if (aa) aa.onclick = () => { S.artAll = ch; route(true); };
   $('#ar-fol').onclick = () => { toggleFollow({ ch, name: a.name, th: a.av }); const on = isFollowed(ch); const b = $('#ar-fol'); b.classList.toggle('on', on); b.textContent = on ? t('following') : t('follow'); };
   const bm = $('#ar-mine'); if (bm) { bm.innerHTML = mine.map((x, i) => trackRow(x, i)).join(''); bindRows(bm, mine, from); }
-  const bt = $('#ar-tr'); if (bt) { bt.innerHTML = a.tracks.slice(0, 30).map((x, i) => trackRow(x, i)).join(''); bindRows(bt, a.tracks.slice(0, 30), from); }
+  const bt = $('#ar-tr'); if (bt) { bt.innerHTML = a.tracks.slice(0, 30).map((x, i) => trackRow(x, i)).join(''); bindRows(bt, a.tracks, from); } // la lecture continue sur tous les titres de l'artiste
   const playable = mine.concat(a.tracks.filter(x => !mine.some(y => y.vid === x.vid)));
   $('#ar-play').onclick = () => playList(playable, 0, from);
   $('#ar-shuf').onclick = () => playList(playable, Math.floor(Math.random() * playable.length), from, true);
