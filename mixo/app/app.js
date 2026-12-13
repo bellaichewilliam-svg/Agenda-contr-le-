@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.21';
+const VERSION = '2.22';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -1599,7 +1599,7 @@ function vHome() {
 }
 
 /* ---------- Vos goûts : titres passés, « ne plus proposer », synchronisation ---------- */
-var SYNC_KEYS = ['hist', 'plays', 'taste', 'ban', 'sort', 'order', 'plOrder', 'covers', 'libSort', 'flowMode', 'plPriv', 'flowOff', 'avoidLive', 'lang', 'savedPl', 'searches', 'moods', 'follows', 'musician', 'instr', 'musLists', 'musDefault'];
+var SYNC_KEYS = ['hist', 'plays', 'taste', 'ban', 'sort', 'order', 'plOrder', 'covers', 'libSort', 'flowMode', 'plPriv', 'flowOff', 'plUsed', 'avoidLive', 'lang', 'savedPl', 'searches', 'moods', 'follows', 'musician', 'instr', 'musLists', 'musDefault'];
 var syncApplying = false, syncTimer = 0, syncDirty = false;
 function scheduleSync() { syncDirty = true; clearTimeout(syncTimer); syncTimer = setTimeout(pushTaste, 15000); }
 function pushTaste() {
@@ -2662,7 +2662,8 @@ function addToSheet(tr) {
   const all = (S.playlists || []).filter(p => p.own !== false).concat(imp);
   const hasIt = p => (S.items[p.id] || []).some(x => (x.vid && x.vid === tr.vid) || (tr.title && dupKey(x) === dupKey(tr)));
   // les listes où le titre est déjà, en premier (✓), puis les autres
-  const mine = all.slice().sort((a, b) => (hasIt(b) - hasIt(a)) || ((played[b.id] || 0) - (played[a.id] || 0)));
+  const used = LS.get('plUsed', {});
+  const mine = all.slice().sort((a, b) => (hasIt(b) - hasIt(a)) || ((used[b.id] || 0) - (used[a.id] || 0)) || ((played[b.id] || 0) - (played[a.id] || 0)));
   sheet(`<h4>${esc(t('addTo'))}</h4>` +
     `<button class="opt" data-k="new"><span class="lk addc sm">${icon('add')}</span><span class="lb">${esc(t('newList'))}</span></button>` +
     mine.map(p => { const has = hasIt(p);
@@ -2700,6 +2701,7 @@ function removeDupes(id, name, list) {
     });
 }
 async function addTo(tr, p) {
+  { const u = LS.get('plUsed', {}); u[p.id] = Date.now(); const ks = Object.keys(u); if (ks.length > 200) delete u[ks.sort((x, y) => u[x] - u[y])[0]]; LS.set('plUsed', u); } // dernière liste utilisée en premier
   goneFrom.delete(p.id + '|' + (tr.vid || dupKey(tr)));
   // liste importée : ajout sur le serveur Mixo (aucune limite YouTube)
   if (p.imp || (S.plMeta[p.id] || {}).mineImp || LS.get('myImp', []).includes(p.id)) {
@@ -3446,7 +3448,9 @@ function renderInLists(tr) {
   if (P.from && P.from.type === 'pl' && !ids.includes(P.from.id) && (LS.get('myImp', []).includes(P.from.id) || (S.plMeta[P.from.id] || {}).mineImp)) ids.unshift(P.from.id);
   const inIds = ids.filter(id => listHas(id, tr));
   // un toucher = retirer (liste en vert) ou ajouter (liste grise) ; les listes les plus écoutées sont proposées
-  const others = ids.filter(id => !inIds.includes(id)).sort((a, b) => (played[b] || 0) - (played[a] || 0)).slice(0, Math.max(0, (innerHeight < 800 ? 2 : 4) - inIds.length));
+  // suggestions : d'abord les listes où j'ai ajouté des titres le plus récemment, puis les dernières créées, puis les plus écoutées
+  const used = LS.get('plUsed', {}), posOf = id => { const k = (S.playlists || []).findIndex(p => p.id === id); return k < 0 ? 999 : k; };
+  const others = ids.filter(id => !inIds.includes(id)).sort((a, b) => (used[b] || 0) - (used[a] || 0) || posOf(a) - posOf(b) || (played[b] || 0) - (played[a] || 0)).slice(0, Math.max(0, (innerHeight < 800 ? 2 : 4) - inIds.length));
   const shown = inIds.concat(others), names = shown.map(id => myListMeta(id).name);
   // deux listes du même nom : on précise laquelle est importée
   const label = id => { const m = myListMeta(id); return names.filter(n => n === m.name).length > 1 && m.imp ? m.name + ' · ' + t('importedS') : m.name; };
