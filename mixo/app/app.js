@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.20';
+const VERSION = '2.21';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -253,7 +253,7 @@ const SHARE_PATHS = { search: 1, videos: 1, channels: 1, playlistItems: 1, playl
 function shareable(path, params, opt) {
   if (opt.method && opt.method !== 'GET') return false;
   if (!SHARE_PATHS[path] || params.mine || params.myRating) return false;
-  if (path === 'playlists' && params.id) return false;
+  if (path === 'playlists' && params.id && !String(params.id).split(',').every(x => /^OLAK5uy_/.test(x))) return false; // albums officiels : toujours publics
   if (path === 'playlistItems') { const id = params.playlistId || ''; if (/^(LL|WL|LM)$/.test(id) || (S.playlists || []).some(p => p.id === id) || LS.get('myPl', []).includes(id)) return false; }
   return true;
 }
@@ -2858,7 +2858,7 @@ async function vArtist(ch, name) {
   const v = $('#view');
   const back = `<div class="pl-top art-top"><button class="ibtn" onclick="history.length>1?history.back():location.hash='#/'">${icon('arrow_back')}</button></div>`;
   const mine = [].concat(S.liked || [], ...Object.values(S.items), P.q || []).filter((x, i, a) => (x.ch === ch || norm(x.artist) === norm(name)) && a.findIndex(y => y.vid === x.vid) === i);
-  if (!artistCache[ch]) { const mc = memGet('artist2', ch, 3 * 864e5); if (mc && ((mc.tracks || []).length || (mc.albums || []).length)) { artistCache[ch] = mc; mc.albums.forEach(p => S.plMeta[p.id] = p); } }
+  if (!artistCache[ch]) { const mc = memGet('artist3', ch, 3 * 864e5); if (mc && ((mc.tracks || []).length || (mc.albums || []).length)) { mc.albums = (mc.albums || []).filter(p => p.name && p.name.trim() && !/no_thumbnail/.test(p.th || '')); artistCache[ch] = mc; mc.albums.forEach(p => S.plMeta[p.id] = p); } }
   if (!artistCache[ch]) {
     v.innerHTML = back + `<div class="ahead"><h1>${esc(name)}</h1></div>` + loadingBox();
     try {
@@ -2890,8 +2890,18 @@ async function vArtist(ch, name) {
       found.forEach(p => { if (!names.has(norm(p.name)) && !a.albums.some(q => q.id === p.id)) { names.add(norm(p.name)); a.albums.push(p); } });
       // les vrais albums d'abord, puis les autres listes de l'artiste
       a.albums.sort((x, y) => (/^OLAK5uy_/.test(y.id) ? 1 : 0) - (/^OLAK5uy_/.test(x.id) ? 1 : 0));
+      // albums arrivés sans nom ou sans pochette : on redemande leurs infos à YouTube (1 point pour 50)
+      const holes = a.albums.filter(p => !(p.name && p.name.trim()) || !p.th || /no_thumbnail/.test(p.th));
+      if (holes.length) {
+        try {
+          const pj = await yt('playlists', { part: 'snippet,contentDetails', id: holes.slice(0, 50).map(p => p.id).join(','), maxResults: 50 });
+          (pj.items || []).forEach(x => { const p = holes.find(h => h.id === x.id); if (!p) return; p.name = decodeHTML(x.snippet.title || '').replace(/^Album\s*[-·:]\s*/i, ''); const th = thumb(x.snippet); if (th && !/no_thumbnail/.test(th)) p.th = th; p.count = (x.contentDetails || {}).itemCount || p.count; });
+        } catch (e) {}
+      }
+      // listes toujours sans nom ni image (supprimées, privées ou vides chez YouTube) : on ne les montre pas
+      a.albums = a.albums.filter(p => p.name && p.name.trim() && (p.album || p.count !== 0)).map(p => (!p.th || /no_thumbnail/.test(p.th)) ? Object.assign(p, { th: a.av || '' }) : p);
       a.albums.forEach(p => S.plMeta[p.id] = p);
-      artistCache[ch] = a; if (a.tracks.length || a.albums.length) memSet('artist2', ch, a, 25);
+      artistCache[ch] = a; if (a.tracks.length || a.albums.length) memSet('artist3', ch, a, 25);
     } catch (e) { if (e.message === 'auth') return; artistCache[ch] = { name, av: '', subs: 0, tracks: [], albums: [] }; }
     if (!location.hash.startsWith('#/artist/' + encodeURIComponent(ch))) return;
   }
