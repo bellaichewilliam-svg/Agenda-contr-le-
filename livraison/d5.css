@@ -1453,3 +1453,5 @@ body.cg-wait #shopOrderBox { display: none !important; }
 @keyframes cgSk { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .cg-skel i { animation: none; } }
 .shop-load .sl-bar > i { background: #FF6A13 !important; border: 0 !important; box-shadow: none !important; } .shop-load .sl-bar { background: #DCE6F0 !important; border: 0 !important; }
+/* 13/12 : « Me prévenir quand le livreur arrive » : bien visible après la commande (contour foncé, fond blanc) */
+html.d5 body #doneModal #doneNotif.done-notif { background: #fff !important; color: var(--ink) !important; border: 2px solid var(--ink) !important; white-space: normal; }

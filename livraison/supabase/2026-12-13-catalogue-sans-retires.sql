@@ -1,0 +1,10 @@
+-- 13/12/2026 : Rami Lévy et Victory vides pour les clients (0/752 et 3/709).
+-- Migrations appliquées en ligne (create or replace seulement) :
+-- 1. catalogue_sans_retires_rami_victory : shop_catalog n'envoie plus les produits retirés de HOPRAMILEVY et HOPVICTORY
+--    (ajoutés à la liste « chain »). Avant, le catalogue dépassait 150 Ko même vide, et le contrôle de taille
+--    (ramilevy_import > 140 Ko, catalog_guard) cachait les promos du jour aussitôt importées.
+-- 2. rami_items_import_sans_doublon : « distinct on (code) » (l'import des prix du 12/12 échouait :
+--    « ON CONFLICT DO UPDATE command cannot affect row a second time »).
+-- 3. victory_import_photo_src_direct : Victory écrit ses photos en lien direct (src="https://dlv1nnscfbvda.cloudfront.net/…")
+--    et non plus url=https%3A… ; sans photo, toutes les promos étaient écartées (480 lues, 0 importée).
+-- Résultat : HOPRAMILEVY 176 promos (66 Ko), HOPVICTORY 203 promos (79 Ko), prix Rami Lévy 13 708 articles.

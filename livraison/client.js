@@ -3712,6 +3712,9 @@ async function submit(e) {
     $("#doneNotif").dataset.token = saved.token;
     const canNotif = window.Notification && Store.ONLINE && CONFIG.push;
     $("#doneNotif").classList.toggle("hidden", !canNotif || Notification.permission !== "default");
+    // iPhone dans le navigateur (pas de notifications possibles) : on explique comment les avoir
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), standalone = navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+    $("#doneIos").classList.toggle("hidden", !(ios && !standalone && !window.Notification && Store.ONLINE));
     if (canNotif && Notification.permission === "granted") UI.clientPushSubscribe(saved.token, false);
     const shareMsg = I18N.forLang(saved.lang, "trShareMsg", { url: UI.trackUrl(saved) });
     $("#doneShare").href = saved.dropoff_phone ? UI.waLink(saved.dropoff_phone, shareMsg) : UI.waShare(shareMsg);
