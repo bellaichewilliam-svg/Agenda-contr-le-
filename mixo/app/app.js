@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.18';
+const VERSION = '2.19';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -41,7 +41,7 @@ function dgSend() {
 const IN_APP = /MixoApp\//.test(navigator.userAgent) && !!window.MixoApp;
 let appLast = '';
 // dernière version publiée de l'appli Android (le fichier /mixo.apk) : à changer à chaque nouvel APK
-const APP_LATEST = '2.8';
+const APP_LATEST = '2.9';
 // appli 2.8 et plus : elle télécharge elle-même ; avant : on passe par Chrome (sinon le lien revient dans Mixo)
 const appUpdHref = () => { const v = appVer().split('.').map(Number); return (v[0] > 2 || (v[0] === 2 && (v[1] || 0) >= 8)) ? '/mixo.apk' : 'intent://mixo-app.vercel.app/mixo.apk#Intent;scheme=https;package=com.android.chrome;end'; };
 const appVer = () => (navigator.userAgent.match(/MixoApp\/([\d.]+)/) || [])[1] || '0';
@@ -521,6 +521,7 @@ function bootData() {
   (async () => {
     try { await loadMe(); } catch (e) { if (!soft(e)) return fail(e); }
     refresh(['home', 'library', 'settings']);
+    { const ps = LS.get('pendingShare', ''); if (ps) { LS.del('pendingShare'); setTimeout(() => openShared(ps), 600); } }
     try { await loadPlaylists(); } catch (e) { if (!soft(e)) return fail(e); S.playlists = []; }
     refresh(['home', 'library']);
     try { await loadLiked(); } catch (e) { if (!soft(e)) return fail(e); S.liked = []; S.likedSet = new Set(); }
@@ -1363,6 +1364,48 @@ function listFlagsSheet(key, title, sub, onIcon, offIcon, after) {
 }
 function flowListsSheet() { listFlagsSheet('flowOff', t('flowLists'), t('flowListsSub'), 'all_inclusive', 'block'); }
 function privListsSheet() { listFlagsSheet('plPriv', t('friendLists'), t('friendListsSub'), 'group', 'lock', () => { LS.del('pubAt'); clearTimeout(privListsSheet.t); privListsSheet.t = setTimeout(publishLists, 1500); }); }
+
+// « Reconnaître » : l'appli Android ouvre Shazam (ou la recherche de chanson du téléphone) ;
+// le résultat revient par Partager → Mixo, et Mixo propose Écouter / Ajouter à une liste / J'aime
+const canRecognize = () => IN_APP && !!(window.MixoApp && typeof window.MixoApp.recognize === 'function');
+function recognizeSong() {
+  let how = ''; try { how = window.MixoApp.recognize(); } catch (e) {}
+  if (how === 'none') return toast(t('recNone'));
+  toast(t('recHint'));
+}
+// texte partagé (Shazam, Google, Samsung…) → titre et artiste
+function parseShared(txt) {
+  let s0 = String(txt || '').replace(/https?:\/\/\S+/g, ' ').replace(/\s+/g, ' ').trim();
+  const m = s0.match(/(?:discover|découvrir|decouvrir|descubrir|entdecken|scoprire|לגלות|найти)\s+(.+?)\s+(?:by|de|par|von|di|של|от)\s+(.+?)[.!]?\s*$/i)
+    || s0.match(/^(.+?)\s+[—–-]\s+(.+?)$/);
+  if (m) return { title: m[1].replace(/^["«“]|["»”]$/g, '').trim(), artist: m[2].replace(/[.!]+$/, '').trim() };
+  s0 = s0.replace(/^(?:j'ai|i|ich|he)\b.*?(?:shazam|découvert|discovered)[^:]*:?\s*/i, '').replace(/\b(?:shazam|via google|avec google)\b/gi, '').trim();
+  return { title: s0, artist: '' };
+}
+async function openShared(txt) {
+  const q = parseShared(txt); if (!q.title) return;
+  sheet(`<h4>${esc(t('recFound'))}</h4><div class="sub">${esc(q.title + (q.artist ? ' · ' + q.artist : ''))}</div><div id="rec-box">${loadingBox()}</div>`);
+  let tr = null;
+  try {
+    const sr = await yt('search', { part: 'snippet', type: 'video', videoCategoryId: '10', maxResults: 5, q: (q.artist ? q.artist + ' ' : '') + q.title });
+    const p = (sr.items || []).find(x => / - Topic$/.test(x.snippet.channelTitle || '')) || (sr.items || [])[0];
+    if (p) tr = mkTrack(p.id.videoId, decodeHTML(p.snippet.title), p.snippet.channelTitle, thumb(p.snippet), { ch: p.snippet.channelId });
+  } catch (e) {}
+  const box = $('#rec-box'); if (!box) return;
+  if (!tr) { box.innerHTML = `<div class="note">${esc(t('recNotFound'))}</div>`; return; }
+  if (q.artist && tr.artist && norm(tr.artist) !== norm(q.artist) && / - Topic$/.test(tr.chName)) tr.artist = q.artist;
+  box.innerHTML = `<div class="recc"><img src="${esc(tr.th)}" alt=""><div><b>${esc(tr.title)}</b><span>${esc(tr.artist)}</span></div></div>` +
+    `<button class="opt" data-k="play">${icon('play_arrow', 1)}<span class="lb">${esc(t('recPlay'))}</span></button>` +
+    `<button class="opt" data-k="add">${icon('playlist_add')}<span class="lb">${esc(t('recAdd'))}</span></button>` +
+    `<button class="opt" data-k="like">${icon('favorite')}<span class="lb">${esc(t('recLike'))}</span></button>`;
+  box.onclick = e => {
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    if (b.dataset.k === 'play') { closeSheet(); playList([tr], 0, { type: 'rec', name: t('recFound') }); }
+    else if (b.dataset.k === 'add') { closeSheet(true); addToSheet(tr); }
+    else { toggleLike(tr); b.querySelector('.ms').classList.add('f'); b.querySelector('.ms').style.color = 'var(--ac)'; }
+  };
+}
+window.appShared = txt => { try { if (S.me || LS.get('me', null)) openShared(txt); else LS.set('pendingShare', txt); } catch (e) {} };
 
 /* ---------- Nouveautés ---------- */
 // styles (les listes sont calculées par le serveur une fois par jour, pour tout le monde)
@@ -2259,7 +2302,7 @@ function vSearch() {
   const v = $('#view');
   if (isMusician() && !lastSearch.q && LS.get('musDefault', '')) LS.set('searchMode', LS.get('musDefault', ''));
   const mode0 = isMusician() ? LS.get('searchMode', 'music') : 'music', ins = LS.get('instr', []);
-  v.innerHTML = `<form class="sfield" id="s-form">${icon('search')}<input id="s-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(mode0 !== 'music' ? t('musPh') : t('searchPh'))}" value="${esc(lastSearch.q)}"><button type="button" id="s-x">${icon('close')}</button></form>` +
+  v.innerHTML = `<form class="sfield" id="s-form">${icon('search')}<input id="s-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(mode0 !== 'music' ? t('musPh') : t('searchPh'))}" value="${esc(lastSearch.q)}"><button type="button" id="s-x">${icon('close')}</button>${canRecognize() ? `<button type="button" id="s-rec" class="srec" aria-label="${esc(t('recBtn'))}">${icon('graphic_eq')}</button>` : ''}</form>` +
     (isMusician() ? `<div class="chips smode" id="s-mode">${MUS_MODES.map(m => `<button class="chip${m === mode0 ? ' on' : ''}" data-m="${m}">${esc(t('mus_' + m))}</button>`).join('')}</div>` +
       (ins.length > 1 && mode0 !== 'music' && mode0 !== 'karaoke' ? `<div class="chips sinstr" id="s-ins">${ins.map(i => `<button class="chip sm${i === curInstr() ? ' on' : ''}" data-i="${i}">${esc(t('ins_' + i))}</button>`).join('')}</div>` : '') : '') +
     `<div id="s-res"></div>`;
@@ -2355,6 +2398,7 @@ function vSearch() {
   };
   q.oninput = draw;
   $('#s-form').onsubmit = e => { e.preventDefault(); runYT(); };
+  const sr = $('#s-rec'); if (sr) sr.onclick = recognizeSong;
   $('#s-x').onclick = () => { q.value = ''; lastSearch = { q: '', yt: null }; draw(); q.focus(); };
   draw();
 }

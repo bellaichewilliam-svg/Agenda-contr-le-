@@ -733,3 +733,10 @@ html[dir=rtl] .lyr p{transform-origin:right center}
 .tr.cur.paused .slv .vin{animation-play-state:paused}
 @keyframes vinspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.tr.cur .slv .vin{animation:none}}
+/* bouton « Reconnaître » dans la recherche + carte de la chanson reconnue */
+.sfield .srec{flex:none;width:36px;height:36px;border-radius:50%;background:var(--ac);display:flex;align-items:center;justify-content:center;margin-inline-end:-4px}
+.sfield .srec .ms{color:#0B0B0E;font-size:22px}
+.recc{display:flex;align-items:center;gap:14px;padding:6px 20px 12px}
+.recc img{width:72px;height:72px;border-radius:8px;object-fit:cover;flex:none}
+.recc b{display:block;font-size:17px;font-weight:700}
+.recc span{display:block;font-size:14px;color:var(--tx2);margin-top:3px}

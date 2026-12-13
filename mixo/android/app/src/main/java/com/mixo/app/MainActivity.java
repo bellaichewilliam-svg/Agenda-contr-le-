@@ -130,6 +130,18 @@ public class MainActivity extends Activity {
 
   // retour de la connexion Google (mixo://auth?t=…) ou lien Mixo partagé
   boolean handle(Intent i) {
+    // chanson partagée vers Mixo (Shazam, recherche de chanson Google/Samsung…)
+    if (i != null && Intent.ACTION_SEND.equals(i.getAction())) {
+      String txt = i.getStringExtra(Intent.EXTRA_TEXT);
+      String sub = i.getStringExtra(Intent.EXTRA_SUBJECT);
+      if (txt == null) txt = sub;
+      if (txt != null) {
+        final String js = "window.appShared ? appShared(" + org.json.JSONObject.quote(txt) + ") : localStorage.setItem('mixo.pendingShare', " + org.json.JSONObject.quote(org.json.JSONObject.quote(txt)) + ")";
+        if (web.getUrl() == null) { web.loadUrl(HOME); web.postDelayed(() -> web.evaluateJavascript(js, null), 4000); }
+        else web.evaluateJavascript(js, null);
+        return true;
+      }
+    }
     if (i == null || i.getData() == null) return false;
     Uri d = i.getData();
     if ("mixo".equals(d.getScheme()) && "auth".equals(d.getHost())) {
@@ -183,6 +195,15 @@ public class MainActivity extends Activity {
 
   // la page dit ce qui joue
   class Bridge {
+    // « Reconnaître » : Shazam s'il est installé, sinon la recherche de chanson du téléphone
+    @JavascriptInterface public String recognize() {
+      for (String pkg : new String[]{"com.shazam.android", "com.shazam.encore.android"}) {
+        Intent sh = getPackageManager().getLaunchIntentForPackage(pkg);
+        if (sh != null) { sh.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); try { startActivity(sh); return "shazam"; } catch (Exception e) { } }
+      }
+      try { Intent g = new Intent("com.google.android.googlequicksearchbox.MUSIC_SEARCH"); g.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(g); return "google"; } catch (Exception e) { }
+      return "none";
+    }
     @JavascriptInterface public void pos(long pos, long dur, boolean playing) {
       PlayerService ps = PlayerService.instance;
       if (ps != null) runOnUiThread(() -> ps.position(pos, dur, playing));
