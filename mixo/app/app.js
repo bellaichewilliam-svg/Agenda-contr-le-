@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.16';
+const VERSION = '2.17';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -648,12 +648,34 @@ function topBar(title, extra) {
     (extra || `<a class="ibtn bell" href="#/inbox" aria-label="inbox">${icon('notifications')}${S.unread ? `<b>${S.unread > 9 ? '9+' : S.unread}</b>` : ''}</a><a class="ibtn" href="#/settings">${icon('settings')}</a>`) + `</div>`;
 }
 // pochette manquante ou vide (ancien import) : on prend l'image YouTube du titre
-const thOf = tr => (!tr.th || /d41d8cd98f00b204e9800998ecf8427e/.test(tr.th)) ? (tr.vid ? `https://i.ytimg.com/vi/${tr.vid}/mqdefault.jpg` : '') : tr.th;
+const thOf = tr => (!tr.th || /d41d8cd98f00b204e9800998ecf8427e/.test(tr.th) || badCover(tr.th)) ? (tr.vid ? `https://i.ytimg.com/vi/${tr.vid}/mqdefault.jpg` : '') : tr.th;
+// pochettes grises « par défaut » des listes importées : repérées une fois (pixels gris clair partout), puis remplacées par l'image YouTube
+const badCover = u => !!(u && /dzcdn\.net/.test(u) && (LS.get('badCov', {}) || {})[u.split('/cover/')[1]?.slice(0, 32)] === 1);
+// analyse sur une copie invisible (si le site refuse l'analyse, l'image affichée n'est pas touchée) ; verdict gardé par pochette
+function checkCover(im) {
+  const k = im.src.split('/cover/')[1]?.slice(0, 32); if (!k) return;
+  const m = LS.get('badCov', {}) || {}; if (k in m) { if (m[k] && im.dataset.yt) im.src = im.dataset.yt; return; }
+  const p = new Image(); p.crossOrigin = 'anonymous';
+  p.onload = () => {
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); g.drawImage(p, 0, 0, 8, 8);
+      const d = g.getImageData(0, 0, 8, 8).data; let grey = true, light = 0;
+      for (let i = 0; i < d.length; i += 4) { const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]); if (mx - mn > 22) { grey = false; break; } if (mx > 185) light++; }
+      const bad = grey && light >= 40; // gris clair partout = pochette par défaut
+      const mm = LS.get('badCov', {}) || {}; mm[k] = bad ? 1 : 0; const ks = Object.keys(mm); if (ks.length > 3000) delete mm[ks[0]]; LS.set('badCov', mm);
+      if (bad && im.dataset.yt) im.src = im.dataset.yt;
+    } catch (e) {}
+  };
+  p.src = im.src;
+}
+document.addEventListener('load', e => { const im = e.target; if (im && im.tagName === 'IMG' && /dzcdn\.net/.test(im.src)) checkCover(im); }, true);
+document.addEventListener('error', e => { const im = e.target; if (im && im.tagName === 'IMG' && im.dataset && im.dataset.yt && im.src !== im.dataset.yt) im.src = im.dataset.yt; }, true);
+const coverImg = (tr, cls) => { const u = thOf(tr), yt = tr.vid ? `https://i.ytimg.com/vi/${tr.vid}/mqdefault.jpg` : ''; return `<img${cls ? ` class="${cls}"` : ''} loading="lazy" src="${esc(u)}"${yt ? ` data-yt="${esc(yt)}"` : ''} alt="">`; };
 function trackRow(tr, i, opts = {}) {
   const liked = S.likedSet.has(tr.vid);
   const cur = P.q[P.i] && P.q[P.i].vid === tr.vid;
   return `<div class="tr${cur ? ' cur' : ''}${cur && !P.playing ? ' paused' : ''}" data-i="${i}" data-vid="${esc(tr.vid)}" role="button">` +
-    `<img loading="lazy" src="${esc(thOf(tr))}" alt="">` +
+    coverImg(tr) +
     `<div class="t"><b>${esc(tr.title)}</b><span>${cur ? '<span class="eq"><i></i><i></i><i></i></span>' : ''}${tr.isNew ? `<i class="nwt">${esc(t('newBadge'))}</i>` : ''}${esc(tr.artist)}</span></div>` +
     (opts.mus ? `<button class="ibtn musadd" data-act="musadd" aria-label="add">${icon('playlist_add')}</button><button class="ibtn" data-act="more">${icon('more_vert')}</button>` :
     opts.drag ? `<span class="ibtn drag">${icon('drag_indicator')}</span>` :
@@ -3428,7 +3450,7 @@ function updateNow() {
   const mini = $('#mini');
   if (!tr) { mini.hidden = true; return; }
   mini.hidden = false;
-  mini.innerHTML = `<img src="${esc(tr.th)}" alt=""><div class="t"><b>${esc(tr.title)}</b><span>${esc(tr.artist)}</span></div>` +
+  mini.innerHTML = `${coverImg(tr)}<div class="t"><b>${esc(tr.title)}</b><span>${esc(tr.artist)}</span></div>` +
     `<button class="ibtn" id="m-like">${icon('favorite')}</button><button class="ibtn" id="m-play">${icon('play_arrow', 1)}</button><div class="bar"><i id="m-bar"></i></div>`;
   $('#p-title').innerHTML = pumpTitle(tr.title); { const pt = $('#p-title'); pt.dir = /[\u0590-\u05FF\u0600-\u06FF]/.test(tr.title) ? 'rtl' : 'ltr'; pt.style.textAlign = document.documentElement.dir === 'rtl' ? 'right' : 'left'; } $('#p-artist').textContent = tr.artist;
   $('#p-from-l').textContent = t('playingFrom'); $('#p-from').textContent = P.from ? P.from.name : '';
