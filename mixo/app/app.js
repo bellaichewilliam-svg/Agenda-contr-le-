@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.28';
+const VERSION = '2.29';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2894,6 +2894,12 @@ async function artistByName(name) {
   memSet('artch', na, r, 600); return r;
 }
 // nom de l'album dans la description des titres YouTube Music (« Provided to YouTube by … / Titre · Artiste / Album / ℗ … »)
+// année de sortie : « Released on: 2019-06-28 » ou « ℗ 2019 » dans la description, sinon l'année de mise en ligne
+function yearOf(desc, pub) {
+  const d = String(desc || ''), m = d.match(/Released on:\s*(\d{4})/i) || d.match(/℗\s*(\d{4})/) || d.match(/©\s*(\d{4})/);
+  const y = m ? +m[1] : (Date.parse(pub) ? new Date(pub).getFullYear() : 0);
+  return y > 1900 && y <= new Date().getFullYear() + 1 ? y : 0;
+}
 function albumOf(desc) {
   const L = String(desc || '').split('\n').map(x => x.trim());
   const k = L.findIndex(x => / · /.test(x)); if (k < 0) return '';
@@ -2908,9 +2914,10 @@ function virtualAlbums(a) {
   return [...g.entries()].filter(([k, v]) => v.tracks.length >= 2 && !have.has(k)).map(([k, v]) => {
     const id = 'VA' + a.name.replace(/\W/g, '').slice(0, 12) + '_' + k.replace(/\W/g, '').slice(0, 30);
     const list = v.tracks.slice().sort((x, y) => (x.pos || 0) - (y.pos || 0)).map((x, i) => Object.assign({}, x, { added: v.tracks.length - i, pos: i }));
-    S.items[id] = list; S.plMeta[id] = { id, name: v.name, th: list[0].th, count: list.length, chName: a.name, own: false, album: true, virtual: true };
+    const year = Math.max(0, ...list.map(x => x.year || 0));
+    S.items[id] = list; S.plMeta[id] = { id, name: v.name, th: list[0].th, count: list.length, chName: a.name, own: false, album: true, virtual: true, year };
     return S.plMeta[id];
-  }).sort((x, y) => y.count - x.count);
+  }).sort((x, y) => (y.year || 0) - (x.year || 0) || y.count - x.count);
 }
 const artistCache = {};
 async function vArtist(ch, name) {
@@ -2919,7 +2926,7 @@ async function vArtist(ch, name) {
   // « Dans votre bibliothèque » : seulement vos titres likés et VOS listes (pas les albums, listes d'amis ou la file de lecture)
   const myIds = new Set(myListIds());
   const mine = [].concat(S.liked || [], ...Object.entries(S.items).filter(([id]) => myIds.has(id)).map(([, l]) => l)).filter((x, i, a) => x && (x.ch === ch || norm(x.artist) === norm(name)) && a.findIndex(y => y.vid === x.vid) === i);
-  if (!artistCache[ch]) { const mc = memGet('artist4', ch, 3 * 864e5); if (mc && ((mc.tracks || []).length || (mc.albums || []).length)) { mc.albums = (mc.albums || []).filter(p => p.name && p.name.trim() && !/no_thumbnail/.test(p.th || '')); artistCache[ch] = mc; mc.albums.forEach(p => S.plMeta[p.id] = p); } }
+  if (!artistCache[ch]) { const mc = memGet('artist5', ch, 3 * 864e5); if (mc && ((mc.tracks || []).length || (mc.albums || []).length)) { mc.albums = (mc.albums || []).filter(p => p.name && p.name.trim() && !/no_thumbnail/.test(p.th || '')); artistCache[ch] = mc; mc.albums.forEach(p => S.plMeta[p.id] = p); } }
   if (!artistCache[ch]) {
     v.innerHTML = back + `<div class="ahead"><h1>${esc(name)}</h1></div>` + loadingBox();
     try {
@@ -2933,7 +2940,7 @@ async function vArtist(ch, name) {
           return j;
         }).catch(() => ({ items: [] }))
       ]);
-      a.tracks = (u.items || []).filter(x => x.snippet.videoOwnerChannelTitle).map((x, i) => mkTrack(x.contentDetails.videoId, x.snippet.title, x.snippet.videoOwnerChannelTitle, thumb(x.snippet), { added: Date.parse(x.snippet.publishedAt) || 0, pos: i, ch, album: albumOf(x.snippet.description) }));
+      a.tracks = (u.items || []).filter(x => x.snippet.videoOwnerChannelTitle).map((x, i) => mkTrack(x.contentDetails.videoId, x.snippet.title, x.snippet.videoOwnerChannelTitle, thumb(x.snippet), { added: Date.parse(x.snippet.publishedAt) || 0, pos: i, ch, album: albumOf(x.snippet.description), year: yearOf(x.snippet.description, x.snippet.publishedAt) }));
       // chaîne dont la liste « mises en ligne » revient vide : on essaie ses vidéos publiques, puis une recherche sur la chaîne
       if (!a.tracks.length) {
         const mk = (items, vidOf) => (items || []).map((x, i) => mkTrack(vidOf(x), decodeHTML(x.snippet.title), x.snippet.videoOwnerChannelTitle || x.snippet.channelTitle || a.name, thumb(x.snippet), { added: Date.parse(x.snippet.publishedAt) || i, ch }));
@@ -2962,7 +2969,7 @@ async function vArtist(ch, name) {
       // listes toujours sans nom ni image (supprimées, privées ou vides chez YouTube) : on ne les montre pas
       a.albums = a.albums.filter(p => p.name && p.name.trim() && (p.album || p.count !== 0)).map(p => (!p.th || /no_thumbnail/.test(p.th)) ? Object.assign(p, { th: a.av || '' }) : p);
       a.albums.forEach(p => S.plMeta[p.id] = p);
-      artistCache[ch] = a; if (a.tracks.length || a.albums.length) memSet('artist4', ch, a, 25);
+      artistCache[ch] = a; if (a.tracks.length || a.albums.length) memSet('artist5', ch, a, 25);
     } catch (e) { if (e.message === 'auth') return; artistCache[ch] = { name, av: '', subs: 0, tracks: [], albums: [] }; }
     if (!location.hash.startsWith('#/artist/' + encodeURIComponent(ch))) return;
   }
@@ -2971,12 +2978,17 @@ async function vArtist(ch, name) {
   let h = back + `<div class="ahead">${a.av ? `<img src="${esc(a.av)}" alt="">` : ''}<h1>${esc(a.name)}</h1>${a.subs ? `<span>${esc(t('subs', fmtN(a.subs)))}</span>` : ''}</div>` +
     `<div class="pact"><button class="follow${isFollowed(ch) ? ' on' : ''}" id="ar-fol">${esc(isFollowed(ch) ? t('following') : t('follow'))}</button><span class="sp"></span><button class="ibtn" id="ar-shuf">${icon('shuffle')}</button><button class="btnplay" id="ar-play">${PLAY_SVG}</button></div>`;
   if (mine.length) h += `<h2 class="sec">${esc(t('inYourLib'))}</h2><div id="ar-mine"></div>`;
+  // titres classés par année (le plus récent d'abord) ; les sorties de l'année et de l'an dernier en « Nouveautés »
+  const yNow = new Date().getFullYear();
+  const byYear = a.tracks.slice().sort((x, y) => (y.year || 0) - (x.year || 0) || (y.added || 0) - (x.added || 0));
+  const fresh = byYear.filter(x => x.year && x.year >= yNow - 1).slice(0, 10);
+  if (fresh.length) h += `<h2 class="sec">${esc(t('newTitle'))}</h2><div id="ar-new"></div>`;
   if (a.tracks.length) h += `<h2 class="sec">${esc(t('artistTitles'))}</h2><div id="ar-tr"></div>`;
   const allAlb = (a.albums || []).concat(virtualAlbums(a)); a.albums = allAlb;
   if (a.albums.length) {
     const showAll = S.artAll === ch, alb = showAll ? a.albums : a.albums.slice(0, 6);
     h += `<h2 class="sec hs">${esc(t('albums'))} <small class="cnt">${a.albums.length}</small>${a.albums.length > 6 && !showAll ? `<a class="seeall" id="ar-all">${esc(t('seeAll'))}</a>` : ''}</h2><div class="agrid">` +
-      alb.map(p => `<a class="acard" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><b>${esc(p.name)}</b><span>${esc(p.count ? t('tracks', p.count) : t('qAlb'))}</span></a>`).join('') + `</div>`;
+      alb.map(p => `<a class="acard" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><b>${esc(p.name)}</b><span>${esc((p.year ? p.year + ' · ' : '') + (p.count ? t('tracks', p.count) : t('qAlb')))}</span></a>`).join('') + `</div>`;
   }
   h += `<div id="ar-feat"></div>`;
   if (!mine.length && !a.tracks.length && !a.albums.length) h += `<div class="center">${esc(t('noResult'))}</div>`;
@@ -2985,7 +2997,12 @@ async function vArtist(ch, name) {
   const aa = $('#ar-all'); if (aa) aa.onclick = () => { S.artAll = ch; route(true); };
   $('#ar-fol').onclick = () => { toggleFollow({ ch, name: a.name, th: a.av }); const on = isFollowed(ch); const b = $('#ar-fol'); b.classList.toggle('on', on); b.textContent = on ? t('following') : t('follow'); };
   const bm = $('#ar-mine'); if (bm) { bm.innerHTML = mine.map((x, i) => trackRow(x, i)).join(''); bindRows(bm, mine, from); }
-  const bt = $('#ar-tr'); if (bt) { bt.innerHTML = a.tracks.slice(0, 30).map((x, i) => trackRow(x, i)).join(''); bindRows(bt, a.tracks, from); } // la lecture continue sur tous les titres de l'artiste
+  const bn = $('#ar-new'); if (bn) { bn.innerHTML = fresh.map((x, i) => trackRow(x, i)).join(''); bindRows(bn, fresh, from); }
+  const bt = $('#ar-tr'); if (bt) {
+    const shown = byYear.slice(0, 40); let last = -1;
+    bt.innerHTML = shown.map((x, i) => { const y = x.year || 0, head = y !== last ? `<h3 class="yr">${y || '—'}</h3>` : ''; last = y; return head + trackRow(x, i); }).join('');
+    bindRows(bt, byYear, from); // la lecture continue sur tous les titres de l'artiste
+  }
   const playable = mine.concat(a.tracks.filter(x => !mine.some(y => y.vid === x.vid)));
   $('#ar-play').onclick = () => playList(playable, 0, from);
   $('#ar-shuf').onclick = () => playList(playable, Math.floor(Math.random() * playable.length), from, true);
