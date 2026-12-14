@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.32';
+const VERSION = '2.33';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2940,6 +2940,14 @@ async function topicChannelOf(name) {
   const r = p ? (p.id.channelId || p.snippet.channelId) : null;
   memSet('topicch', na, r, 600); return r;
 }
+// vrai nom de l'artiste à partir du nom de la chaîne : « AnthonyDavidVEVO » → « Anthony David », « X - Topic » → « X »
+function artistName(chTitle, hint) {
+  let n = String(chTitle || '').replace(/\s*-\s*Topic$/i, '').replace(/\s*VEVO$/i, '').replace(/\s*(Official|Music|TV|Channel)$/i, '').trim();
+  if (!/\s/.test(n) && /[a-z][A-Z]/.test(n)) n = n.replace(/([a-z])([A-Z])/g, '$1 $2'); // mots collés
+  const h = String(hint || '').trim();
+  if (h && norm(h).replace(/\W/g, '') === norm(n).replace(/\W/g, '') && (/\s/.test(h) || !/\s/.test(n))) return h; // le nom du titre est souvent mieux écrit
+  return n || h;
+}
 const artistCache = {};
 async function vArtist(ch, name) {
   const v = $('#view');
@@ -2947,13 +2955,13 @@ async function vArtist(ch, name) {
   // « Dans votre bibliothèque » : seulement vos titres likés et VOS listes (pas les albums, listes d'amis ou la file de lecture)
   const myIds = new Set(myListIds());
   const mine = [].concat(S.liked || [], ...Object.entries(S.items).filter(([id]) => myIds.has(id)).map(([, l]) => l)).filter((x, i, a) => x && (x.ch === ch || norm(x.artist) === norm(name)) && a.findIndex(y => y.vid === x.vid) === i);
-  if (!artistCache[ch]) { const mc = memGet('artist6', ch, 3 * 864e5); if (mc && ((mc.tracks || []).length || (mc.albums || []).length)) { mc.albums = (mc.albums || []).filter(p => p.name && p.name.trim() && !/no_thumbnail/.test(p.th || '')); artistCache[ch] = mc; mc.albums.forEach(p => S.plMeta[p.id] = p); } }
+  if (!artistCache[ch]) { const mc = memGet('artist7', ch, 3 * 864e5); if (mc && ((mc.tracks || []).length || (mc.albums || []).length)) { mc.albums = (mc.albums || []).filter(p => p.name && p.name.trim() && !/no_thumbnail/.test(p.th || '')); artistCache[ch] = mc; mc.albums.forEach(p => S.plMeta[p.id] = p); } }
   if (!artistCache[ch]) {
     v.innerHTML = back + `<div class="ahead"><h1>${esc(name)}</h1></div>` + loadingBox();
     try {
       const j = await yt('channels', { part: 'snippet,contentDetails,statistics', id: ch });
       const c = j.items && j.items[0]; if (!c) throw new Error('none');
-      const a = { name: c.snippet.title.replace(/ - Topic$/, ''), av: (c.snippet.thumbnails.high || c.snippet.thumbnails.medium || {}).url, subs: +c.statistics.subscriberCount || 0, uploads: c.contentDetails.relatedPlaylists.uploads, tracks: [], albums: [] };
+      const a = { name: artistName(c.snippet.title, name), av: (c.snippet.thumbnails.high || c.snippet.thumbnails.medium || {}).url, subs: +c.statistics.subscriberCount || 0, uploads: c.contentDetails.relatedPlaylists.uploads, tracks: [], albums: [] };
       const [u, pl] = await Promise.all([
         uploadsOf(a.uploads, 3),
         yt('playlists', { part: 'snippet,contentDetails', channelId: ch, maxResults: 50 }).then(async j => {
@@ -3005,11 +3013,12 @@ async function vArtist(ch, name) {
       // listes toujours sans nom ni image (supprimées, privées ou vides chez YouTube) : on ne les montre pas
       a.albums = a.albums.filter(p => p.name && p.name.trim() && (p.album || p.count !== 0)).map(p => (!p.th || /no_thumbnail/.test(p.th)) ? Object.assign(p, { th: a.av || '' }) : p);
       a.albums.forEach(p => S.plMeta[p.id] = p);
-      artistCache[ch] = a; if (a.tracks.length || a.albums.length) memSet('artist6', ch, a, 25);
+      artistCache[ch] = a; if (a.tracks.length || a.albums.length) memSet('artist7', ch, a, 25);
     } catch (e) { if (e.message === 'auth') return; artistCache[ch] = { name, av: '', subs: 0, tracks: [], albums: [] }; }
     if (!location.hash.startsWith('#/artist/' + encodeURIComponent(ch))) return;
   }
   const a = artistCache[ch];
+  { const f = follows(), e = f.find(x => x.ch === ch); if (e && e.name !== a.name) { e.name = a.name; LS.set('follows', f); } } // nom propre aussi dans « Mes artistes »
   const from = { type: 'artist', name: a.name };
   let h = back + `<div class="ahead">${a.av ? `<img src="${esc(a.av)}" alt="">` : ''}<h1>${esc(a.name)}</h1>${a.subs ? `<span>${esc(t('subs', fmtN(a.subs)))}</span>` : ''}</div>` +
     `<div class="pact"><button class="follow${isFollowed(ch) ? ' on' : ''}" id="ar-fol">${esc(isFollowed(ch) ? t('following') : t('follow'))}</button><span class="sp"></span><button class="ibtn" id="ar-shuf">${icon('shuffle')}</button><button class="btnplay" id="ar-play">${PLAY_SVG}</button></div>`;
