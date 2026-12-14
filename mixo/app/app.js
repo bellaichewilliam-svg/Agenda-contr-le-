@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.27';
+const VERSION = '2.28';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -1689,7 +1689,8 @@ function flowOffVids() {
 function pool() {
   const seen = new Set(), out = [];
   const off = flowOffVids(), liked = S.likedSet || new Set();
-  [].concat(S.liked || [], ...Object.entries(S.items).filter(([id]) => !flowOffList(id)).map(([, l]) => l), LS.get('hist', [])).forEach(x => {
+  const myIds = new Set(myListIds()); // vos listes seulement (pas les albums ou listes d'amis ouverts)
+  [].concat(S.liked || [], ...Object.entries(S.items).filter(([id]) => myIds.has(id) && !flowOffList(id)).map(([, l]) => l), LS.get('hist', [])).forEach(x => {
     if (!x || !x.vid || seen.has(x.vid) || isBanned(x)) return;
     if (off && off.has(x.vid) && !liked.has(x.vid)) return; // liste sortie de Mon Flow
     const tv = tasteOf(x).v; if (tv[0] >= 3 && tv[0] > tv[1] * 2) return; // trop souvent passé
@@ -2915,7 +2916,9 @@ const artistCache = {};
 async function vArtist(ch, name) {
   const v = $('#view');
   const back = `<div class="pl-top art-top"><button class="ibtn" onclick="history.length>1?history.back():location.hash='#/'">${icon('arrow_back')}</button></div>`;
-  const mine = [].concat(S.liked || [], ...Object.values(S.items), P.q || []).filter((x, i, a) => (x.ch === ch || norm(x.artist) === norm(name)) && a.findIndex(y => y.vid === x.vid) === i);
+  // « Dans votre bibliothèque » : seulement vos titres likés et VOS listes (pas les albums, listes d'amis ou la file de lecture)
+  const myIds = new Set(myListIds());
+  const mine = [].concat(S.liked || [], ...Object.entries(S.items).filter(([id]) => myIds.has(id)).map(([, l]) => l)).filter((x, i, a) => x && (x.ch === ch || norm(x.artist) === norm(name)) && a.findIndex(y => y.vid === x.vid) === i);
   if (!artistCache[ch]) { const mc = memGet('artist4', ch, 3 * 864e5); if (mc && ((mc.tracks || []).length || (mc.albums || []).length)) { mc.albums = (mc.albums || []).filter(p => p.name && p.name.trim() && !/no_thumbnail/.test(p.th || '')); artistCache[ch] = mc; mc.albums.forEach(p => S.plMeta[p.id] = p); } }
   if (!artistCache[ch]) {
     v.innerHTML = back + `<div class="ahead"><h1>${esc(name)}</h1></div>` + loadingBox();
@@ -3000,7 +3003,8 @@ async function fillFeats(ch, a, from) {
     return sep.test(String(x.artist || '')) || /[(\[]\s*(feat|ft|featuring|with|avec)\b/i.test(String(x.title || '')) || /\b(feat\.?|ft\.?|featuring|duet with|with)\s/i.test(String(x.title || ''));
   };
   const seen = new Set((a.tracks || []).filter(x => !isFeat(x)).map(x => x.vid));
-  const lib = [].concat(S.liked || [], ...Object.values(S.items)).filter(x => x && x.vid && isFeat(x) && !seen.has(x.vid) && seen.add(x.vid));
+  const myIds = new Set(myListIds());
+  const lib = [].concat(S.liked || [], ...Object.entries(S.items).filter(([id]) => myIds.has(id)).map(([, l]) => l)).filter(x => x && x.vid && isFeat(x) && !seen.has(x.vid) && seen.add(x.vid));
   const own = (a.tracks || []).filter(x => isFeat(x) && !lib.some(y => y.vid === x.vid));
   let yt0 = [];
   try {
