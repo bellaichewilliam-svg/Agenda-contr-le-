@@ -7,7 +7,12 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "launch_handler": { "client_mode": ["focus-existing", "auto"] },
+  "launch_handler": {
+    "client_mode": [
+      "focus-existing",
+      "auto"
+    ]
+  },
   "orientation": "portrait",
   "background_color": "#0B0B0E",
   "theme_color": "#0B0B0E",
@@ -31,5 +36,14 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "share_target": {
+    "action": "/",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }

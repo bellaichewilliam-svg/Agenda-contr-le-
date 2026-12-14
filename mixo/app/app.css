@@ -742,3 +742,5 @@ html[dir=rtl] .lyr p{transform-origin:right center}
 .recc span{display:block;font-size:14px;color:var(--tx2);margin-top:3px}
 /* page artiste : année au-dessus de chaque groupe de titres */
 .yr{font-size:13px;font-weight:700;color:var(--ac);letter-spacing:.04em;padding:14px 16px 4px;margin:0}
+.sheet .rec-f{margin:6px 16px 4px}
+.sheet .rec-f button .ms{color:#111}

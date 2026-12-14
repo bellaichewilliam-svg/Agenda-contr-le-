@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.33';
+const VERSION = '2.34';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -538,6 +538,8 @@ function bootData() {
   (async () => {
     try { await loadMe(); } catch (e) { if (!soft(e)) return fail(e); }
     refresh(['home', 'library', 'settings']);
+    { const qs = new URLSearchParams(location.search), st = [qs.get('title'), qs.get('text'), qs.get('url')].filter(Boolean).join(' ');
+      if (st) { LS.set('pendingShare', st); history.replaceState(null, '', location.pathname + location.hash); } } // partagé vers Mixo (appli installée depuis Chrome)
     { const ps = LS.get('pendingShare', ''); if (ps) { LS.del('pendingShare'); setTimeout(() => openShared(ps), 600); } }
     try { await loadPlaylists(); } catch (e) { if (!soft(e)) return fail(e); S.playlists = []; }
     refresh(['home', 'library']);
@@ -1386,14 +1388,30 @@ function privListsSheet() { listFlagsSheet('plPriv', t('friendLists'), t('friend
 
 // « Reconnaître » : l'appli Android ouvre Shazam (ou la recherche de chanson du téléphone) ;
 // le résultat revient par Partager → Mixo, et Mixo propose Écouter / Ajouter à une liste / J'aime
-const canRecognize = () => IN_APP && !!(window.MixoApp && typeof window.MixoApp.recognize === 'function');
+const canRecognize = () => true; // partout : appli Android (Shazam + Partager), sinon Shazam + « Coller la chanson »
+const appRecognize = () => IN_APP && !!(window.MixoApp && typeof window.MixoApp.recognize === 'function');
 function recognizeSong() {
-  let how = ''; try { how = window.MixoApp.recognize(); } catch (e) {}
-  if (how === 'none') return toast(t('recNone'));
-  toast(t('recHint'));
+  if (appRecognize()) {
+    let how = ''; try { how = window.MixoApp.recognize(); } catch (e) {}
+    if (how === 'none') return toast(t('recNone'));
+    return toast(t('recHint'));
+  }
+  // navigateur (iPhone, Android…) : on ouvre Shazam, la personne copie le résultat, puis le colle ici
+  const shz = isIOS ? 'shazam://' : 'intent://#Intent;package=com.shazam.android;end';
+  sheet(`<h4>${esc(t('recBtn'))}</h4><div class="sub">${esc(t('recWebSub'))}</div>` +
+    `<a class="opt" href="${shz}" id="rec-open">${icon('graphic_eq')}<span class="lb">${esc(t('recOpen'))}<small>${esc(t('recOpenSub'))}</small></span></a>` +
+    `<button class="opt" id="rec-paste">${icon('content_paste')}<span class="lb">${esc(t('recPaste'))}<small>${esc(t('recPasteSub'))}</small></span></button>` +
+    `<div class="sfield rec-f"><input id="rec-txt" type="text" placeholder="${esc(t('recType'))}" autocomplete="off"><button type="button" id="rec-go">${icon('arrow_forward')}</button></div>`);
+  const go = txt => { txt = String(txt || '').trim(); if (!txt) return toast(t('recEmpty')); closeSheet(true); setTimeout(() => openShared(txt), 150); };
+  $('#rec-paste').onclick = async () => { try { go(await navigator.clipboard.readText()); } catch (e) { $('#rec-txt').focus(); toast(t('recPasteHere')); } };
+  $('#rec-go').onclick = () => go($('#rec-txt').value);
+  $('#rec-txt').onkeydown = e => { if (e.key === 'Enter') go(e.target.value); };
 }
 // texte partagé (Shazam, Google, Samsung…) → titre et artiste
 function parseShared(txt) {
+  // seulement un lien Shazam copié : le titre est dans l'adresse (…/song/123/kiss-me-more-feat-sza)
+  const only = String(txt || '').trim(), sl = only.match(/^https?:\/\/(?:www\.)?shazam\.com\/(?:[a-z-]+\/)?(?:song|track)\/\d+\/([a-z0-9-]+)\S*$/i);
+  if (sl) return { title: decodeURIComponent(sl[1]).replace(/-/g, ' ').trim(), artist: '' };
   let s0 = String(txt || '').replace(/https?:\/\/\S+/g, ' ').replace(/\s+/g, ' ').trim();
   const m = s0.match(/(?:discover|découvrir|decouvrir|descubrir|entdecken|scoprire|לגלות|найти)\s+(.+?)\s+(?:by|de|par|von|di|של|от)\s+(.+?)[.!]?\s*$/i)
     || s0.match(/^(.+?)\s+[—–-]\s+(.+?)$/);
