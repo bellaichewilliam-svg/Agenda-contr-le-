@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.24';
+const VERSION = '2.25';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2139,7 +2139,7 @@ async function vPlaylist(id) {
   draw('');
   $('#pl-find').oninput = e => draw(e.target.value);
   if (dup.size) {
-    const own = info.own && id !== 'LIKED';
+    const own = (info.own && id !== 'LIKED') || (S.plMeta[id] || {}).mineImp || LS.get('myImp', []).includes(id);
     $('#pl-dups').innerHTML = `<div class="note dupn">${esc(t('dupHidden', dup.size))}${own ? ` <button id="dup-rm">${esc(t('dupRemove'))}</button>` : ''}</div>`;
     const b = $('#dup-rm'); if (b) b.onclick = () => removeDupes(id, info.name, [...dup]);
   }
@@ -2156,12 +2156,14 @@ async function vPlaylist(id) {
     (id !== 'LIKED' && !/^MX/.test(id) ? `<button class="opt" data-k="yt">${icon('smart_display')}<span class="lb">${esc(t('openYT'))}</span></button>` : '') +
     `<button class="opt" data-k="sort">${icon('swap_vert')}<span class="lb">${esc(t('sortTitle'))}</span></button>` +
     (info.own && id !== 'LIKED' && !/^MX/.test(id) ? `<button class="opt" data-k="priv">${icon(isPrivList(id) ? 'lock' : 'group')}<span class="lb">${esc(t('listFriends'))}<small>${esc(t(isPrivList(id) ? 'listPrivSub' : 'listPubSub'))}</small></span><span class="sw${isPrivList(id) ? '' : ' on'}"></span></button>` : '') +
+    (findDupes(all).size && ((info.own && id !== 'LIKED') || (S.plMeta[id] || {}).mineImp || LS.get('myImp', []).includes(id)) ? `<button class="opt" data-k="dups">${icon('delete_sweep')}<span class="lb">${esc(t('dupRemove'))}<small>${esc(t('dupHidden', findDupes(all).size))}</small></span></button>` : '') +
     (id !== 'LIKED' ? `<button class="opt" data-k="flow">${icon('all_inclusive')}<span class="lb">${esc(t('listInFlow'))}<small>${esc(t(flowOffList(id) ? 'listFlowOffSub' : 'listFlowOnSub'))}</small></span><span class="sw${flowOffList(id) ? '' : ' on'}"></span></button>` : '') +
     (LS.get('covers', {})[id] ? `<button class="opt" data-k="uncover">${icon('hide_image')}<span class="lb">${esc(t('resetCover'))}</span></button>` : ''),
     e => {
       const b = e.target.closest('[data-k]'); if (!b) return; closeSheet();
       if (b.dataset.k === 'addall') afterNav(() => addAllSheet(all, info.name, id));
       else if (b.dataset.k === 'yt') window.open('https://www.youtube.com/playlist?list=' + id, '_blank');
+      else if (b.dataset.k === 'dups') afterNav(() => removeDupes(id, info.name, [...findDupes(all)]));
       else if (b.dataset.k === 'priv') { const p = !isPrivList(id); setListFlag('plPriv', id, p); toast(t(p ? 'listNowPriv' : 'listNowPub')); LS.del('pubAt'); publishLists(); }
       else if (b.dataset.k === 'flow') { const off = !flowOffList(id); setListFlag('flowOff', id, off); toast(t(off ? 'listFlowOffT' : 'listFlowOnT')); }
       else if (b.dataset.k === 'uncover') { const c = LS.get('covers', {}); delete c[id]; LS.set('covers', c); route(true); }
@@ -2684,10 +2686,18 @@ function addToSheet(tr) {
     });
 }
 const dupKey = x => norm(x.artist) + '|' + norm(x.title).replace(/\s+/g, ' ').trim();
+// clé de doublon plus large : « Titre ft. X », « Titre (feat. X) », « Titre (Official Video) », « Titre - Lyrics » = même titre
+// (mais une version remix, live ou acoustique reste un titre à part)
+const dupKey2 = x => {
+  const keep = (String(x.title || '').match(/\b(remix|mix|live|acoustic|acoustique|unplugged|instrumental|karaoke|slowed|sped up|version \w+|edit|intro|outro|interlude|reprise|demo|skit|part \d+|pt\.? ?\d+|\d{4})\b/gi) || []).map(w => w.toLowerCase()).sort().join(' ');
+  const ti = norm(x.title).replace(/[(\[][^)\]]*[)\]]/g, ' ').replace(/\b(feat|ft|featuring)\.?\s.*$/, ' ').replace(/\s[-–|]\s.*$/, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const ar = norm(String(x.artist || '').split(/\s*(?:,|\bx\b|\bfeat\.?|\bft\.?|&)\s*/i)[0]).replace(/[^\p{L}\p{N}]+/gu, '');
+  return ar + '|' + ti + (keep ? '|' + keep : '');
+};
 function findDupes(list) {
   const seen = new Set(), d = new Set();
   list.slice().sort((a, b) => a.added - b.added).forEach(x => {
-    const k1 = x.vid ? 'v:' + x.vid : '', k2 = 't:' + dupKey(x);
+    const k1 = x.vid ? 'v:' + x.vid : '', k2 = 't:' + dupKey2(x);
     if ((k1 && seen.has(k1)) || (x.title && seen.has(k2))) d.add(x); else { if (k1) seen.add(k1); if (x.title) seen.add(k2); }
   });
   return d;
@@ -2700,6 +2710,11 @@ function removeDupes(id, name, list) {
       const b = e.target.closest('[data-k]'); if (!b) return; closeSheet();
       if (b.dataset.k !== 'ok') return;
       let n = 0;
+      // liste importée : retirée sur le serveur Mixo (aucune limite YouTube)
+      if ((S.plMeta[id] || {}).mineImp || LS.get('myImp', []).includes(id)) {
+        S.items[id] = (S.items[id] || []).filter(x => !list.includes(x)); n = list.length;
+        if (S.plMeta[id]) S.plMeta[id].count = S.items[id].length; saveMatched(id); noteList(id); toast(t('dupDone', n)); return route(true);
+      }
       for (const x of list) { if (!x.itemId) continue; try { await yt('playlistItems', { id: x.itemId }, { method: 'DELETE' }); n++; } catch (err) { if (err.message === 'quota' || err.message === 'auth') break; } }
       if (S.items[id]) S.items[id] = S.items[id].filter(x => !list.includes(x));
       const p = (S.playlists || []).find(x => x.id === id); if (p) p.count = Math.max(0, p.count - n);
@@ -2839,7 +2854,21 @@ async function goAlbum(tr) {
     closePlayer(true); location.hash = '#/pl/' + encodeURIComponent(a.id);
   } catch (e) { if (e.message !== 'auth' && e.message !== 'quota') toast(t('albumNone')); }
 }
-async function goArtist(tr) {
+// tous les artistes d'un titre : « A x B », « A & B », « A, B », « A feat. B », et le « (feat. C) » du titre
+function splitArtists(tr) {
+  const out = [], add = n => { n = String(n || '').replace(/\s*-\s*Topic$/i, '').replace(/[()\[\]]/g, '').trim(); if (n && n.length > 1 && !out.some(o => norm(o) === norm(n))) out.push(n); };
+  String(tr.artist || '').split(/\s*(?:,|\bx\b|\bfeat\.?|\bft\.?|\bfeaturing\b|\bvs\.?)\s*/i).forEach(add); // pas « & » ni « et » : Kool & The Gang, Bigflo et Oli sont un seul artiste
+  const m = String(tr.title || '').match(/[(\[]\s*(?:feat\.?|ft\.?|featuring|with)\s+([^)\]]+)[)\]]/i);
+  if (m) m[1].split(/\s*(?:,|&|\bx\b|\band\b|\bet\b)\s*/i).forEach(add);
+  return out;
+}
+async function goArtist(tr, picked) {
+  // plusieurs artistes sur le titre : on demande lequel
+  const names = picked ? [] : splitArtists(tr);
+  if (names.length > 1) {
+    return sheet(`<h4>${esc(t('whichArtist'))}</h4>` + names.map((n, i) => `<button class="opt" data-i="${i}">${icon('person')}<span class="lb">${esc(n)}</span>${icon('chevron_right')}</button>`).join(''),
+      e => { const b = e.target.closest('[data-i]'); if (!b) return; const n = names[+b.dataset.i]; closeSheet(true); goArtist(n === names[0] ? Object.assign({}, tr, { artist: n }) : { artist: n, title: '' }, true); });
+  }
   // la vraie page de l'artiste (sa chaîne officielle « Topic », avec ses albums) plutôt que la chaîne du clip
   let ch = isTopic(tr) ? tr.ch : null;
   if (!ch) { toast(t('loading')); const tp = await resolveTopic(tr).catch(() => null); if (tp) ch = tp.ch || tp.och; }
@@ -2924,8 +2953,10 @@ async function vArtist(ch, name) {
     h += `<h2 class="sec hs">${esc(t('albums'))} <small class="cnt">${a.albums.length}</small>${a.albums.length > 6 && !showAll ? `<a class="seeall" id="ar-all">${esc(t('seeAll'))}</a>` : ''}</h2><div class="agrid">` +
       alb.map(p => `<a class="acard" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><b>${esc(p.name)}</b><span>${esc(p.count ? t('tracks', p.count) : t('qAlb'))}</span></a>`).join('') + `</div>`;
   }
+  h += `<div id="ar-feat"></div>`;
   if (!mine.length && !a.tracks.length && !a.albums.length) h += `<div class="center">${esc(t('noResult'))}</div>`;
   v.innerHTML = h;
+  fillFeats(ch, a, from);
   const aa = $('#ar-all'); if (aa) aa.onclick = () => { S.artAll = ch; route(true); };
   $('#ar-fol').onclick = () => { toggleFollow({ ch, name: a.name, th: a.av }); const on = isFollowed(ch); const b = $('#ar-fol'); b.classList.toggle('on', on); b.textContent = on ? t('following') : t('follow'); };
   const bm = $('#ar-mine'); if (bm) { bm.innerHTML = mine.map((x, i) => trackRow(x, i)).join(''); bindRows(bm, mine, from); }
@@ -2933,6 +2964,26 @@ async function vArtist(ch, name) {
   const playable = mine.concat(a.tracks.filter(x => !mine.some(y => y.vid === x.vid)));
   $('#ar-play').onclick = () => playList(playable, 0, from);
   $('#ar-shuf').onclick = () => playList(playable, Math.floor(Math.random() * playable.length), from, true);
+}
+// Featurings : les titres où l'artiste chante avec d'autres (dans vos listes d'abord, puis sur YouTube, mémoire partagée)
+async function fillFeats(ch, a, from) {
+  const box = $('#ar-feat'); if (!box) return;
+  const na = norm(a.name), has = str => norm(str || '').includes(na);
+  const isFeat = x => { const names = splitArtists(x); return names.length > 1 && names.some(n => norm(n) === na || has(n)); };
+  const seen = new Set((a.tracks || []).filter(x => !isFeat(x)).map(x => x.vid));
+  const lib = [].concat(S.liked || [], ...Object.values(S.items)).filter(x => x && x.vid && isFeat(x) && !seen.has(x.vid) && seen.add(x.vid));
+  const own = (a.tracks || []).filter(x => isFeat(x) && !lib.some(y => y.vid === x.vid));
+  let yt0 = [];
+  try {
+    const sr = await yt('search', { part: 'snippet', type: 'video', videoCategoryId: '10', maxResults: 25, q: a.name + ' feat' });
+    yt0 = (sr.items || []).map(p => mkTrack(p.id.videoId, decodeHTML(p.snippet.title), p.snippet.channelTitle, thumb(p.snippet), { ch: p.snippet.channelId }))
+      .filter(x => x.vid && isFeat(x) && !isLive(x) && !isBanned(x) && !seen.has(x.vid) && seen.add(x.vid));
+  } catch (e) {}
+  const keys = new Set(), list = lib.concat(own, yt0).filter(x => { const k = dupKey(x); if (keys.has(k)) return false; keys.add(k); return true; }).slice(0, 30);
+  if (!list.length || !$('#ar-feat')) return;
+  box.innerHTML = `<h2 class="sec">${esc(t('feats'))} <small class="cnt">${list.length}</small></h2><div id="ar-feat-l"></div>`;
+  const l = $('#ar-feat-l'); l.innerHTML = list.slice(0, 12).map((x, i) => trackRow(x, i)).join('');
+  bindRows(l, list, Object.assign({}, from, { name: from.name + ' · ' + t('feats') }));
 }
 const fmtN = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.', ',') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(n);
 
