@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.29';
+const VERSION = '2.30';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2919,6 +2919,24 @@ function virtualAlbums(a) {
     return S.plMeta[id];
   }).sort((x, y) => (y.year || 0) - (x.year || 0) || y.count - x.count);
 }
+// toutes les mises en ligne d'une chaîne (jusqu'à n pages de 50 ; 1 point par page, gardé pour tous)
+async function uploadsOf(pl, n) {
+  const out = { items: [] }; let tok;
+  for (let k = 0; k < n; k++) {
+    const j = await yt('playlistItems', Object.assign({ part: 'snippet,contentDetails', playlistId: pl, maxResults: 50 }, tok ? { pageToken: tok } : {})).catch(() => null);
+    if (!j) break; out.items = out.items.concat(j.items || []); tok = j.nextPageToken; if (!tok) break;
+  }
+  return out;
+}
+// chaîne officielle « Nom - Topic » d'un artiste (une recherche, gardée 60 jours)
+async function topicChannelOf(name) {
+  const na = norm(name).replace(/\s+/g, '');
+  const c = memGet('topicch', na, 60 * 864e5, 7 * 864e5); if (c !== undefined) return c;
+  const sr = await yt('search', { part: 'snippet', type: 'channel', maxResults: 5, q: name + ' - Topic' });
+  const p = (sr.items || []).find(x => norm(decodeHTML(x.snippet.channelTitle || x.snippet.title || '')).replace(/\s+/g, '') === na + '-topic');
+  const r = p ? (p.id.channelId || p.snippet.channelId) : null;
+  memSet('topicch', na, r, 600); return r;
+}
 const artistCache = {};
 async function vArtist(ch, name) {
   const v = $('#view');
@@ -2926,7 +2944,7 @@ async function vArtist(ch, name) {
   // « Dans votre bibliothèque » : seulement vos titres likés et VOS listes (pas les albums, listes d'amis ou la file de lecture)
   const myIds = new Set(myListIds());
   const mine = [].concat(S.liked || [], ...Object.entries(S.items).filter(([id]) => myIds.has(id)).map(([, l]) => l)).filter((x, i, a) => x && (x.ch === ch || norm(x.artist) === norm(name)) && a.findIndex(y => y.vid === x.vid) === i);
-  if (!artistCache[ch]) { const mc = memGet('artist5', ch, 3 * 864e5); if (mc && ((mc.tracks || []).length || (mc.albums || []).length)) { mc.albums = (mc.albums || []).filter(p => p.name && p.name.trim() && !/no_thumbnail/.test(p.th || '')); artistCache[ch] = mc; mc.albums.forEach(p => S.plMeta[p.id] = p); } }
+  if (!artistCache[ch]) { const mc = memGet('artist6', ch, 3 * 864e5); if (mc && ((mc.tracks || []).length || (mc.albums || []).length)) { mc.albums = (mc.albums || []).filter(p => p.name && p.name.trim() && !/no_thumbnail/.test(p.th || '')); artistCache[ch] = mc; mc.albums.forEach(p => S.plMeta[p.id] = p); } }
   if (!artistCache[ch]) {
     v.innerHTML = back + `<div class="ahead"><h1>${esc(name)}</h1></div>` + loadingBox();
     try {
@@ -2934,13 +2952,25 @@ async function vArtist(ch, name) {
       const c = j.items && j.items[0]; if (!c) throw new Error('none');
       const a = { name: c.snippet.title.replace(/ - Topic$/, ''), av: (c.snippet.thumbnails.high || c.snippet.thumbnails.medium || {}).url, subs: +c.statistics.subscriberCount || 0, uploads: c.contentDetails.relatedPlaylists.uploads, tracks: [], albums: [] };
       const [u, pl] = await Promise.all([
-        yt('playlistItems', { part: 'snippet,contentDetails', playlistId: a.uploads, maxResults: 50 }).catch(() => ({ items: [] })),
+        uploadsOf(a.uploads, 3),
         yt('playlists', { part: 'snippet,contentDetails', channelId: ch, maxResults: 50 }).then(async j => {
           if (j.nextPageToken) { const j2 = await yt('playlists', { part: 'snippet,contentDetails', channelId: ch, maxResults: 50, pageToken: j.nextPageToken }).catch(() => ({ items: [] })); j.items = (j.items || []).concat(j2.items || []); }
           return j;
         }).catch(() => ({ items: [] }))
       ]);
       a.tracks = (u.items || []).filter(x => x.snippet.videoOwnerChannelTitle).map((x, i) => mkTrack(x.contentDetails.videoId, x.snippet.title, x.snippet.videoOwnerChannelTitle, thumb(x.snippet), { added: Date.parse(x.snippet.publishedAt) || 0, pos: i, ch, album: albumOf(x.snippet.description), year: yearOf(x.snippet.description, x.snippet.publishedAt) }));
+      // chaîne des clips (VEVO, chaîne perso…) : on ajoute la chaîne officielle « Topic » de YouTube Music (tous les titres, avec leurs albums et années)
+      if (!/ - Topic$/i.test(c.snippet.title)) {
+        try {
+          const tch = await topicChannelOf(a.name);
+          if (tch && tch !== ch) {
+            const tu = await uploadsOf('UU' + tch.slice(2), 4);
+            const tt = (tu.items || []).filter(x => x.snippet.videoOwnerChannelTitle).map((x, i) => mkTrack(x.contentDetails.videoId, x.snippet.title, x.snippet.videoOwnerChannelTitle, thumb(x.snippet), { added: Date.parse(x.snippet.publishedAt) || 0, pos: 1000 + i, ch: tch, album: albumOf(x.snippet.description), year: yearOf(x.snippet.description, x.snippet.publishedAt) }));
+            const ks = new Set(tt.map(dupKey2));
+            a.tracks = tt.concat(a.tracks.filter(x => !ks.has(dupKey2(x)))); // la version « album » d'abord, les clips en plus
+          }
+        } catch (e) {}
+      }
       // chaîne dont la liste « mises en ligne » revient vide : on essaie ses vidéos publiques, puis une recherche sur la chaîne
       if (!a.tracks.length) {
         const mk = (items, vidOf) => (items || []).map((x, i) => mkTrack(vidOf(x), decodeHTML(x.snippet.title), x.snippet.videoOwnerChannelTitle || x.snippet.channelTitle || a.name, thumb(x.snippet), { added: Date.parse(x.snippet.publishedAt) || i, ch }));
@@ -2969,7 +2999,7 @@ async function vArtist(ch, name) {
       // listes toujours sans nom ni image (supprimées, privées ou vides chez YouTube) : on ne les montre pas
       a.albums = a.albums.filter(p => p.name && p.name.trim() && (p.album || p.count !== 0)).map(p => (!p.th || /no_thumbnail/.test(p.th)) ? Object.assign(p, { th: a.av || '' }) : p);
       a.albums.forEach(p => S.plMeta[p.id] = p);
-      artistCache[ch] = a; if (a.tracks.length || a.albums.length) memSet('artist5', ch, a, 25);
+      artistCache[ch] = a; if (a.tracks.length || a.albums.length) memSet('artist6', ch, a, 25);
     } catch (e) { if (e.message === 'auth') return; artistCache[ch] = { name, av: '', subs: 0, tracks: [], albums: [] }; }
     if (!location.hash.startsWith('#/artist/' + encodeURIComponent(ch))) return;
   }
@@ -2999,9 +3029,10 @@ async function vArtist(ch, name) {
   const bm = $('#ar-mine'); if (bm) { bm.innerHTML = mine.map((x, i) => trackRow(x, i)).join(''); bindRows(bm, mine, from); }
   const bn = $('#ar-new'); if (bn) { bn.innerHTML = fresh.map((x, i) => trackRow(x, i)).join(''); bindRows(bn, fresh, from); }
   const bt = $('#ar-tr'); if (bt) {
-    const shown = byYear.slice(0, 40); let last = -1;
+    const shown = S.artAllT === ch ? byYear : byYear.slice(0, 40); let last = -1;
     bt.innerHTML = shown.map((x, i) => { const y = x.year || 0, head = y !== last ? `<h3 class="yr">${y || '—'}</h3>` : ''; last = y; return head + trackRow(x, i); }).join('');
     bindRows(bt, byYear, from); // la lecture continue sur tous les titres de l'artiste
+    if (shown.length < byYear.length) { bt.insertAdjacentHTML('afterend', `<button class="opt allt" id="ar-allt">${icon('expand_more')}<span class="lb">${esc(t('allTitles', byYear.length))}</span></button>`); $('#ar-allt').onclick = () => { S.artAllT = ch; route(true); }; }
   }
   const playable = mine.concat(a.tracks.filter(x => !mine.some(y => y.vid === x.vid)));
   $('#ar-play').onclick = () => playList(playable, 0, from);
