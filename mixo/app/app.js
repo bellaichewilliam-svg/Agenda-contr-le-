@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.31';
+const VERSION = '2.32';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -691,8 +691,8 @@ document.addEventListener('error', e => { const im = e.target; if (im && im.tagN
 const coverImg = (tr, cls) => { const u = thOf(tr), yt = tr.vid ? `https://i.ytimg.com/vi/${tr.vid}/mqdefault.jpg` : ''; return `<img${cls ? ` class="${cls}"` : ''} loading="lazy" src="${esc(u)}"${yt ? ` data-yt="${esc(yt)}"` : ''} alt="">`; };
 function trackRow(tr, i, opts = {}) {
   const liked = S.likedSet.has(tr.vid);
-  const cur = P.q[P.i] && P.q[P.i].vid === tr.vid;
-  return `<div class="tr${cur ? ' cur' : ''}${cur && !P.playing ? ' paused' : ''}" data-i="${i}" data-vid="${esc(tr.vid)}" role="button">` +
+  const cur = isNowPlaying(tr);
+  return `<div class="tr${cur ? ' cur' : ''}${cur && !P.playing ? ' paused' : ''}" data-i="${i}" data-vid="${esc(tr.vid)}" data-k="${esc(tr.title ? dupKey2(tr) : '')}" role="button">` +
     `<span class="slv"><i class="vin"></i>${coverImg(tr)}</span>` +
     `<div class="t"><b>${esc(tr.title)}</b><span>${cur ? '<span class="eq"><i></i><i></i><i></i></span>' : ''}${tr.isNew ? `<i class="nwt">${esc(t('newBadge'))}</i>` : ''}${esc(tr.artist)}</span></div>` +
     (opts.mus ? `<button class="ibtn musadd" data-act="musadd" aria-label="add">${icon('playlist_add')}</button><button class="ibtn" data-act="more">${icon('more_vert')}</button>` :
@@ -712,10 +712,12 @@ function bindRows(box, list, from) {
     playList(list, +row.dataset.i, from);
   };
 }
+// le titre qui joue est repéré partout, même si la liste a une autre version (clip / audio) de la même chanson
+function isNowPlaying(tr) { const c = P.q[P.i]; if (!c || !tr) return false; return c.vid === tr.vid || (!!c.title && !!tr.title && dupKey2(c) === dupKey2(tr)); }
 function markRows() {
-  const vid = P.q[P.i] && P.q[P.i].vid;
+  const c = P.q[P.i], vid = c && c.vid, key = c && c.title ? dupKey2(c) : '';
   document.querySelectorAll('.tr[data-vid]').forEach(r => {
-    const on = r.dataset.vid === vid;
+    const on = !!c && (r.dataset.vid === vid || (!!key && r.dataset.k === key));
     r.classList.toggle('cur', on); r.classList.toggle('paused', on && !P.playing);
     const sp = r.querySelector('.t span'); if (!sp) return;
     const eq = sp.querySelector('.eq');
@@ -2547,6 +2549,7 @@ function closeSheet(silent) {
   const s = $('#sheet'), d = $('#dim');
   if (!s) return;
   s.remove(); d && d.remove();
+  if (refreshLibViews.pending) { refreshLibViews.pending = false; setTimeout(refreshLibViews, 300); }
   if (!silent && history.state && history.state.sheet) { sheetBack = true; history.back(); }
 }
 // attend que le menu soit bien refermé (retour arrière) avant d'ouvrir autre chose
@@ -2732,7 +2735,7 @@ async function addTo(tr, p) {
     const L = S.items[p.id] || (S.items[p.id] = []);
     if (L.some(x => (x.vid && x.vid === tr.vid) || dupKey(x) === dupKey(tr))) return toast(t('already', p.name));
     L.push(Object.assign({}, tr, { added: Date.now(), pos: L.length })); if (S.plMeta[p.id]) S.plMeta[p.id].count = L.length;
-    saveMatched(p.id); noteList(p.id); toast(t('addedTo', p.name)); updateNow(); return;
+    saveMatched(p.id); noteList(p.id); toast(t('addedTo', p.name)); updateNow(); refreshLibViews(); return;
   }
   try {
     const cur = await loadItems(p.id).catch(() => null);
@@ -2740,7 +2743,7 @@ async function addTo(tr, p) {
     const j = await yt('playlistItems', { part: 'snippet' }, { method: 'POST', body: { snippet: { playlistId: p.id, resourceId: { kind: 'youtube#video', videoId: tr.vid } } } });
     p.count = (p.count || 0) + 1; if (!p.th) p.th = tr.th;
     if (S.items[p.id]) S.items[p.id].push(Object.assign({}, tr, { added: Date.now(), pos: S.items[p.id].length, itemId: j.id }));
-    noteList(p.id); toast(t('addedTo', p.name)); updateNow();
+    noteList(p.id); toast(t('addedTo', p.name)); updateNow(); refreshLibViews();
   } catch (e) { if (e.message === 'quota') toast(t('limitMsg')); else if (e.message !== 'auth') toast(t('errLoad')); }
 }
 async function removeFrom(tr, plId, quiet) {
@@ -3108,11 +3111,17 @@ function shareMsgHTML() {
 }
 
 /* ---------- J'aime ---------- */
+// après un j'aime ou un ajout : les pages qui montrent « votre bibliothèque » se mettent à jour tout de suite, sans perdre la place
+function refreshLibViews() {
+  if (!/^#\/(artist|library|liked|pl\/LIKED)/.test(location.hash) || $('#sheet')) { refreshLibViews.pending = true; return; }
+  const y = scrollY; clearTimeout(refreshLibViews.t);
+  refreshLibViews.t = setTimeout(() => { route(true); requestAnimationFrame(() => scrollTo(0, y)); }, 250);
+}
 async function toggleLike(tr) {
   const was = S.likedSet.has(tr.vid);
   if (was) { S.likedSet.delete(tr.vid); if (S.liked) S.liked = S.liked.filter(x => x.vid !== tr.vid); }
   else { S.likedSet.add(tr.vid); if (S.liked) S.liked.unshift(Object.assign({}, tr, { added: (S.liked[0] ? S.liked[0].added : 0) + 1 })); }
-  markRows(); updateLikeBtns(); if (P.q[P.i]) renderInLists(P.q[P.i]); toast(t(was ? 'unlikedOk' : 'likedOk'));
+  markRows(); updateLikeBtns(); if (P.q[P.i]) renderInLists(P.q[P.i]); toast(t(was ? 'unlikedOk' : 'likedOk')); refreshLibViews();
   const rating = was ? 'none' : 'like';
   const queue = () => { const q = LS.get('likeQ', []).filter(x => x.vid !== tr.vid); q.push({ vid: tr.vid, r: rating, tr: { vid: tr.vid, title: tr.title, artist: tr.artist, th: tr.th, ch: tr.ch, chName: tr.chName, dur: tr.dur } }); LS.set('likeQ', q.slice(-200)); };
   // limite YouTube atteinte : le cœur reste comme vous l'avez mis, Mixo l'envoie à YouTube dès que la limite revient
