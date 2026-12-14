@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.26';
+const VERSION = '2.27';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2991,13 +2991,22 @@ async function vArtist(ch, name) {
 async function fillFeats(ch, a, from) {
   const box = $('#ar-feat'); if (!box) return;
   const na = norm(a.name), has = str => norm(str || '').includes(na);
-  const isFeat = x => { const names = splitArtists(x); return names.length > 1 && names.some(n => norm(n) === na || has(n)); };
+  // featuring : l'artiste avec quelqu'un d'autre, quelle que soit l'écriture (feat., ft., with, &, x, duet, « , »)
+  const sep = /(\bfeat\.?|\bft\.?|\bfeaturing\b|\bwith\b|\bduet\b|\bavec\b|&|\bx\b|,|\band\b|\bet\b)/i;
+  const isFeat = x => {
+    const ar = norm(x.artist || ''), ti = norm(x.title || ''), all = ar + ' ' + ti;
+    if (!all.includes(na)) return false;
+    if (ar && !ar.includes(na)) return true; // titre d'un autre artiste où il apparaît
+    return sep.test(String(x.artist || '')) || /[(\[]\s*(feat|ft|featuring|with|avec)\b/i.test(String(x.title || '')) || /\b(feat\.?|ft\.?|featuring|duet with|with)\s/i.test(String(x.title || ''));
+  };
   const seen = new Set((a.tracks || []).filter(x => !isFeat(x)).map(x => x.vid));
   const lib = [].concat(S.liked || [], ...Object.values(S.items)).filter(x => x && x.vid && isFeat(x) && !seen.has(x.vid) && seen.add(x.vid));
   const own = (a.tracks || []).filter(x => isFeat(x) && !lib.some(y => y.vid === x.vid));
   let yt0 = [];
   try {
-    const sr = await yt('search', { part: 'snippet', type: 'video', videoCategoryId: '10', maxResults: 25, q: a.name + ' feat' });
+    // deux recherches (gardées pour tout le monde) : « feat » et « duo / avec »
+    const rs = await Promise.all([a.name + ' feat', a.name + ' duet with'].map(q => yt('search', { part: 'snippet', type: 'video', videoCategoryId: '10', maxResults: 50, q }).catch(() => ({ items: [] }))));
+    const sr = { items: [].concat(...rs.map(r => r.items || [])) };
     yt0 = (sr.items || []).map(p => mkTrack(p.id.videoId, decodeHTML(p.snippet.title), p.snippet.channelTitle, thumb(p.snippet), { ch: p.snippet.channelId }))
       .filter(x => x.vid && isFeat(x) && !isLive(x) && !isBanned(x) && !seen.has(x.vid) && seen.add(x.vid));
   } catch (e) {}
