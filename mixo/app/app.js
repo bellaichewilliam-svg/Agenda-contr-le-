@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.25';
+const VERSION = '2.26';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -430,6 +430,7 @@ const savedPls = () => LS.get('savedPl', []).map((p, i) => Object.assign({ pos: 
 const withCover = p => { const c = LS.get('covers', {})[p.id]; return c ? Object.assign({}, p, { th: c }) : p; };
 const allPls = () => (S.playlists || []).concat(savedPls().filter(p => !(S.playlists || []).some(q => q.id === p.id))).map(withCover);
 async function plMeta(id) {
+  if (/^VA/.test(id) && !S.plMeta[id]) return S.plMeta[id] = { id, name: '', th: '', own: false, virtual: true }; // album reconstitué : repasser par la page de l'artiste
   if (S.plMeta[id] && !(/^MX/.test(id) && !(S.items[id] && S.items[id].length))) return S.plMeta[id];
   if (/^MX/.test(id)) {
     if (DEMO && S.__imp && S.__imp[id]) { const b = S.__imp[id], n0 = b.items.length; S.items[id] = S.items[id] || b.items.map((x, i) => Object.assign({}, x, { added: n0 - i, pos: i })); return S.plMeta[id] = S.plMeta[id] || { id, name: b.name, th: b.th, count: n0, own: false, shared: true }; }
@@ -495,6 +496,7 @@ async function loadItems(id) { let r = await loadItems0(id); try { r = dropDead(
 async function loadItems0(id) {
   if (id === 'LIKED') { if (!S.liked) await loadLiked(); return S.liked; }
   if (S.items[id]) return S.items[id];
+  if (/^VA/.test(id)) return [];
   if (/^MX/.test(id)) { await plMeta(id); return S.items[id] || []; }
   // déjà sur le téléphone et inchangée sur YouTube : rien à demander (0 point)
   const pm = (S.playlists || []).find(p => p.id === id), sig = pm && pm.sig ? pm.sig : '';
@@ -2890,12 +2892,31 @@ async function artistByName(name) {
   const r = p ? (p.id.channelId || p.snippet.channelId) : null;
   memSet('artch', na, r, 600); return r;
 }
+// nom de l'album dans la description des titres YouTube Music (« Provided to YouTube by … / Titre · Artiste / Album / ℗ … »)
+function albumOf(desc) {
+  const L = String(desc || '').split('\n').map(x => x.trim());
+  const k = L.findIndex(x => / · /.test(x)); if (k < 0) return '';
+  for (let j = k + 1; j < Math.min(L.length, k + 4); j++) { const x = L[j]; if (!x) continue; if (/^(℗|©|Released on|Auto-generated|Producer|Composer)/i.test(x)) return ''; return x.slice(0, 120); }
+  return '';
+}
+// albums reconstitués à partir des titres de l'artiste (mêmes pochettes = même album) quand YouTube ne les donne pas
+function virtualAlbums(a) {
+  const g = new Map();
+  (a.tracks || []).forEach(x => { if (!x.album) return; const k = norm(x.album); if (!g.has(k)) g.set(k, { name: x.album, tracks: [] }); g.get(k).tracks.push(x); });
+  const have = new Set((a.albums || []).map(p => norm(p.name)));
+  return [...g.entries()].filter(([k, v]) => v.tracks.length >= 2 && !have.has(k)).map(([k, v]) => {
+    const id = 'VA' + a.name.replace(/\W/g, '').slice(0, 12) + '_' + k.replace(/\W/g, '').slice(0, 30);
+    const list = v.tracks.slice().sort((x, y) => (x.pos || 0) - (y.pos || 0)).map((x, i) => Object.assign({}, x, { added: v.tracks.length - i, pos: i }));
+    S.items[id] = list; S.plMeta[id] = { id, name: v.name, th: list[0].th, count: list.length, chName: a.name, own: false, album: true, virtual: true };
+    return S.plMeta[id];
+  }).sort((x, y) => y.count - x.count);
+}
 const artistCache = {};
 async function vArtist(ch, name) {
   const v = $('#view');
   const back = `<div class="pl-top art-top"><button class="ibtn" onclick="history.length>1?history.back():location.hash='#/'">${icon('arrow_back')}</button></div>`;
   const mine = [].concat(S.liked || [], ...Object.values(S.items), P.q || []).filter((x, i, a) => (x.ch === ch || norm(x.artist) === norm(name)) && a.findIndex(y => y.vid === x.vid) === i);
-  if (!artistCache[ch]) { const mc = memGet('artist3', ch, 3 * 864e5); if (mc && ((mc.tracks || []).length || (mc.albums || []).length)) { mc.albums = (mc.albums || []).filter(p => p.name && p.name.trim() && !/no_thumbnail/.test(p.th || '')); artistCache[ch] = mc; mc.albums.forEach(p => S.plMeta[p.id] = p); } }
+  if (!artistCache[ch]) { const mc = memGet('artist4', ch, 3 * 864e5); if (mc && ((mc.tracks || []).length || (mc.albums || []).length)) { mc.albums = (mc.albums || []).filter(p => p.name && p.name.trim() && !/no_thumbnail/.test(p.th || '')); artistCache[ch] = mc; mc.albums.forEach(p => S.plMeta[p.id] = p); } }
   if (!artistCache[ch]) {
     v.innerHTML = back + `<div class="ahead"><h1>${esc(name)}</h1></div>` + loadingBox();
     try {
@@ -2909,7 +2930,7 @@ async function vArtist(ch, name) {
           return j;
         }).catch(() => ({ items: [] }))
       ]);
-      a.tracks = (u.items || []).filter(x => x.snippet.videoOwnerChannelTitle).map((x, i) => mkTrack(x.contentDetails.videoId, x.snippet.title, x.snippet.videoOwnerChannelTitle, thumb(x.snippet), { added: Date.parse(x.snippet.publishedAt) || 0, pos: i, ch }));
+      a.tracks = (u.items || []).filter(x => x.snippet.videoOwnerChannelTitle).map((x, i) => mkTrack(x.contentDetails.videoId, x.snippet.title, x.snippet.videoOwnerChannelTitle, thumb(x.snippet), { added: Date.parse(x.snippet.publishedAt) || 0, pos: i, ch, album: albumOf(x.snippet.description) }));
       // chaîne dont la liste « mises en ligne » revient vide : on essaie ses vidéos publiques, puis une recherche sur la chaîne
       if (!a.tracks.length) {
         const mk = (items, vidOf) => (items || []).map((x, i) => mkTrack(vidOf(x), decodeHTML(x.snippet.title), x.snippet.videoOwnerChannelTitle || x.snippet.channelTitle || a.name, thumb(x.snippet), { added: Date.parse(x.snippet.publishedAt) || i, ch }));
@@ -2938,7 +2959,7 @@ async function vArtist(ch, name) {
       // listes toujours sans nom ni image (supprimées, privées ou vides chez YouTube) : on ne les montre pas
       a.albums = a.albums.filter(p => p.name && p.name.trim() && (p.album || p.count !== 0)).map(p => (!p.th || /no_thumbnail/.test(p.th)) ? Object.assign(p, { th: a.av || '' }) : p);
       a.albums.forEach(p => S.plMeta[p.id] = p);
-      artistCache[ch] = a; if (a.tracks.length || a.albums.length) memSet('artist3', ch, a, 25);
+      artistCache[ch] = a; if (a.tracks.length || a.albums.length) memSet('artist4', ch, a, 25);
     } catch (e) { if (e.message === 'auth') return; artistCache[ch] = { name, av: '', subs: 0, tracks: [], albums: [] }; }
     if (!location.hash.startsWith('#/artist/' + encodeURIComponent(ch))) return;
   }
@@ -2948,6 +2969,7 @@ async function vArtist(ch, name) {
     `<div class="pact"><button class="follow${isFollowed(ch) ? ' on' : ''}" id="ar-fol">${esc(isFollowed(ch) ? t('following') : t('follow'))}</button><span class="sp"></span><button class="ibtn" id="ar-shuf">${icon('shuffle')}</button><button class="btnplay" id="ar-play">${PLAY_SVG}</button></div>`;
   if (mine.length) h += `<h2 class="sec">${esc(t('inYourLib'))}</h2><div id="ar-mine"></div>`;
   if (a.tracks.length) h += `<h2 class="sec">${esc(t('artistTitles'))}</h2><div id="ar-tr"></div>`;
+  const allAlb = (a.albums || []).concat(virtualAlbums(a)); a.albums = allAlb;
   if (a.albums.length) {
     const showAll = S.artAll === ch, alb = showAll ? a.albums : a.albums.slice(0, 6);
     h += `<h2 class="sec hs">${esc(t('albums'))} <small class="cnt">${a.albums.length}</small>${a.albums.length > 6 && !showAll ? `<a class="seeall" id="ar-all">${esc(t('seeAll'))}</a>` : ''}</h2><div class="agrid">` +
@@ -3231,6 +3253,10 @@ function autoResume() {
 function playList(list, idx, from, shuffle, keepMix) {
   P.cued = false; P.sleepStop = false; keepAlive(true); if (!keepMix) P.mix = null;
   if (!list || !list.length) return;
+  // jamais deux fois le même titre dans la file (même vidéo, ou même chanson en clip et en audio)
+  { const want = list[idx], sv = new Set(), sk = new Set();
+    const uniq = list.filter(x => { if (!x) return false; const kv = x.vid || '', kk = x.title ? dupKey2(x) : ''; if (x === want) { kv && sv.add(kv); kk && sk.add(kk); return true; } if ((kv && sv.has(kv)) || (kk && sk.has(kk))) return false; kv && sv.add(kv); kk && sk.add(kk); return true; });
+    if (uniq.length !== list.length) { list = uniq; idx = Math.max(0, list.indexOf(want)); } }
   if (list.some(x => !x.vid)) {
     // liste importée : on garde tous les titres ; ceux pas encore retrouvés sur YouTube le sont au moment de les jouer
     const want = list[idx];
