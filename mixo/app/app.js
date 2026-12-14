@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.30';
+const VERSION = '2.31';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2959,6 +2959,9 @@ async function vArtist(ch, name) {
         }).catch(() => ({ items: [] }))
       ]);
       a.tracks = (u.items || []).filter(x => x.snippet.videoOwnerChannelTitle).map((x, i) => mkTrack(x.contentDetails.videoId, x.snippet.title, x.snippet.videoOwnerChannelTitle, thumb(x.snippet), { added: Date.parse(x.snippet.publishedAt) || 0, pos: i, ch, album: albumOf(x.snippet.description), year: yearOf(x.snippet.description, x.snippet.publishedAt) }));
+      // pas de faux titres : directs terminés (« Live Stream »), premières, bandes-annonces, nom de chaîne en guise de titre
+      const junk = x => /\blive ?stream|\bdirect\b|\bpremi[eè]re\b|\btrailer\b|\bteaser\b|\bvevo\b|^#shorts/i.test(x.raw || x.title || '') || norm(x.title).replace(/\W/g, '') === norm(c.snippet.title).replace(/\W/g, '');
+      a.tracks = a.tracks.filter(x => !junk(x));
       // chaîne des clips (VEVO, chaîne perso…) : on ajoute la chaîne officielle « Topic » de YouTube Music (tous les titres, avec leurs albums et années)
       if (!/ - Topic$/i.test(c.snippet.title)) {
         try {
