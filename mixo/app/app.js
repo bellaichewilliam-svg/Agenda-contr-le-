@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.34';
+const VERSION = '2.35';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -1361,10 +1361,14 @@ async function fillHomeFriends() {
     return `<a class="card flc" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><span class="fbadge">${avatarHTML(x, 'fav')}</span><b>${esc(p.name)}</b><span>${esc(x.name)}</span></a>`; }).join('');
 }
 // publier mes listes pour ceux qui me suivent (une fois toutes les 12 h, si le réglage est activé)
+// une liste créée ou un titre ajouté : vos amis le voient presque tout de suite (envoi groupé 20 s après le dernier changement)
+function publishSoon() { LS.del('pubAt'); clearTimeout(publishSoon.t); publishSoon.t = setTimeout(publishLists, 20000); }
 async function publishLists() {
   if (DEMO || !S.server || LS.get('shareLists', true) === false) return;
-  if (Date.now() - LS.get('pubAt', 0) < 12 * 3600e3) return;
-  const mine = (S.playlists || []).filter(p => p.own && !isPrivList(p.id)).slice(0, 25); // listes privées : jamais montrées
+  if (Date.now() - LS.get('pubAt', 0) < 3600e3) return;
+  // vos listes YouTube et vos listes importées dans Mixo ; les listes privées ne sont jamais montrées
+  const imps = myListIds().filter(id => /^MX/.test(id)).map(id => Object.assign({ id, own: true }, S.plMeta[id] || {}, { name: (S.plMeta[id] || {}).name || myListMeta(id).name }));
+  const mine = (S.playlists || []).filter(p => p.own).concat(imps).filter(p => !isPrivList(p.id)).slice(0, 25);
   const lists = [];
   for (const p of mine) {
     try { const it = await loadItems(p.id); if (it && it.length) lists.push({ id: p.id, name: p.name, th: p.th, items: it.slice(0, 200).map(x => ({ vid: x.vid, title: x.title, artist: x.artist, th: x.th, dur: x.dur || 0 })) }); }
@@ -2647,7 +2651,7 @@ function newListSheet(thenAdd) {
       const j = await yt('playlists', { part: 'snippet,status' }, { method: 'POST', body: { snippet: { title: name }, status: { privacyStatus: 'private' } } });
       const p = { id: j.id, name, th: '', count: 0, pos: -1, own: true };
       (S.playlists = S.playlists || []).unshift(p); S.items[p.id] = []; S.hidden[p.id] = 0;
-      toast(t('created'));
+      toast(t('created')); publishSoon();
       if (thenAdd) await addTo(thenAdd, p); else location.hash = '#/pl/' + encodeURIComponent(p.id);
     } catch (e) { if (e.message !== 'auth' && e.message !== 'quota') toast(t('errLoad')); }
   });
@@ -2753,7 +2757,7 @@ async function addTo(tr, p) {
     const L = S.items[p.id] || (S.items[p.id] = []);
     if (L.some(x => (x.vid && x.vid === tr.vid) || dupKey(x) === dupKey(tr))) return toast(t('already', p.name));
     L.push(Object.assign({}, tr, { added: Date.now(), pos: L.length })); if (S.plMeta[p.id]) S.plMeta[p.id].count = L.length;
-    saveMatched(p.id); noteList(p.id); toast(t('addedTo', p.name)); updateNow(); refreshLibViews(); return;
+    saveMatched(p.id); noteList(p.id); toast(t('addedTo', p.name)); updateNow(); refreshLibViews(); publishSoon(); return;
   }
   try {
     const cur = await loadItems(p.id).catch(() => null);
@@ -2761,10 +2765,11 @@ async function addTo(tr, p) {
     const j = await yt('playlistItems', { part: 'snippet' }, { method: 'POST', body: { snippet: { playlistId: p.id, resourceId: { kind: 'youtube#video', videoId: tr.vid } } } });
     p.count = (p.count || 0) + 1; if (!p.th) p.th = tr.th;
     if (S.items[p.id]) S.items[p.id].push(Object.assign({}, tr, { added: Date.now(), pos: S.items[p.id].length, itemId: j.id }));
-    noteList(p.id); toast(t('addedTo', p.name)); updateNow(); refreshLibViews();
+    noteList(p.id); toast(t('addedTo', p.name)); updateNow(); refreshLibViews(); publishSoon();
   } catch (e) { if (e.message === 'quota') toast(t('limitMsg')); else if (e.message !== 'auth') toast(t('errLoad')); }
 }
 async function removeFrom(tr, plId, quiet) {
+  publishSoon();
   goneFrom.add(plId + '|' + (tr.vid || dupKey(tr)));
   // liste importée : on la met à jour sur le serveur Mixo (aucune limite YouTube)
   if ((S.plMeta[plId] || {}).mineImp || LS.get('myImp', []).includes(plId)) {
