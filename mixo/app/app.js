@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.35';
+const VERSION = '2.36';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -1244,15 +1244,16 @@ function musicianSettingsHTML() {
   return `<div class="grp"><h3>${esc(t('musTitle'))}</h3><button class="opt" id="set-mus"><span class="lb">${esc(t('musOpt'))}<small>${esc(t('musSub'))}</small></span><span class="sw${on ? ' on' : ''}"></span></button>` +
     (on ? `<div class="sub-h">${esc(t('musInstr'))}</div><div class="words" id="set-ins">${INSTR.map(i => `<button class="word${ins.includes(i) ? ' on' : ''}" data-i="${i}">${esc(t('ins_' + i))}</button>`).join('')}</div>` +
       `<div class="sub-h">${esc(t('musDefault'))}</div><div class="words" id="set-mdef">${['', 'backing', 'tuto', 'lesson', 'karaoke', 'sheet'].map(m => `<button class="word${m === def ? ' on' : ''}" data-m="${m}">${esc(m ? t('mus_' + m) : t('mus_music'))}</button>`).join('')}</div>` +
-      `<div class="sub-h">${esc(t('musLists'))}</div>` + ['backing', 'tuto', 'lesson', 'karaoke', 'sheet'].map(m => `<button class="opt" data-ml="${m}">${icon('queue_music')}<span class="lb">${esc(t('mus_' + m))}<small>« ${esc((L[m] || {}).name || t('musList_' + m))} »</small></span>${icon('edit')}</button>`).join('') : '') + `</div>`;
+      `<div class="sub-h">${esc(t('musLists'))}</div>` + ['backing', 'tuto', 'lesson', 'karaoke', 'sheet'].map(m => `<button class="opt" data-ml="${m}">${icon('queue_music')}<span class="lb">${esc(t('mus_' + m))}<small>« ${esc((L[m] || {}).name || t('musList_' + m))} »</small></span><span class="ren ibtn">${icon('edit')}</span></button>`).join('') : '') + `</div>`;
 }
 function bindMusicianSettings() {
   const sm = $('#set-mus'); if (!sm) return;
   sm.onclick = () => { LS.set('musician', !isMusician()); if (!isMusician()) LS.set('searchMode', 'music'); vSettings(); };
   const si = $('#set-ins'); if (si) si.onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; let l = LS.get('instr', []); l = l.includes(b.dataset.i) ? l.filter(x => x !== b.dataset.i) : l.concat(b.dataset.i); LS.set('instr', l); b.classList.toggle('on'); };
   const sd = $('#set-mdef'); if (sd) sd.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; LS.set('musDefault', b.dataset.m); sd.querySelectorAll('.word').forEach(x => x.classList.toggle('on', x === b)); };
-  $('#view').querySelectorAll('[data-ml]').forEach(b => b.onclick = () => {
+  $('#view').querySelectorAll('[data-ml]').forEach(b => b.onclick = ev => {
     const m = b.dataset.ml;
+    if (!ev.target.closest('.ren')) return openMusList(m); // toucher la liste = l'ouvrir ; le crayon = la renommer
     inputSheet(t('musRename', t('mus_' + m)), t('musList_' + m), t('save'), name => {
       const L = LS.get('musLists', {}), old = L[m] || {}; L[m] = { name, id: old.id }; LS.set('musLists', L); closeSheet();
       // si la playlist existe déjà sur YouTube, on la renomme aussi
@@ -2055,6 +2056,14 @@ function vLibrary() {
   if (fol.length || tops.length) h += `<h2 class="sec hs">${esc(t('myArtists'))}</h2><div class="row lib-art" id="lib-art">` +
     fol.map(a => `<a class="card round" href="#/artist/${encodeURIComponent(a.ch)}/${encodeURIComponent(a.name)}"><img loading="lazy" src="${esc(a.th)}" alt=""><b>${esc(a.name)}</b><span>${esc(t('following'))}</span></a>`).join('') +
     tops.map((a, i) => `<button class="card round" data-ta="${i}"><img loading="lazy" src="${esc(a.tr.th)}" alt=""><b>${esc(a.artist)}</b><span>${esc(t('artistL'))}</span></button>`).join('') + `</div>`;
+  // listes de musicien (backing tracks, tutos, cours…) : toujours à portée de main
+  if (isMusician()) {
+    const ML = LS.get('musLists', {});
+    h += `<h2 class="sec">${esc(t('musLibTitle'))}</h2><div class="chips musl">` + ['backing', 'tuto', 'lesson', 'karaoke', 'sheet'].map(m => {
+      const e = ML[m] || {}, p = e.id && (S.playlists || []).find(x => x.id === e.id);
+      return `<button class="chip${p ? '' : ' off'}" data-musl="${m}">${icon(MUS_ICON[m] || 'queue_music')}<span>${esc(e.name || t('musList_' + m))}</span>${p ? `<small>${p.count || 0}</small>` : ''}</button>`;
+    }).join('') + `</div>`;
+  }
   if (S.err && !S.playlists) h += errorBox();
   else if (!S.playlists) h += loadingBox();
   else {
@@ -2066,6 +2075,7 @@ function vLibrary() {
       `<button class="li" id="lib-link"><span class="lk addc">${icon('link')}</span><div class="t"><b>${esc(t('addByLink'))}</b><span>${esc(t('addByLinkSub'))}</span></div></button>`;
   }
   $('#view').innerHTML = h;
+  $('#view').querySelectorAll('[data-musl]').forEach(b => b.onclick = () => openMusList(b.dataset.musl));
   const la = $('#lib-art'); if (la) la.onclick = e => { const b = e.target.closest('[data-ta]'); if (b) goArtist(tops[+b.dataset.ta].tr); };
   if (bslItems.length >= 3) mountBSL(bslItems);
   $('#lib-add').onclick = addMenu;
@@ -2300,6 +2310,13 @@ async function searchMus(q, mode, page) {
   const tracks = (j.items || []).filter(x => x.id.videoId && (!info[x.id.videoId] || info[x.id.videoId].emb))
     .map((x, i) => { const tr = mkTrack(x.id.videoId, decodeHTML(x.snippet.title), x.snippet.channelTitle, thumb(x.snippet), { added: 0, pos: i, ch: x.snippet.channelId, dur: (info[x.id.videoId] || {}).dur }); tr.title = decodeHTML(x.snippet.title); tr.artist = x.snippet.channelTitle.replace(/ - Topic$/, ''); return tr; });
   return { tracks, best: null, artists: [], albums: [], pls: [], next: j.nextPageToken || null };
+}
+const MUS_ICON = { backing: 'piano', tuto: 'school', lesson: 'menu_book', karaoke: 'mic', sheet: 'library_music' };
+// ouvrir une liste de musicien ; pas encore créée : on explique comment la remplir
+function openMusList(m) {
+  const e = LS.get('musLists', {})[m] || {}, p = e.id && (S.playlists || []).find(x => x.id === e.id);
+  if (p) { location.hash = '#/pl/' + encodeURIComponent(p.id); return; }
+  LS.set('searchMode', m); toast(t('musEmpty', e.name || t('musList_' + m))); location.hash = '#/search';
 }
 // le « + » rapide : dans la playlist de ce type (créée au premier ajout, nommée par le musicien)
 async function musAdd(mode, tr) {
