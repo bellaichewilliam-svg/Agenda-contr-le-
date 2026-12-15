@@ -730,7 +730,10 @@ function card(o, withDay) {
     // Photo obligatoire (devant la porte, ou demandée par le client) : l'appareil photo s'ouvre, la photo part au client, puis « Livré »
     recuperee: needPhoto(o) && !photoDone.has(o.id)
       ? `<label class="btn btn-sm btn-primary">📷 Photo du colis, puis Livré<input type="file" accept="image/*" capture="environment" data-aphoto="${UI.esc(o.id)}" hidden /></label>`
-      : b("livree", "📦 Livré", "btn-primary")
+      : b("livree", "📦 Livré", "btn-primary"),
+    // Annulée par erreur (par le client ou le commerce) : le patron la remet en attente, elle repart chez les livreurs
+    // (pas pour une course payée au carnet : le carnet a déjà été recrédité à l'annulation)
+    annulee: o.payment_method === "carnet" ? "" : `<button class="btn btn-sm" data-act="release">↩︎ Remettre en attente</button>`
   };
 
   // Course terminée (livrée, annulée, refusée) : une ligne qu'on ouvre ; les courses à faire restent ouvertes
@@ -3456,7 +3459,9 @@ async function onViewClick(e) {
     try { const r = await Store.adminWaitFix(o.id, fee); if (!r || !r.ok) alert("Impossible : la course n'est plus en attente de récupération."); await load(); }
     catch (ex) { alert("Non enregistré, vérifiez la connexion."); }
   } else if (el.dataset.act === "release") {
-    change(o, { status: "nouvelle", courier_id: null, courier_name: null, courier_phone: null, courier_bit: null, commission: 0 });
+    if (o.status === "annulee" && !confirm(`Remettre la course n° ${o.ref} en attente ? Elle repart chez les livreurs.`)) return;
+    change(o, { status: "nouvelle", courier_id: null, courier_name: null, courier_phone: null, courier_bit: null, commission: 0,
+      ...(o.status === "annulee" ? { nobody_at: null, released_at: new Date().toISOString() } : {}) });
   } else if (el.dataset.act === "issue") {
     if (confirm(`Le souci de la course n° ${o.ref} est-il réglé ?`)) change(o, { issue: null, issue_at: null });
   } else if (el.dataset.act === "tipok") {
