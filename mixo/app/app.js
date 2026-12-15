@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.36';
+const VERSION = '2.37';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2057,9 +2057,10 @@ function vLibrary() {
     fol.map(a => `<a class="card round" href="#/artist/${encodeURIComponent(a.ch)}/${encodeURIComponent(a.name)}"><img loading="lazy" src="${esc(a.th)}" alt=""><b>${esc(a.name)}</b><span>${esc(t('following'))}</span></a>`).join('') +
     tops.map((a, i) => `<button class="card round" data-ta="${i}"><img loading="lazy" src="${esc(a.tr.th)}" alt=""><b>${esc(a.artist)}</b><span>${esc(t('artistL'))}</span></button>`).join('') + `</div>`;
   // listes de musicien (backing tracks, tutos, cours…) : toujours à portée de main
+  h += `<button class="musq lib${isMusician() ? ' on' : ''}" id="lib-musq">${icon('music_note')}<span>${esc(t('musQuick'))}</span><span class="sw${isMusician() ? ' on' : ''}"></span></button>`;
   if (isMusician()) {
     const ML = LS.get('musLists', {});
-    h += `<h2 class="sec">${esc(t('musLibTitle'))}</h2><div class="chips musl">` + ['backing', 'tuto', 'lesson', 'karaoke', 'sheet'].map(m => {
+    h += `<div class="chips musl">` + ['backing', 'tuto', 'lesson', 'karaoke', 'sheet'].map(m => {
       const e = ML[m] || {}, p = e.id && (S.playlists || []).find(x => x.id === e.id);
       return `<button class="chip${p ? '' : ' off'}" data-musl="${m}">${icon(MUS_ICON[m] || 'queue_music')}<span>${esc(e.name || t('musList_' + m))}</span>${p ? `<small>${p.count || 0}</small>` : ''}</button>`;
     }).join('') + `</div>`;
@@ -2076,6 +2077,7 @@ function vLibrary() {
   }
   $('#view').innerHTML = h;
   $('#view').querySelectorAll('[data-musl]').forEach(b => b.onclick = () => openMusList(b.dataset.musl));
+  const lmq = $('#lib-musq'); if (lmq) lmq.onclick = () => { const on = !isMusician(); LS.set('musician', on); if (!on) LS.set('searchMode', 'music'); toast(t(on ? 'musOnT' : 'musOffT')); route(true); };
   const la = $('#lib-art'); if (la) la.onclick = e => { const b = e.target.closest('[data-ta]'); if (b) goArtist(tops[+b.dataset.ta].tr); };
   if (bslItems.length >= 3) mountBSL(bslItems);
   $('#lib-add').onclick = addMenu;
@@ -2369,10 +2371,13 @@ function vSearch() {
   if (isMusician() && !lastSearch.q && LS.get('musDefault', '')) LS.set('searchMode', LS.get('musDefault', ''));
   const mode0 = isMusician() ? LS.get('searchMode', 'music') : 'music', ins = LS.get('instr', []);
   v.innerHTML = `<form class="sfield" id="s-form">${icon('search')}<input id="s-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(mode0 !== 'music' ? t('musPh') : t('searchPh'))}" value="${esc(lastSearch.q)}"><button type="button" id="s-x">${icon('close')}</button>${canRecognize() ? `<button type="button" id="s-rec" class="srec" aria-label="${esc(t('recBtn'))}">${icon('graphic_eq')}</button>` : ''}</form>` +
+    // interrupteur rapide du mode musicien (sans passer par les Réglages)
+    `<button class="musq${isMusician() ? ' on' : ''}" id="s-musq">${icon('music_note')}<span>${esc(t('musQuick'))}</span><span class="sw${isMusician() ? ' on' : ''}"></span></button>` +
     (isMusician() ? `<div class="chips smode" id="s-mode">${MUS_MODES.map(m => `<button class="chip${m === mode0 ? ' on' : ''}" data-m="${m}">${esc(t('mus_' + m))}</button>`).join('')}</div>` +
       (ins.length > 1 && mode0 !== 'music' && mode0 !== 'karaoke' ? `<div class="chips sinstr" id="s-ins">${ins.map(i => `<button class="chip sm${i === curInstr() ? ' on' : ''}" data-i="${i}">${esc(t('ins_' + i))}</button>`).join('')}</div>` : '') : '') +
     `<div id="s-res"></div>`;
   const curMode = () => isMusician() ? LS.get('searchMode', 'music') : 'music';
+  $('#s-musq').onclick = () => { const on = !isMusician(); LS.set('musician', on); if (!on) LS.set('searchMode', 'music'); toast(t(on ? 'musOnT' : 'musOffT')); route(true); };
   const sm0 = $('#s-mode'); if (sm0) sm0.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; LS.set('searchMode', b.dataset.m); const keep = $('#s-q').value; lastSearch = { q: '', yt: null }; vSearch(); $('#s-q').value = keep; if (keep.trim()) $('#s-form').requestSubmit ? $('#s-form').requestSubmit() : $('#s-form').dispatchEvent(new Event('submit')); };
   const si0 = $('#s-ins'); if (si0) si0.onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; LS.set('instrCur', b.dataset.i); const keep = $('#s-q').value; lastSearch = { q: '', yt: null }; vSearch(); $('#s-q').value = keep; if (keep.trim()) $('#s-form').requestSubmit ? $('#s-form').requestSubmit() : $('#s-form').dispatchEvent(new Event('submit')); };
   const q = $('#s-q'), res = $('#s-res');
