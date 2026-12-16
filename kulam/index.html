@@ -170,6 +170,28 @@ img{display:block}
 .pglab{font-size:12px;color:var(--mute);text-align:center;margin-top:-10px}
 .page{position:relative;aspect-ratio:210/297;container-type:inline-size;background:#fff;border:1px solid #E3E3E3;border-radius:2px;overflow:hidden}
 .pin{position:absolute;inset:0;padding:7cqw 6.5cqw;display:flex;flex-direction:column;gap:3cqw}
+.bleed{margin-inline:-6.5cqw}.bleedT{margin-top:-7cqw}
+.txt{display:flex;flex-direction:column;gap:2cqw;min-width:0}
+.blk.row{flex-direction:row;gap:3.6cqw;align-items:stretch}.blk.row.rev{flex-direction:row-reverse}
+.blk.row>.phg{flex:1.3}.blk.row>.txt,.blk.row>.col{flex:1;min-width:0}
+.blk.row>.txt{justify-content:center}
+.col{display:flex;flex-direction:column;gap:2.6cqw;min-height:0}.col>.phg{flex:1}
+.who2{display:flex;align-items:center;gap:2.2cqw}
+.av2{width:7.4cqw;height:7.4cqw;border-radius:50%;background:#141414;color:#fff;font:700 3.1cqw Heebo,sans-serif;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.who2 b{display:block;font:700 2.9cqw/1.2 Heebo,sans-serif;color:#141414}
+.who2 span{display:block;font:500 2.1cqw/1.3 Heebo,sans-serif;color:#7A7A7A;letter-spacing:.05em;text-transform:uppercase}
+.cap.q{font-size:5.2cqw;line-height:1.22;font-weight:500}
+.bigtype .cap{font-size:4.3cqw}.bigtype .cap.q{font-size:6cqw}.bigtype .who2 b{font-size:3.4cqw}
+.phg.duo{grid-template:1fr/1fr 1fr}
+.phg.st2{grid-template:1fr 1fr/1fr}
+.phg.m3l{grid-template:1fr 1fr/1.25fr 1fr}.phg.m3l .cell:first-child{grid-row:1/3}
+.phg.m4h{grid-template:1.7fr 1fr/repeat(3,1fr)}.phg.m4h .cell:first-child{grid-column:1/4}
+.pfoot{display:flex;justify-content:space-between;align-items:center;font:600 1.9cqw Heebo,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#8A8A8A;border-top:.2cqw solid #E2E2E2;padding-top:1.6cqw;flex-shrink:0}
+.pfoot b{font:700 2.6cqw "Frank Ruhl Libre",Georgia,serif;letter-spacing:0;color:#141414}
+.tools{position:absolute;top:1.6cqw;inset-inline-end:1.6cqw;z-index:3;display:flex;gap:6px}
+.tools button{height:32px;padding:0 12px;border-radius:16px;background:rgba(12,13,14,.84);color:#fff;font-size:12.5px;font-weight:600}
+.jopt{display:flex;align-items:center;gap:12px;min-height:48px;font-size:15px}
+.jopt span{flex:1}
 .run{display:flex;justify-content:space-between;font:600 2.1cqw Heebo,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#777;border-bottom:.25cqw solid #1A1A1A;padding-bottom:1.4cqw}
 .blk{flex:1;min-height:0;display:flex;flex-direction:column;gap:2.2cqw}
 .blk+.blk{border-top:.2cqw solid #DDD;padding-top:3cqw}
@@ -188,7 +210,7 @@ img{display:block}
 .mast{text-align:center;display:flex;flex-direction:column;gap:1.6cqw}
 .mast .fam{font-family:"Frank Ruhl Libre",Georgia,serif;font-weight:900;font-size:10.5cqw;line-height:1;letter-spacing:-.02em}
 .mast .rule{display:flex;justify-content:space-between;border-block:.5cqw solid #111;padding:1.3cqw 0;font:600 2.2cqw Heebo,sans-serif;letter-spacing:.07em;text-transform:uppercase}
-.headline{font-family:"Frank Ruhl Libre",Georgia,serif;font-weight:700;font-size:5.4cqw;line-height:1.15;margin:0}
+.headline{font-family:"Frank Ruhl Libre",Georgia,serif;font-weight:700;font-size:5.4cqw;line-height:1.15;margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .foot{font:500 2.4cqw Heebo,sans-serif;color:#555;text-align:center;border-top:.2cqw solid #CCC;padding-top:2cqw}
 .pgrm{position:absolute;top:2cqw;inset-inline-end:2cqw;z-index:2;height:32px;padding:0 12px;border-radius:16px;background:rgba(12,13,14,.82);color:#fff;font-size:12.5px;font-weight:600}
 /* story / wall */
@@ -227,9 +249,9 @@ fr:{logo:"kulam",tabFil:"Le fil",tabFetes:"Fêtes",tabPublish:"Publier",tabJourn
 he:{logo:"כולם",tabFil:"הפיד",tabFetes:"אירועים",tabPublish:"פרסום",tabJournal:"העיתון",tabFamily:"המשפחה",me:"אני",you:"אני",someone:"בן משפחה",journalOf:"עיתון {m}",stripInfo:"{n} תמונות · עוד {d} ימים",stripToday:"{n} תמונות · נסגר היום",inJournal:"בעיתון",addJournal:"לעיתון",likedBy:"{a} אהב/ה",likedByMore:"{a} ועוד {n} אהבו",likesN:"{n} לייקים",seeComments:"לכל {n} התגובות",seeComment:"לתגובה",addComment:"הוספת תגובה…",comments:"תגובות",send:"שליחה",noComments:"עוד אין תגובות. פתחו את השיחה.",like:"אהבתי",comment:"תגובה",options:"אפשרויות",del:"מחיקה",cancel:"ביטול",delConfirm:"למחוק את הפרסום?",close:"סגירה",back:"חזרה",emptyFeedT:"הפיד המשפחתי מתחיל כאן",emptyFeedD:"פרסמו תמונה ראשונה: המשפחה תראה אותה, והיא תוכל להיכנס לעיתון המודפס.",publishFirst:"פרסום תמונה",newPost:"פרסום חדש",publish:"פרסום",addPhotos:"הוספה",caption:"כיתוב",captionPh:"ספרו על הרגע בכמה מילים…",putJournal:"להכניס לעיתון",putJournalD:"יודפס עבור {r} בסוף החודש",event:"אירוע",none:"ללא",place:"מקום",placePh:"הוספת מקום",sending:"שולח {i}/{n}…",published:"פורסם",removePhoto:"הסרת התמונה",fetesT:"אירועים ורגעים",create:"יצירה",newEvent:"אירוע חדש",eventName:"שם האירוע",eventNamePh:"יום ההולדת 40 של דוד",type:"סוג",date:"תאריך",createEvent:"יצירת האירוע",emptyEventsT:"אלבום לכל רגע גדול",emptyEventsD:"לידה, חופשה, יום הולדת, חתונה, מסיבה: כולם מפרסמים באותו מקום, והתמונות היפות נכנסות לעיתון.",t_birth:"לידה",t_holiday:"חופשה",t_birthday:"יום הולדת",t_wedding:"חתונה",t_party:"מסיבה",t_feast:"חג",t_other:"אחר",photos:"תמונות",posts:"פרסומים",people:"משתתפים",members:"בני משפחה",addToEvent:"הוספת תמונות",slideshow:"מצגת",delEvent:"מחיקת האירוע",delEventConfirm:"למחוק את האירוע? התמונות נשארות בפיד.",noPhotosYet:"עוד אין תמונות. היו הראשונים לפרסם.",journalFor:"עבור {r}",closing:"נסגר ב־{d}",editLayout:"עריכת העימוד",done:"סיום",swapHint:"געו בתמונה ואז בתמונה אחרת כדי להחליף ביניהן. שני פרסומים שונים מחליפים מקום.",removeFromJournal:"הסרה",emptyJournalT:"עיתון {m} עדיין ריק",emptyJournalD:"בפרסום, געו ב״לעיתון״. העימוד נעשה לבד, בלי דפים ריקים.",issue:"גיליון {n}",inThisIssue:"בגיליון: {a} זיכרונות, {b} תמונות",printSoon:"הדפסה ומשלוח בדואר: בקרוב.",cover:"שער",pageN:"עמוד {n}",familyDefault:"המשפחה שלנו",edit:"עריכה",invite:"הזמנה",inviteT:"הזמנת המשפחה",inviteRemote:"פתחו את כפתור השיתוף של הדף והוסיפו את בני המשפחה בהרשאת Contributor: הם יוכלו לפרסם, לאהוב ולהגיב.",inviteLocal:"גרסת הניסיון שומרת הכול במכשיר הזה. השיתוף עם כל המשפחה יגיע בגרסה המקוונת.",language:"שפה",settings:"הגדרות",familyName:"שם המשפחה",familyNamePh:"משפחת כהן",recipient:"מי מקבל את העיתון",recipientPh:"סבתא רחל",myName:"השם שלך",myNamePh:"דוד",save:"שמירה",saved:"נשמר",onbT:"צרו את המרחב של המשפחה",onbD:"פיד פרטי לשיתוף תמונות, ובכל חודש עיתון מודפס אמיתי לסבא ולסבתא.",start:"מתחילים",errSave:"השמירה לא הצליחה. נסו שוב.",errFull:"המקום מלא: מחקו תמונות ישנות.",errUpload:"לא הצלחנו לשלוח את התמונה.",readOnly:"אפשר לצפות, לא לפרסם.",offline:"חיבור איטי: ייתכן שחסרים פרסומים אחרונים.",prevMonth:"החודש הקודם",nextMonth:"החודש הבא",by:"מאת {a}",n1photo:"תמונה אחת",nPhotos:"{n} תמונות",recent:"לאחרונה",allPhotos:"כל התמונות",notify:"פעילות",localNote:"גרסת ניסיון: התמונות נשמרות במכשיר הזה."},
 en:{logo:"kulam",tabFil:"Feed",tabFetes:"Events",tabPublish:"Post",tabJournal:"Journal",tabFamily:"Family",me:"Me",you:"You",someone:"A relative",journalOf:"{m} journal",stripInfo:"{n} photos · {d} days left",stripToday:"{n} photos · closes today",inJournal:"In the journal",addJournal:"To journal",likedBy:"Liked by {a}",likedByMore:"Liked by {a} and {n} others",likesN:"{n} likes",seeComments:"View all {n} comments",seeComment:"View 1 comment",addComment:"Add a comment…",comments:"Comments",send:"Send",noComments:"No comments yet. Start the conversation.",like:"Like",comment:"Comment",options:"More options",del:"Delete",cancel:"Cancel",delConfirm:"Delete this post?",close:"Close",back:"Back",emptyFeedT:"Your family feed starts here",emptyFeedD:"Share a first photo: your family will see it, and it can go into the printed journal.",publishFirst:"Share a photo",newPost:"New post",publish:"Share",addPhotos:"Add",caption:"Caption",captionPh:"Tell the moment in a few words…",putJournal:"Put in the journal",putJournalD:"Printed for {r} at the end of the month",event:"Event",none:"None",place:"Place",placePh:"Add a place",sending:"Sending {i}/{n}…",published:"Shared",removePhoto:"Remove photo",fetesT:"Events and moments",create:"Create",newEvent:"New event",eventName:"Event name",eventNamePh:"David's 40th",type:"Type",date:"Date",createEvent:"Create event",emptyEventsT:"One album per big moment",emptyEventsD:"Birth, holidays, birthday, wedding, party: everyone posts in one place, and the best photos go into the journal.",t_birth:"Birth",t_holiday:"Holidays",t_birthday:"Birthday",t_wedding:"Wedding",t_party:"Party",t_feast:"Holiday feast",t_other:"Other",photos:"photos",posts:"posts",people:"people",members:"members",addToEvent:"Add photos",slideshow:"Slideshow",delEvent:"Delete event",delEventConfirm:"Delete this event? Photos stay in the feed.",noPhotosYet:"No photos yet. Be the first to post.",journalFor:"For {r}",closing:"Closes on {d}",editLayout:"Edit layout",done:"Done",swapHint:"Tap a photo, then another, to swap them. Two different posts swap places.",removeFromJournal:"Remove",emptyJournalT:"The {m} journal is empty",emptyJournalD:"On a post, tap “To journal”. The layout builds itself, with no empty pages.",issue:"No. {n}",inThisIssue:"In this issue: {a} memories, {b} photos",printSoon:"Printing and mail delivery: coming soon.",cover:"Cover",pageN:"Page {n}",familyDefault:"Our family",edit:"Edit",invite:"Invite",inviteT:"Invite your family",inviteRemote:"Open this page's Share button and add your relatives as Contributors: they can post, like and comment.",inviteLocal:"This trial version keeps everything on this device. Sharing with the whole family comes with the online version.",language:"Language",settings:"Settings",familyName:"Family name",familyNamePh:"The Cohens",recipient:"Who receives the journal",recipientPh:"Grandma Rachel",myName:"Your first name",myNamePh:"William",save:"Save",saved:"Saved",onbT:"Create your family's space",onbD:"A private feed to share your photos, and every month a real printed journal for the grandparents.",start:"Start",errSave:"Saving failed. Please try again.",errFull:"Storage is full: delete older photos.",errUpload:"The photo could not be sent.",readOnly:"You can look, but not post.",offline:"Slow connection: the latest posts may be missing.",prevMonth:"Previous month",nextMonth:"Next month",by:"By {a}",n1photo:"1 photo",nPhotos:"{n} photos",recent:"Recent",allPhotos:"All photos",notify:"Activity",localNote:"Trial version: your photos stay on this device."}
 };
-Object.assign(I18N.fr,{errFormat:"Une photo n'a pas pu être lue. Choisissez-la en JPEG ou en PNG.",joinT:"Rejoindre {f}",joinD:"Le journal de famille pour {r}. Entrez votre prénom pour voir et partager les photos.",join:"Rejoindre",badLink:"Ce lien d'invitation ne marche plus. Demandez-en un nouveau, ou créez l'espace de votre famille.",inviteCloud:"Envoyez ce lien à vos proches : ils entrent dans la famille avec leur prénom, sans mot de passe.",copyLink:"Copier le lien",copied:"Lien copié",shareWA:"Envoyer sur WhatsApp",shareMore:"Partager…",shareMsg:"Rejoins {f} sur Kulam, notre journal de famille : ",newLink:"Créer un nouveau lien",newLinkD:"L'ancien lien ne marchera plus pour les nouveaux venus.",logout:"Se déconnecter de cet appareil",logoutD:"Vous pourrez revenir avec le lien d'invitation de la famille.",errNet:"Pas de connexion. Réessayez.",createInstead:"Créer un nouvel espace"});
-Object.assign(I18N.he,{errFormat:"לא הצלחנו לקרוא תמונה. בחרו אותה כ־JPEG או PNG.",joinT:"הצטרפות ל{f}",joinD:"העיתון המשפחתי עבור {r}. הקלידו את השם שלכם כדי לראות ולשתף תמונות.",join:"הצטרפות",badLink:"הקישור כבר לא פעיל. בקשו קישור חדש, או צרו מרחב משפחתי.",inviteCloud:"שלחו את הקישור לבני המשפחה: הם נכנסים עם השם שלהם, בלי סיסמה.",copyLink:"העתקת הקישור",copied:"הקישור הועתק",shareWA:"שליחה בוואטסאפ",shareMore:"שיתוף…",shareMsg:"הצטרפו ל{f} בכולם, העיתון המשפחתי שלנו: ",newLink:"יצירת קישור חדש",newLinkD:"הקישור הישן יפסיק לעבוד למצטרפים חדשים.",logout:"התנתקות מהמכשיר הזה",logoutD:"אפשר לחזור עם קישור ההזמנה של המשפחה.",errNet:"אין חיבור. נסו שוב.",createInstead:"יצירת מרחב חדש"});
-Object.assign(I18N.en,{errFormat:"A photo could not be read. Pick it as JPEG or PNG.",joinT:"Join {f}",joinD:"The family journal for {r}. Enter your first name to see and share photos.",join:"Join",badLink:"This invite link no longer works. Ask for a new one, or create your family's space.",inviteCloud:"Send this link to your relatives: they join the family with their first name, no password.",copyLink:"Copy link",copied:"Link copied",shareWA:"Send on WhatsApp",shareMore:"Share…",shareMsg:"Join {f} on Kulam, our family journal: ",newLink:"Create a new link",newLinkD:"The old link will stop working for newcomers.",logout:"Sign out of this device",logoutD:"You can come back with the family invite link.",errNet:"No connection. Please try again.",createInstead:"Create a new space"});
+Object.assign(I18N.fr,{layout:"Mise en page",bigType:"Gros caractères",bigTypeD:"Plus facile à lire pour les grands-parents",errFormat:"Une photo n'a pas pu être lue. Choisissez-la en JPEG ou en PNG.",joinT:"Rejoindre {f}",joinD:"Le journal de famille pour {r}. Entrez votre prénom pour voir et partager les photos.",join:"Rejoindre",badLink:"Ce lien d'invitation ne marche plus. Demandez-en un nouveau, ou créez l'espace de votre famille.",inviteCloud:"Envoyez ce lien à vos proches : ils entrent dans la famille avec leur prénom, sans mot de passe.",copyLink:"Copier le lien",copied:"Lien copié",shareWA:"Envoyer sur WhatsApp",shareMore:"Partager…",shareMsg:"Rejoins {f} sur Kulam, notre journal de famille : ",newLink:"Créer un nouveau lien",newLinkD:"L'ancien lien ne marchera plus pour les nouveaux venus.",logout:"Se déconnecter de cet appareil",logoutD:"Vous pourrez revenir avec le lien d'invitation de la famille.",errNet:"Pas de connexion. Réessayez.",createInstead:"Créer un nouvel espace"});
+Object.assign(I18N.he,{layout:"עימוד",bigType:"אותיות גדולות",bigTypeD:"קל יותר לקריאה לסבא ולסבתא",errFormat:"לא הצלחנו לקרוא תמונה. בחרו אותה כ־JPEG או PNG.",joinT:"הצטרפות ל{f}",joinD:"העיתון המשפחתי עבור {r}. הקלידו את השם שלכם כדי לראות ולשתף תמונות.",join:"הצטרפות",badLink:"הקישור כבר לא פעיל. בקשו קישור חדש, או צרו מרחב משפחתי.",inviteCloud:"שלחו את הקישור לבני המשפחה: הם נכנסים עם השם שלהם, בלי סיסמה.",copyLink:"העתקת הקישור",copied:"הקישור הועתק",shareWA:"שליחה בוואטסאפ",shareMore:"שיתוף…",shareMsg:"הצטרפו ל{f} בכולם, העיתון המשפחתי שלנו: ",newLink:"יצירת קישור חדש",newLinkD:"הקישור הישן יפסיק לעבוד למצטרפים חדשים.",logout:"התנתקות מהמכשיר הזה",logoutD:"אפשר לחזור עם קישור ההזמנה של המשפחה.",errNet:"אין חיבור. נסו שוב.",createInstead:"יצירת מרחב חדש"});
+Object.assign(I18N.en,{layout:"Layout",bigType:"Large print",bigTypeD:"Easier to read for grandparents",errFormat:"A photo could not be read. Pick it as JPEG or PNG.",joinT:"Join {f}",joinD:"The family journal for {r}. Enter your first name to see and share photos.",join:"Join",badLink:"This invite link no longer works. Ask for a new one, or create your family's space.",inviteCloud:"Send this link to your relatives: they join the family with their first name, no password.",copyLink:"Copy link",copied:"Link copied",shareWA:"Send on WhatsApp",shareMore:"Share…",shareMsg:"Join {f} on Kulam, our family journal: ",newLink:"Create a new link",newLinkD:"The old link will stop working for newcomers.",logout:"Sign out of this device",logoutD:"You can come back with the family invite link.",errNet:"No connection. Please try again.",createInstead:"Create a new space"});
 const LOC = {fr:"fr-FR",he:"he-IL",en:"en-GB"};
 const TYPES = ["birth","holiday","birthday","wedding","party","feast","other"];
 let lang = lsGet("kulam.lang") || ((navigator.language||"").startsWith("he") ? "he" : (navigator.language||"").startsWith("en") ? "en" : "fr");
@@ -716,7 +738,7 @@ function jPosts(key){
 }
 function chunk(photos){ const n = photos.length; if (n <= 4) return [photos]; const k = Math.ceil(n/4), out = []; let i = 0; for (let c = 0; c < k; c++){ const size = Math.round((n - i)/(k - c)); out.push(photos.slice(i, i+size)); i += size; } return out; }
 function paginate(list){
-  const blocks = []; list.forEach(p => chunk(p.photos).forEach((ph, i) => blocks.push({p, photos:ph, first:i===0})));
+  const blocks = []; list.forEach(p => chunk(p.photos).forEach((ph, i) => blocks.push({p, photos:ph, first:i===0, key:p.id+":"+i})));
   const pages = [];
   for (let i = 0; i < blocks.length; i++){ const b = blocks[i], nx = blocks[i+1];
     if (b.photos.length === 1 && nx && nx.photos.length === 1 && (b.p.caption||"").length < 260 && (nx.p.caption||"").length < 260){ pages.push([b, nx]); i++; } else pages.push([b]); }
@@ -734,10 +756,13 @@ function viewJournal(){
       h("span",{class:"m"}, t("inThisIssue",{a:list.length, b:nPh})), h("span",{class:"m"}, t("printSoon"))));
   wrap.append(head);
   if (!list.length){ wrap.append(h("div",{class:"empty", style:"padding-top:24px"}, h("div",{class:"circ"}, ic("book",40)), h("h2",null, t("emptyJournalT",{m:monthLabel(key)})), h("p",null, t("emptyJournalD")))); return wrap; }
+  const jd = jDoc(key);
+  if (S.canWrite){ const sw = h("button",{class:"sw", role:"switch", "aria-checked":String(!!jd.big), "aria-label":t("bigType"), onclick:()=>saveJ(key, d => { d.big = !d.big; })});
+    head.append(h("div",{class:"jopt"}, h("span",null, t("bigType"), h("br"), h("small",{style:"color:#6B6F76;font-size:12.5px"}, t("bigTypeD"))), sw)); }
   if (S.canWrite) head.append(jEdit ? h("div",{style:"display:flex;flex-direction:column;gap:8px"}, h("div",{class:"hint"}, t("swapHint")), h("button",{class:"btn dark wide", onclick:()=>{ jEdit = false; jSel = null; render(); }}, t("done")))
     : h("button",{class:"btn gr wide", onclick:()=>{ jEdit = true; render(); }}, t("editLayout")));
   const pages = paginate(list), issue = issueNo(key);
-  const box = h("div",{class:"pages"+(jEdit?" edit":"")});
+  const box = h("div",{class:"pages"+(jEdit?" edit":"")+(jd.big?" bigtype":"")});
   box.append(coverPage(key, list, issue), h("div",{class:"pglab"}, t("cover")));
   pages.forEach((pg, i) => box.append(contentPage(key, pg, i+2), h("div",{class:"pglab"}, t("pageN",{n:i+2}))));
   wrap.append(box);
@@ -748,8 +773,8 @@ function coverPage(key, list, issue){
   const best = list.slice().sort((a,b) => likesOf(b.id).length - likesOf(a.id).length || (a.at||0)-(b.at||0))[0];
   return h("div",{class:"page"}, h("div",{class:"pin"},
     h("div",{class:"mast"}, h("div",{class:"fam"}, famName()), h("div",{class:"rule"}, h("span",null, t("issue",{n:issue})), h("span",null, monthLabel(key)), h("span",null, t("journalFor",{r:recip()})))),
-    h("div",{class:"phg n1"}, cell(best, best.photos[0], key)),
-    best.caption ? h("p",{class:"headline"}, best.caption.length > 140 ? best.caption.slice(0,137) + "…" : best.caption) : null,
+    h("div",{class:"phg n1 bleed"}, cell(best, best.photos[0], key)),
+    best.caption ? h("p",{class:"headline", dir:"auto"}, best.caption.length > 140 ? best.caption.slice(0,137) + "…" : best.caption) : null,
     h("div",{class:"meta"}, t("by",{a:name(best.author)}) + " · " + fmtDate(new Date(best.at))),
     h("div",{class:"foot"}, t("inThisIssue",{a:list.length, b:list.reduce((s,p)=>s+p.photos.length,0)}))));
 }
@@ -767,15 +792,50 @@ async function pick(p, ph, key){
   else { const i = d.order.indexOf(a.pid), j = d.order.indexOf(p.id); [d.order[i], d.order[j]] = [d.order[j], d.order[i]]; }
   try { await put("meta", "journal-"+key, d); } catch(e){ fail(e); render(); }
 }
+function orient(ph){ const r = (ph.h||1)/(ph.w||1); return r > 1.12 ? "P" : r < .89 ? "L" : "S"; }
+function variants(b, pair){
+  const n = b.photos.length, o = b.photos.map(orient);
+  if (pair) return o[0] === "L" ? ["stack","side"] : ["side","stack"];
+  if (n === 1) return o[0] === "P" ? ["side","hero","framed"] : ["hero","framed","side"];
+  if (n === 2) return o.every(x=>x==="P") ? ["duo","side2","st2"] : o.every(x=>x==="L") ? ["st2","duo"] : ["side2","duo","st2"];
+  if (n === 3) return o[0] === "P" ? ["m3l","m3t"] : ["m3t","m3l"];
+  return ["m4","m4h"];
+}
+async function saveJ(key, fn){ const d = JSON.parse(JSON.stringify(jDoc(key))); if (!d.order) d.order = jPosts(key).map(x=>x.id); fn(d); try { await put("meta","journal-"+key, d); } catch(e){ fail(e); } }
+function txtBlock(b, quote){
+  const p = b.p, sub = [fmtDate(new Date(p.at)), p.place].filter(Boolean).join(" · ");
+  return h("div",{class:"txt"},
+    h("div",{class:"who2"}, h("div",{class:"av2"}, initial(p.author)), h("div",null, h("b",null, name(p.author)), h("span",null, sub))),
+    p.caption ? h("p",{class:"cap"+(quote?" q":""), dir:"auto"}, p.caption) : null);
+}
+function blockEl(key, b, ctx){
+  const vs = variants(b, ctx.pair), d = jDoc(key), idx = ((d.tpl && d.tpl[b.key]) || 0) % vs.length, v = vs[idx];
+  const cells = b.photos.map(ph => cell(b.p, ph, key));
+  const quote = ctx.single && (b.p.caption||"").length > 0 && (b.p.caption||"").length < 110;
+  const tx = b.first ? txtBlock(b, quote) : null;
+  let el;
+  if (v === "hero") el = h("div",{class:"blk"}, h("div",{class:"phg n1 bleed"+(ctx.top?" bleedT":"")}, cells), tx);
+  else if (v === "framed" || v === "stack") el = h("div",{class:"blk"}, h("div",{class:"phg n1"}, cells), tx);
+  else if (v === "side") el = h("div",{class:"blk row"+(ctx.alt?" rev":"")}, h("div",{class:"phg n1"}, cells), tx || h("div"));
+  else if (v === "duo") el = h("div",{class:"blk"}, h("div",{class:"phg duo"}, cells), tx);
+  else if (v === "st2") el = h("div",{class:"blk"}, h("div",{class:"phg st2"}, cells), tx);
+  else if (v === "side2"){ const pi = Math.max(0, b.photos.findIndex(x => orient(x) === "P")); const other = cells.filter((_,i)=>i!==pi);
+    el = h("div",{class:"blk row"}, h("div",{class:"phg n1"}, cells[pi]), h("div",{class:"col"}, h("div",{class:"phg n1"}, other), tx)); }
+  else if (v === "m3l") el = h("div",{class:"blk"}, h("div",{class:"phg m3l"}, cells), tx);
+  else if (v === "m3t") el = h("div",{class:"blk"}, h("div",{class:"phg n3"}, cells), tx);
+  else if (v === "m4h") el = h("div",{class:"blk"}, h("div",{class:"phg m4h"}, cells), tx);
+  else el = h("div",{class:"blk"}, h("div",{class:"phg n4"}, cells), tx);
+  el.style.position = "relative";
+  if (jEdit) el.append(h("div",{class:"tools"},
+    vs.length > 1 ? h("button",{onclick:()=>saveJ(key, dd => { dd.tpl = dd.tpl || {}; dd.tpl[b.key] = (idx + 1) % vs.length; })}, t("layout") + " " + (idx+1) + "/" + vs.length) : null,
+    b.first ? h("button",{onclick:()=>toggleJournal(b.p)}, t("removeFromJournal")) : null));
+  return el;
+}
 function contentPage(key, blocks, num){
+  const pair = blocks.length === 2;
   return h("div",{class:"page"}, h("div",{class:"pin"},
-    h("div",{class:"run"}, h("span",null, famName()), h("span",null, monthLabel(key)), h("span",null, num)),
-    blocks.map(b => { const n = b.photos.length, land = n === 2 && b.photos.every(x => (x.w||1) < (x.h||1));
-      return h("div",{class:"blk", style:"position:relative"},
-        jEdit && b.first ? h("button",{class:"pgrm", onclick:()=>toggleJournal(b.p)}, t("removeFromJournal")) : null,
-        h("div",{class:"phg n"+n+(land?" side":"")}, b.photos.map(ph => cell(b.p, ph, key))),
-        b.first ? h("div",{class:"meta"}, [name(b.p.author), b.p.place, fmtDate(new Date(b.p.at))].filter(Boolean).join(" · ")) : null,
-        b.first && b.p.caption ? h("p",{class:"cap"}, b.p.caption) : null); })));
+    blocks.map((b, i) => blockEl(key, b, {pair, single:!pair, top:i===0, alt: pair && i===1})),
+    h("div",{class:"pfoot"}, h("span",null, famName() + " · " + monthLabel(key)), h("b",null, num))));
 }
 
 /* ----- la famille ----- */
