@@ -2,10 +2,17 @@
 <html lang="fr" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kulam, le journal de famille</title>
 <meta name="claude:search" content="Une appli de famille privée, comme un réseau social photo : fil avec stories, publications, j'aime et commentaires, albums par évènement (naissance, vacances, anniversaire, mariage), et un journal mensuel mis en page automatiquement pour les grands-parents. Design blanc et sobre, en français, hébreu et anglais.">
 <meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kulam">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Frank+Ruhl+Libre:wght@500;700;900&display=swap">
@@ -21,14 +28,14 @@ img{display:block}
 .ic{display:inline-flex;flex-shrink:0}.ic svg{width:100%;height:100%}
 [dir=rtl] .flip{transform:scaleX(-1)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.shell{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;padding-bottom:calc(var(--nav) + 8px)}
+.shell{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;padding-bottom:calc(var(--nav) + 8px + env(safe-area-inset-bottom))}
 @media (min-width:520px){.shell{border-inline:1px solid var(--line)}}
-.top{position:sticky;top:0;z-index:20;background:#fff;height:52px;display:flex;align-items:center;justify-content:space-between;padding-inline:16px 6px}
+.top{position:sticky;top:0;z-index:20;background:#fff;height:calc(52px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);display:flex;align-items:center;justify-content:space-between;padding-inline:16px 6px}
 .logo{font-size:25px;font-weight:800;letter-spacing:-.8px}
 .ttl{font-size:20px;font-weight:700}
 .ib{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:22px;position:relative}
 .ib:active{opacity:.5}
-.nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:0 auto;height:var(--nav);background:#fff;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-around;z-index:30}
+.nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:0 auto;height:calc(var(--nav) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#fff;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-around;z-index:30}
 .nav button{width:52px;height:48px;display:flex;align-items:center;justify-content:center}
 .av{border-radius:50%;background:#EFEFEF;color:var(--mute);display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0;overflow:hidden}
 /* stories */
@@ -50,7 +57,7 @@ img{display:block}
 .ph .who b{font-size:13.5px;font-weight:600}
 .ph .who span{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .media{position:relative;background:var(--soft)}
-.car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.car{touch-action:pan-x pan-y;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .car::-webkit-scrollbar{display:none}
 .car>div{flex:0 0 100%;scroll-snap-align:center;position:relative}
 .car img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
@@ -80,7 +87,7 @@ img{display:block}
 .btn.dark{background:var(--ink)}
 .lnk{color:var(--blue);font-weight:600;font-size:15px;min-height:44px;padding:0 10px;display:inline-flex;align-items:center}
 /* overlays */
-.ov{position:fixed;top:0;bottom:0;left:0;right:0;max-width:480px;margin:0 auto;background:#fff;z-index:50;display:flex;flex-direction:column;animation:up .22s ease-out}
+.ov{position:fixed;top:0;bottom:0;left:0;right:0;max-width:480px;margin:0 auto;background:#fff;z-index:50;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);animation:up .22s ease-out}
 @keyframes up{from{transform:translateY(24px);opacity:0}}
 .ov .bar{height:52px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 4px;border-bottom:1px solid var(--line)}
 .ov .bar h2{margin:0;font-size:16px;font-weight:700;flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -97,7 +104,7 @@ img{display:block}
 .row2{display:flex;align-items:center;gap:12px;min-height:54px;padding:0 16px;border-bottom:1px solid var(--line)}
 .row2 .lab{flex:1;display:flex;flex-direction:column;line-height:1.3;font-size:15px;min-width:0}
 .row2 .lab small{font-size:12.5px;color:var(--mute)}
-.row2 select,.row2 input{border:0;background:none;font-size:15px;color:var(--mute);text-align:end;max-width:58%;outline:none;padding:12px 0}
+.row2 select,.row2 input{border:0;background:none;font-size:16px;color:var(--mute);text-align:end;max-width:58%;outline:none;padding:12px 0}
 .sw{width:48px;height:30px;border-radius:15px;background:#DBDBDB;position:relative;flex-shrink:0;transition:background .2s}
 .sw::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:12px;background:#fff;transition:inset-inline-start .2s}
 .sw[aria-checked=true]{background:var(--ink)}.sw[aria-checked=true]::after{inset-inline-start:21px}
@@ -119,7 +126,7 @@ img{display:block}
 .pk .x span{background:rgba(0,0,0,.6);border-radius:50%;padding:4px}
 .addpk{width:96px;height:96px;border-radius:8px;border:1px dashed #BDBDBD;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer}
 .capt{display:block;padding:4px 16px 12px;border-bottom:1px solid var(--line)}
-.capt textarea{width:100%;border:0;resize:none;min-height:84px;font-size:15.5px;line-height:1.45;outline:none}
+.capt textarea{width:100%;border:0;resize:none;min-height:84px;font-size:16px;line-height:1.45;outline:none}
 .progress{padding:12px 16px;font-size:14px;color:var(--mute);text-align:center}
 /* grid */
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
@@ -186,10 +193,10 @@ img{display:block}
 .pgrm{position:absolute;top:2cqw;inset-inline-end:2cqw;z-index:2;height:32px;padding:0 12px;border-radius:16px;background:rgba(12,13,14,.82);color:#fff;font-size:12.5px;font-weight:600}
 /* story / wall */
 .dark{background:#000;color:#fff}
-.stbars{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:4px;z-index:3}
+.stbars{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:4px;z-index:3}
 .stbars i{flex:1;height:2.5px;border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden}
 .stbars i b{display:block;height:100%;width:0;background:#fff}
-.sthead{position:absolute;top:22px;left:0;right:0;display:flex;align-items:center;gap:10px;padding:0 6px 0 14px;z-index:3;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.sthead{position:absolute;top:calc(22px + env(safe-area-inset-top));left:0;right:0;display:flex;align-items:center;gap:10px;padding:0 6px 0 14px;z-index:3;text-shadow:0 1px 3px rgba(0,0,0,.4)}
 .stimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .sttap{position:absolute;top:70px;bottom:0;width:40%;z-index:2}
 .stcap{position:absolute;left:0;right:0;bottom:0;padding:40px 18px 28px;background:linear-gradient(transparent,rgba(0,0,0,.6));font-size:15px;line-height:1.45;z-index:2}
@@ -200,8 +207,8 @@ img{display:block}
 .cmt .av{width:34px;height:34px;font-size:13px}
 .cmt time{display:block;font-size:12px;color:var(--mute);margin-top:2px}
 .cbar{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-top:1px solid var(--line)}
-.cbar input{flex:1;border:1px solid var(--line2);border-radius:22px;height:44px;padding:0 16px;font-size:15px;outline:none}
-.toast{position:fixed;left:50%;bottom:calc(var(--nav) + 16px);transform:translateX(-50%);background:#262626;color:#fff;padding:11px 16px;border-radius:10px;font-size:14px;z-index:90;max-width:90vw;animation:fade .2s}
+.cbar input{flex:1;min-width:0;border:1px solid var(--line2);border-radius:22px;height:44px;padding:0 16px;font-size:16px;outline:none}
+.toast{position:fixed;left:50%;bottom:calc(var(--nav) + 16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#262626;color:#fff;padding:11px 16px;border-radius:10px;font-size:14px;z-index:90;max-width:90vw;animation:fade .2s}
 .note{margin:8px 16px;padding:10px 14px;border-radius:10px;background:#FFF4E5;font-size:13.5px;line-height:1.4}
 .splash{min-height:100vh;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;letter-spacing:-1px}
 .onb{max-width:480px;margin:0 auto;padding:56px 8px 32px;display:flex;flex-direction:column;gap:6px}
@@ -216,10 +223,13 @@ img{display:block}
 "use strict";
 /* ---------- textes ---------- */
 const I18N = {
-fr:{logo:"kulam",tabFil:"Le fil",tabFetes:"Fêtes",tabPublish:"Publier",tabJournal:"Le journal",tabFamily:"La famille",me:"Moi",you:"Vous",someone:"Un proche",journalOf:"Journal de {m}",stripInfo:"{n} photos · bouclage dans {d} j",stripToday:"{n} photos · bouclage aujourd'hui",inJournal:"Dans le journal",addJournal:"Au journal",likedBy:"Aimé par {a}",likedByMore:"Aimé par {a} et {n} autres",likesN:"{n} j'aime",seeComments:"Voir les {n} commentaires",seeComment:"Voir le commentaire",addComment:"Ajouter un commentaire…",comments:"Commentaires",send:"Envoyer",noComments:"Pas encore de commentaire. Lancez la conversation.",like:"J'aime",comment:"Commenter",options:"Plus d'options",del:"Supprimer",cancel:"Annuler",delConfirm:"Supprimer cette publication ?",close:"Fermer",back:"Retour",emptyFeedT:"Le fil de la famille commence ici",emptyFeedD:"Publiez une première photo : vos proches la verront, et elle pourra partir dans le journal papier.",publishFirst:"Publier une photo",newPost:"Nouvelle publication",publish:"Publier",addPhotos:"Ajouter",caption:"Légende",captionPh:"Racontez le moment en quelques mots…",putJournal:"Mettre dans le journal",putJournalD:"Imprimé pour {r} à la fin du mois",event:"Évènement",none:"Aucun",place:"Lieu",placePh:"Ajouter un lieu",sending:"Envoi {i}/{n}…",published:"Publié",removePhoto:"Retirer la photo",fetesT:"Fêtes et moments",create:"Créer",newEvent:"Nouvel évènement",eventName:"Nom de l'évènement",eventNamePh:"Les 40 ans de David",type:"Type",date:"Date",createEvent:"Créer l'évènement",emptyEventsT:"Un album par grand moment",emptyEventsD:"Naissance, vacances, anniversaire, mariage, soirée : tout le monde publie au même endroit, et les plus belles photos partent dans le journal.",t_birth:"Naissance",t_holiday:"Vacances",t_birthday:"Anniversaire",t_wedding:"Mariage",t_party:"Soirée",t_feast:"Fête",t_other:"Autre",photos:"photos",posts:"publications",people:"participants",members:"membres",addToEvent:"Ajouter des photos",slideshow:"Diaporama",delEvent:"Supprimer l'évènement",delEventConfirm:"Supprimer l'évènement ? Les photos restent dans le fil.",noPhotosYet:"Pas encore de photo. Soyez le premier à publier.",journalFor:"Pour {r}",closing:"Bouclage le {d}",editLayout:"Modifier la mise en page",done:"Terminé",swapHint:"Touchez une photo, puis une autre, pour les échanger. Deux publications différentes échangent leur place.",removeFromJournal:"Retirer",emptyJournalT:"Le journal de {m} est vide",emptyJournalD:"Sur une publication, touchez « Au journal ». La mise en page se fait toute seule, sans page vide.",issue:"N° {n}",inThisIssue:"Dans ce numéro : {a} souvenirs, {b} photos",printSoon:"Impression et envoi par la poste : bientôt.",cover:"Couverture",pageN:"Page {n}",familyDefault:"Notre famille",edit:"Modifier",invite:"Inviter",inviteT:"Inviter la famille",inviteRemote:"Ouvrez le bouton Partager de cette page et ajoutez vos proches avec le droit Contributeur : ils pourront publier, aimer et commenter.",inviteLocal:"Cette version d'essai garde tout sur cet appareil. Le partage avec toute la famille arrive avec la version en ligne.",language:"Langue",settings:"Réglages",familyName:"Nom de la famille",familyNamePh:"Famille Cohen",recipient:"Qui reçoit le journal",recipientPh:"Mamie Rachel",myName:"Votre prénom",myNamePh:"William",save:"Enregistrer",saved:"Enregistré",onbT:"Créez l'espace de votre famille",onbD:"Un fil privé pour partager vos photos, et chaque mois un vrai journal papier pour les grands-parents.",start:"Commencer",errSave:"L'enregistrement n'a pas marché. Réessayez.",errFull:"L'espace est plein : supprimez d'anciennes photos.",errUpload:"La photo n'a pas pu être envoyée.",readOnly:"Vous pouvez regarder, mais pas publier.",offline:"Connexion lente : les dernières publications peuvent manquer.",prevMonth:"Mois précédent",nextMonth:"Mois suivant",by:"Par {a}",n1photo:"1 photo",nPhotos:"{n} photos",recent:"Récent",allPhotos:"Toutes les photos",notify:"Activité",localNote:"Version d'essai : vos photos restent sur cet appareil."},
-he:{logo:"כולם",tabFil:"הפיד",tabFetes:"אירועים",tabPublish:"פרסום",tabJournal:"העיתון",tabFamily:"המשפחה",me:"אני",you:"אני",someone:"בן משפחה",journalOf:"עיתון {m}",stripInfo:"{n} תמונות · נסגר בעוד {d} ימים",stripToday:"{n} תמונות · נסגר היום",inJournal:"בעיתון",addJournal:"לעיתון",likedBy:"{a} אהב/ה",likedByMore:"{a} ועוד {n} אהבו",likesN:"{n} לייקים",seeComments:"לכל {n} התגובות",seeComment:"לתגובה",addComment:"הוספת תגובה…",comments:"תגובות",send:"שליחה",noComments:"עוד אין תגובות. פתחו את השיחה.",like:"אהבתי",comment:"תגובה",options:"אפשרויות",del:"מחיקה",cancel:"ביטול",delConfirm:"למחוק את הפרסום?",close:"סגירה",back:"חזרה",emptyFeedT:"הפיד המשפחתי מתחיל כאן",emptyFeedD:"פרסמו תמונה ראשונה: המשפחה תראה אותה, והיא תוכל להיכנס לעיתון המודפס.",publishFirst:"פרסום תמונה",newPost:"פרסום חדש",publish:"פרסום",addPhotos:"הוספה",caption:"כיתוב",captionPh:"ספרו על הרגע בכמה מילים…",putJournal:"להכניס לעיתון",putJournalD:"יודפס עבור {r} בסוף החודש",event:"אירוע",none:"ללא",place:"מקום",placePh:"הוספת מקום",sending:"שולח {i}/{n}…",published:"פורסם",removePhoto:"הסרת התמונה",fetesT:"אירועים ורגעים",create:"יצירה",newEvent:"אירוע חדש",eventName:"שם האירוע",eventNamePh:"יום ההולדת 40 של דוד",type:"סוג",date:"תאריך",createEvent:"יצירת האירוע",emptyEventsT:"אלבום לכל רגע גדול",emptyEventsD:"לידה, חופשה, יום הולדת, חתונה, מסיבה: כולם מפרסמים באותו מקום, והתמונות היפות נכנסות לעיתון.",t_birth:"לידה",t_holiday:"חופשה",t_birthday:"יום הולדת",t_wedding:"חתונה",t_party:"מסיבה",t_feast:"חג",t_other:"אחר",photos:"תמונות",posts:"פרסומים",people:"משתתפים",members:"בני משפחה",addToEvent:"הוספת תמונות",slideshow:"מצגת",delEvent:"מחיקת האירוע",delEventConfirm:"למחוק את האירוע? התמונות נשארות בפיד.",noPhotosYet:"עוד אין תמונות. היו הראשונים לפרסם.",journalFor:"עבור {r}",closing:"נסגר ב־{d}",editLayout:"עריכת העימוד",done:"סיום",swapHint:"געו בתמונה ואז בתמונה אחרת כדי להחליף ביניהן. שני פרסומים שונים מחליפים מקום.",removeFromJournal:"הסרה",emptyJournalT:"עיתון {m} עדיין ריק",emptyJournalD:"בפרסום, געו ב״לעיתון״. העימוד נעשה לבד, בלי דפים ריקים.",issue:"גיליון {n}",inThisIssue:"בגיליון: {a} זיכרונות, {b} תמונות",printSoon:"הדפסה ומשלוח בדואר: בקרוב.",cover:"שער",pageN:"עמוד {n}",familyDefault:"המשפחה שלנו",edit:"עריכה",invite:"הזמנה",inviteT:"הזמנת המשפחה",inviteRemote:"פתחו את כפתור השיתוף של הדף והוסיפו את בני המשפחה בהרשאת Contributor: הם יוכלו לפרסם, לאהוב ולהגיב.",inviteLocal:"גרסת הניסיון שומרת הכול במכשיר הזה. השיתוף עם כל המשפחה יגיע בגרסה המקוונת.",language:"שפה",settings:"הגדרות",familyName:"שם המשפחה",familyNamePh:"משפחת כהן",recipient:"מי מקבל את העיתון",recipientPh:"סבתא רחל",myName:"השם שלך",myNamePh:"דוד",save:"שמירה",saved:"נשמר",onbT:"צרו את המרחב של המשפחה",onbD:"פיד פרטי לשיתוף תמונות, ובכל חודש עיתון מודפס אמיתי לסבא ולסבתא.",start:"מתחילים",errSave:"השמירה לא הצליחה. נסו שוב.",errFull:"המקום מלא: מחקו תמונות ישנות.",errUpload:"לא הצלחנו לשלוח את התמונה.",readOnly:"אפשר לצפות, לא לפרסם.",offline:"חיבור איטי: ייתכן שחסרים פרסומים אחרונים.",prevMonth:"החודש הקודם",nextMonth:"החודש הבא",by:"מאת {a}",n1photo:"תמונה אחת",nPhotos:"{n} תמונות",recent:"לאחרונה",allPhotos:"כל התמונות",notify:"פעילות",localNote:"גרסת ניסיון: התמונות נשמרות במכשיר הזה."},
-en:{logo:"kulam",tabFil:"Feed",tabFetes:"Events",tabPublish:"Post",tabJournal:"Journal",tabFamily:"Family",me:"Me",you:"You",someone:"A relative",journalOf:"{m} journal",stripInfo:"{n} photos · closes in {d} days",stripToday:"{n} photos · closes today",inJournal:"In the journal",addJournal:"To journal",likedBy:"Liked by {a}",likedByMore:"Liked by {a} and {n} others",likesN:"{n} likes",seeComments:"View all {n} comments",seeComment:"View 1 comment",addComment:"Add a comment…",comments:"Comments",send:"Send",noComments:"No comments yet. Start the conversation.",like:"Like",comment:"Comment",options:"More options",del:"Delete",cancel:"Cancel",delConfirm:"Delete this post?",close:"Close",back:"Back",emptyFeedT:"Your family feed starts here",emptyFeedD:"Share a first photo: your family will see it, and it can go into the printed journal.",publishFirst:"Share a photo",newPost:"New post",publish:"Share",addPhotos:"Add",caption:"Caption",captionPh:"Tell the moment in a few words…",putJournal:"Put in the journal",putJournalD:"Printed for {r} at the end of the month",event:"Event",none:"None",place:"Place",placePh:"Add a place",sending:"Sending {i}/{n}…",published:"Shared",removePhoto:"Remove photo",fetesT:"Events and moments",create:"Create",newEvent:"New event",eventName:"Event name",eventNamePh:"David's 40th",type:"Type",date:"Date",createEvent:"Create event",emptyEventsT:"One album per big moment",emptyEventsD:"Birth, holidays, birthday, wedding, party: everyone posts in one place, and the best photos go into the journal.",t_birth:"Birth",t_holiday:"Holidays",t_birthday:"Birthday",t_wedding:"Wedding",t_party:"Party",t_feast:"Holiday feast",t_other:"Other",photos:"photos",posts:"posts",people:"people",members:"members",addToEvent:"Add photos",slideshow:"Slideshow",delEvent:"Delete event",delEventConfirm:"Delete this event? Photos stay in the feed.",noPhotosYet:"No photos yet. Be the first to post.",journalFor:"For {r}",closing:"Closes on {d}",editLayout:"Edit layout",done:"Done",swapHint:"Tap a photo, then another, to swap them. Two different posts swap places.",removeFromJournal:"Remove",emptyJournalT:"The {m} journal is empty",emptyJournalD:"On a post, tap “To journal”. The layout builds itself, with no empty pages.",issue:"No. {n}",inThisIssue:"In this issue: {a} memories, {b} photos",printSoon:"Printing and mail delivery: coming soon.",cover:"Cover",pageN:"Page {n}",familyDefault:"Our family",edit:"Edit",invite:"Invite",inviteT:"Invite your family",inviteRemote:"Open this page's Share button and add your relatives as Contributors: they can post, like and comment.",inviteLocal:"This trial version keeps everything on this device. Sharing with the whole family comes with the online version.",language:"Language",settings:"Settings",familyName:"Family name",familyNamePh:"The Cohens",recipient:"Who receives the journal",recipientPh:"Grandma Rachel",myName:"Your first name",myNamePh:"William",save:"Save",saved:"Saved",onbT:"Create your family's space",onbD:"A private feed to share your photos, and every month a real printed journal for the grandparents.",start:"Start",errSave:"Saving failed. Please try again.",errFull:"Storage is full: delete older photos.",errUpload:"The photo could not be sent.",readOnly:"You can look, but not post.",offline:"Slow connection: the latest posts may be missing.",prevMonth:"Previous month",nextMonth:"Next month",by:"By {a}",n1photo:"1 photo",nPhotos:"{n} photos",recent:"Recent",allPhotos:"All photos",notify:"Activity",localNote:"Trial version: your photos stay on this device."}
+fr:{logo:"kulam",tabFil:"Le fil",tabFetes:"Fêtes",tabPublish:"Publier",tabJournal:"Le journal",tabFamily:"La famille",me:"Moi",you:"Vous",someone:"Un proche",journalOf:"Journal de {m}",stripInfo:"{n} photos · J-{d}",stripToday:"{n} photos · bouclage ce soir",inJournal:"Dans le journal",addJournal:"Au journal",likedBy:"Aimé par {a}",likedByMore:"Aimé par {a} et {n} autres",likesN:"{n} j'aime",seeComments:"Voir les {n} commentaires",seeComment:"Voir le commentaire",addComment:"Ajouter un commentaire…",comments:"Commentaires",send:"Envoyer",noComments:"Pas encore de commentaire. Lancez la conversation.",like:"J'aime",comment:"Commenter",options:"Plus d'options",del:"Supprimer",cancel:"Annuler",delConfirm:"Supprimer cette publication ?",close:"Fermer",back:"Retour",emptyFeedT:"Le fil de la famille commence ici",emptyFeedD:"Publiez une première photo : vos proches la verront, et elle pourra partir dans le journal papier.",publishFirst:"Publier une photo",newPost:"Nouvelle publication",publish:"Publier",addPhotos:"Ajouter",caption:"Légende",captionPh:"Racontez le moment en quelques mots…",putJournal:"Mettre dans le journal",putJournalD:"Imprimé pour {r} à la fin du mois",event:"Évènement",none:"Aucun",place:"Lieu",placePh:"Ajouter un lieu",sending:"Envoi {i}/{n}…",published:"Publié",removePhoto:"Retirer la photo",fetesT:"Fêtes et moments",create:"Créer",newEvent:"Nouvel évènement",eventName:"Nom de l'évènement",eventNamePh:"Les 40 ans de David",type:"Type",date:"Date",createEvent:"Créer l'évènement",emptyEventsT:"Un album par grand moment",emptyEventsD:"Naissance, vacances, anniversaire, mariage, soirée : tout le monde publie au même endroit, et les plus belles photos partent dans le journal.",t_birth:"Naissance",t_holiday:"Vacances",t_birthday:"Anniversaire",t_wedding:"Mariage",t_party:"Soirée",t_feast:"Fête",t_other:"Autre",photos:"photos",posts:"publications",people:"participants",members:"membres",addToEvent:"Ajouter des photos",slideshow:"Diaporama",delEvent:"Supprimer l'évènement",delEventConfirm:"Supprimer l'évènement ? Les photos restent dans le fil.",noPhotosYet:"Pas encore de photo. Soyez le premier à publier.",journalFor:"Pour {r}",closing:"Bouclage le {d}",editLayout:"Modifier la mise en page",done:"Terminé",swapHint:"Touchez une photo, puis une autre, pour les échanger. Deux publications différentes échangent leur place.",removeFromJournal:"Retirer",emptyJournalT:"Le journal de {m} est vide",emptyJournalD:"Sur une publication, touchez « Au journal ». La mise en page se fait toute seule, sans page vide.",issue:"N° {n}",inThisIssue:"Dans ce numéro : {a} souvenirs, {b} photos",printSoon:"Impression et envoi par la poste : bientôt.",cover:"Couverture",pageN:"Page {n}",familyDefault:"Notre famille",edit:"Modifier",invite:"Inviter",inviteT:"Inviter la famille",inviteRemote:"Ouvrez le bouton Partager de cette page et ajoutez vos proches avec le droit Contributeur : ils pourront publier, aimer et commenter.",inviteLocal:"Cette version d'essai garde tout sur cet appareil. Le partage avec toute la famille arrive avec la version en ligne.",language:"Langue",settings:"Réglages",familyName:"Nom de la famille",familyNamePh:"Famille Cohen",recipient:"Qui reçoit le journal",recipientPh:"Mamie Rachel",myName:"Votre prénom",myNamePh:"William",save:"Enregistrer",saved:"Enregistré",onbT:"Créez l'espace de votre famille",onbD:"Un fil privé pour partager vos photos, et chaque mois un vrai journal papier pour les grands-parents.",start:"Commencer",errSave:"L'enregistrement n'a pas marché. Réessayez.",errFull:"L'espace est plein : supprimez d'anciennes photos.",errUpload:"La photo n'a pas pu être envoyée.",readOnly:"Vous pouvez regarder, mais pas publier.",offline:"Connexion lente : les dernières publications peuvent manquer.",prevMonth:"Mois précédent",nextMonth:"Mois suivant",by:"Par {a}",n1photo:"1 photo",nPhotos:"{n} photos",recent:"Récent",allPhotos:"Toutes les photos",notify:"Activité",localNote:"Version d'essai : vos photos restent sur cet appareil."},
+he:{logo:"כולם",tabFil:"הפיד",tabFetes:"אירועים",tabPublish:"פרסום",tabJournal:"העיתון",tabFamily:"המשפחה",me:"אני",you:"אני",someone:"בן משפחה",journalOf:"עיתון {m}",stripInfo:"{n} תמונות · עוד {d} ימים",stripToday:"{n} תמונות · נסגר היום",inJournal:"בעיתון",addJournal:"לעיתון",likedBy:"{a} אהב/ה",likedByMore:"{a} ועוד {n} אהבו",likesN:"{n} לייקים",seeComments:"לכל {n} התגובות",seeComment:"לתגובה",addComment:"הוספת תגובה…",comments:"תגובות",send:"שליחה",noComments:"עוד אין תגובות. פתחו את השיחה.",like:"אהבתי",comment:"תגובה",options:"אפשרויות",del:"מחיקה",cancel:"ביטול",delConfirm:"למחוק את הפרסום?",close:"סגירה",back:"חזרה",emptyFeedT:"הפיד המשפחתי מתחיל כאן",emptyFeedD:"פרסמו תמונה ראשונה: המשפחה תראה אותה, והיא תוכל להיכנס לעיתון המודפס.",publishFirst:"פרסום תמונה",newPost:"פרסום חדש",publish:"פרסום",addPhotos:"הוספה",caption:"כיתוב",captionPh:"ספרו על הרגע בכמה מילים…",putJournal:"להכניס לעיתון",putJournalD:"יודפס עבור {r} בסוף החודש",event:"אירוע",none:"ללא",place:"מקום",placePh:"הוספת מקום",sending:"שולח {i}/{n}…",published:"פורסם",removePhoto:"הסרת התמונה",fetesT:"אירועים ורגעים",create:"יצירה",newEvent:"אירוע חדש",eventName:"שם האירוע",eventNamePh:"יום ההולדת 40 של דוד",type:"סוג",date:"תאריך",createEvent:"יצירת האירוע",emptyEventsT:"אלבום לכל רגע גדול",emptyEventsD:"לידה, חופשה, יום הולדת, חתונה, מסיבה: כולם מפרסמים באותו מקום, והתמונות היפות נכנסות לעיתון.",t_birth:"לידה",t_holiday:"חופשה",t_birthday:"יום הולדת",t_wedding:"חתונה",t_party:"מסיבה",t_feast:"חג",t_other:"אחר",photos:"תמונות",posts:"פרסומים",people:"משתתפים",members:"בני משפחה",addToEvent:"הוספת תמונות",slideshow:"מצגת",delEvent:"מחיקת האירוע",delEventConfirm:"למחוק את האירוע? התמונות נשארות בפיד.",noPhotosYet:"עוד אין תמונות. היו הראשונים לפרסם.",journalFor:"עבור {r}",closing:"נסגר ב־{d}",editLayout:"עריכת העימוד",done:"סיום",swapHint:"געו בתמונה ואז בתמונה אחרת כדי להחליף ביניהן. שני פרסומים שונים מחליפים מקום.",removeFromJournal:"הסרה",emptyJournalT:"עיתון {m} עדיין ריק",emptyJournalD:"בפרסום, געו ב״לעיתון״. העימוד נעשה לבד, בלי דפים ריקים.",issue:"גיליון {n}",inThisIssue:"בגיליון: {a} זיכרונות, {b} תמונות",printSoon:"הדפסה ומשלוח בדואר: בקרוב.",cover:"שער",pageN:"עמוד {n}",familyDefault:"המשפחה שלנו",edit:"עריכה",invite:"הזמנה",inviteT:"הזמנת המשפחה",inviteRemote:"פתחו את כפתור השיתוף של הדף והוסיפו את בני המשפחה בהרשאת Contributor: הם יוכלו לפרסם, לאהוב ולהגיב.",inviteLocal:"גרסת הניסיון שומרת הכול במכשיר הזה. השיתוף עם כל המשפחה יגיע בגרסה המקוונת.",language:"שפה",settings:"הגדרות",familyName:"שם המשפחה",familyNamePh:"משפחת כהן",recipient:"מי מקבל את העיתון",recipientPh:"סבתא רחל",myName:"השם שלך",myNamePh:"דוד",save:"שמירה",saved:"נשמר",onbT:"צרו את המרחב של המשפחה",onbD:"פיד פרטי לשיתוף תמונות, ובכל חודש עיתון מודפס אמיתי לסבא ולסבתא.",start:"מתחילים",errSave:"השמירה לא הצליחה. נסו שוב.",errFull:"המקום מלא: מחקו תמונות ישנות.",errUpload:"לא הצלחנו לשלוח את התמונה.",readOnly:"אפשר לצפות, לא לפרסם.",offline:"חיבור איטי: ייתכן שחסרים פרסומים אחרונים.",prevMonth:"החודש הקודם",nextMonth:"החודש הבא",by:"מאת {a}",n1photo:"תמונה אחת",nPhotos:"{n} תמונות",recent:"לאחרונה",allPhotos:"כל התמונות",notify:"פעילות",localNote:"גרסת ניסיון: התמונות נשמרות במכשיר הזה."},
+en:{logo:"kulam",tabFil:"Feed",tabFetes:"Events",tabPublish:"Post",tabJournal:"Journal",tabFamily:"Family",me:"Me",you:"You",someone:"A relative",journalOf:"{m} journal",stripInfo:"{n} photos · {d} days left",stripToday:"{n} photos · closes today",inJournal:"In the journal",addJournal:"To journal",likedBy:"Liked by {a}",likedByMore:"Liked by {a} and {n} others",likesN:"{n} likes",seeComments:"View all {n} comments",seeComment:"View 1 comment",addComment:"Add a comment…",comments:"Comments",send:"Send",noComments:"No comments yet. Start the conversation.",like:"Like",comment:"Comment",options:"More options",del:"Delete",cancel:"Cancel",delConfirm:"Delete this post?",close:"Close",back:"Back",emptyFeedT:"Your family feed starts here",emptyFeedD:"Share a first photo: your family will see it, and it can go into the printed journal.",publishFirst:"Share a photo",newPost:"New post",publish:"Share",addPhotos:"Add",caption:"Caption",captionPh:"Tell the moment in a few words…",putJournal:"Put in the journal",putJournalD:"Printed for {r} at the end of the month",event:"Event",none:"None",place:"Place",placePh:"Add a place",sending:"Sending {i}/{n}…",published:"Shared",removePhoto:"Remove photo",fetesT:"Events and moments",create:"Create",newEvent:"New event",eventName:"Event name",eventNamePh:"David's 40th",type:"Type",date:"Date",createEvent:"Create event",emptyEventsT:"One album per big moment",emptyEventsD:"Birth, holidays, birthday, wedding, party: everyone posts in one place, and the best photos go into the journal.",t_birth:"Birth",t_holiday:"Holidays",t_birthday:"Birthday",t_wedding:"Wedding",t_party:"Party",t_feast:"Holiday feast",t_other:"Other",photos:"photos",posts:"posts",people:"people",members:"members",addToEvent:"Add photos",slideshow:"Slideshow",delEvent:"Delete event",delEventConfirm:"Delete this event? Photos stay in the feed.",noPhotosYet:"No photos yet. Be the first to post.",journalFor:"For {r}",closing:"Closes on {d}",editLayout:"Edit layout",done:"Done",swapHint:"Tap a photo, then another, to swap them. Two different posts swap places.",removeFromJournal:"Remove",emptyJournalT:"The {m} journal is empty",emptyJournalD:"On a post, tap “To journal”. The layout builds itself, with no empty pages.",issue:"No. {n}",inThisIssue:"In this issue: {a} memories, {b} photos",printSoon:"Printing and mail delivery: coming soon.",cover:"Cover",pageN:"Page {n}",familyDefault:"Our family",edit:"Edit",invite:"Invite",inviteT:"Invite your family",inviteRemote:"Open this page's Share button and add your relatives as Contributors: they can post, like and comment.",inviteLocal:"This trial version keeps everything on this device. Sharing with the whole family comes with the online version.",language:"Language",settings:"Settings",familyName:"Family name",familyNamePh:"The Cohens",recipient:"Who receives the journal",recipientPh:"Grandma Rachel",myName:"Your first name",myNamePh:"William",save:"Save",saved:"Saved",onbT:"Create your family's space",onbD:"A private feed to share your photos, and every month a real printed journal for the grandparents.",start:"Start",errSave:"Saving failed. Please try again.",errFull:"Storage is full: delete older photos.",errUpload:"The photo could not be sent.",readOnly:"You can look, but not post.",offline:"Slow connection: the latest posts may be missing.",prevMonth:"Previous month",nextMonth:"Next month",by:"By {a}",n1photo:"1 photo",nPhotos:"{n} photos",recent:"Recent",allPhotos:"All photos",notify:"Activity",localNote:"Trial version: your photos stay on this device."}
 };
+Object.assign(I18N.fr,{errFormat:"Une photo n'a pas pu être lue. Choisissez-la en JPEG ou en PNG.",joinT:"Rejoindre {f}",joinD:"Le journal de famille pour {r}. Entrez votre prénom pour voir et partager les photos.",join:"Rejoindre",badLink:"Ce lien d'invitation ne marche plus. Demandez-en un nouveau, ou créez l'espace de votre famille.",inviteCloud:"Envoyez ce lien à vos proches : ils entrent dans la famille avec leur prénom, sans mot de passe.",copyLink:"Copier le lien",copied:"Lien copié",shareWA:"Envoyer sur WhatsApp",shareMore:"Partager…",shareMsg:"Rejoins {f} sur Kulam, notre journal de famille : ",newLink:"Créer un nouveau lien",newLinkD:"L'ancien lien ne marchera plus pour les nouveaux venus.",logout:"Se déconnecter de cet appareil",logoutD:"Vous pourrez revenir avec le lien d'invitation de la famille.",errNet:"Pas de connexion. Réessayez.",createInstead:"Créer un nouvel espace"});
+Object.assign(I18N.he,{errFormat:"לא הצלחנו לקרוא תמונה. בחרו אותה כ־JPEG או PNG.",joinT:"הצטרפות ל{f}",joinD:"העיתון המשפחתי עבור {r}. הקלידו את השם שלכם כדי לראות ולשתף תמונות.",join:"הצטרפות",badLink:"הקישור כבר לא פעיל. בקשו קישור חדש, או צרו מרחב משפחתי.",inviteCloud:"שלחו את הקישור לבני המשפחה: הם נכנסים עם השם שלהם, בלי סיסמה.",copyLink:"העתקת הקישור",copied:"הקישור הועתק",shareWA:"שליחה בוואטסאפ",shareMore:"שיתוף…",shareMsg:"הצטרפו ל{f} בכולם, העיתון המשפחתי שלנו: ",newLink:"יצירת קישור חדש",newLinkD:"הקישור הישן יפסיק לעבוד למצטרפים חדשים.",logout:"התנתקות מהמכשיר הזה",logoutD:"אפשר לחזור עם קישור ההזמנה של המשפחה.",errNet:"אין חיבור. נסו שוב.",createInstead:"יצירת מרחב חדש"});
+Object.assign(I18N.en,{errFormat:"A photo could not be read. Pick it as JPEG or PNG.",joinT:"Join {f}",joinD:"The family journal for {r}. Enter your first name to see and share photos.",join:"Join",badLink:"This invite link no longer works. Ask for a new one, or create your family's space.",inviteCloud:"Send this link to your relatives: they join the family with their first name, no password.",copyLink:"Copy link",copied:"Link copied",shareWA:"Send on WhatsApp",shareMore:"Share…",shareMsg:"Join {f} on Kulam, our family journal: ",newLink:"Create a new link",newLinkD:"The old link will stop working for newcomers.",logout:"Sign out of this device",logoutD:"You can come back with the family invite link.",errNet:"No connection. Please try again.",createInstead:"Create a new space"});
 const LOC = {fr:"fr-FR",he:"he-IL",en:"en-GB"};
 const TYPES = ["birth","holiday","birthday","wedding","party","feast","other"];
 let lang = lsGet("kulam.lang") || ((navigator.language||"").startsWith("he") ? "he" : (navigator.language||"").startsWith("en") ? "en" : "fr");
@@ -283,19 +293,85 @@ async function idbPut(k, b){ const d = await idb(); return new Promise((res,rej)
 async function idbGet(k){ try { const d = await idb(); return await new Promise(res=>{ const r = d.transaction("img").objectStore("img").get(k); r.onsuccess = () => res(r.result||null); r.onerror = () => res(null); }); } catch { return null; } }
 async function idbDel(k){ try { const d = await idb(); d.transaction("img","readwrite").objectStore("img").delete(k); } catch {} }
 const urlCache = new Map();
-async function srcOf(ref){ if (!ref) return ""; if (ref.startsWith("/_blob/")) return ref;
+async function srcOf(ref){ if (!ref) return ""; if (ref.startsWith("/_blob/") || ref.startsWith(PHOTO_BASE)) return ref;
   if (ref.startsWith("idb:")){ if (urlCache.has(ref)) return urlCache.get(ref); const b = await idbGet(ref.slice(4)); const u = b ? URL.createObjectURL(b) : ""; urlCache.set(ref,u); return u; }
   return ""; }
-function img(ref, props={}){ const el = h("img", {alt:"", decoding:"async", ...props}); if (ref && ref.startsWith("/_blob/")) el.src = ref; else if (urlCache.get(ref)) el.src = urlCache.get(ref); else srcOf(ref).then(u => { if (u) el.src = u; }); return el; }
+function img(ref, props={}){ const el = h("img", {alt:"", decoding:"async", ...props}); if (ref && (ref.startsWith("/_blob/") || ref.startsWith(PHOTO_BASE))) el.src = ref; else if (urlCache.get(ref)) el.src = urlCache.get(ref); else srcOf(ref).then(u => { if (u) el.src = u; }); return el; }
+function loadImg(file){ return new Promise((res,rej)=>{ const u = URL.createObjectURL(file), i = new Image(); i.onload = () => res(i); i.onerror = () => { URL.revokeObjectURL(u); rej(new Error("decode")); }; i.src = u; }); }
 async function compress(file){
-  let src = null; try { src = await createImageBitmap(file, {imageOrientation:"from-image"}); } catch {}
-  if (!src) src = await new Promise((res,rej)=>{ const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
-  const w = src.width, hh = src.height, s = Math.min(1, 1600/Math.max(w,hh));
-  const c = document.createElement("canvas"); c.width = Math.round(w*s); c.height = Math.round(hh*s);
+  let src = null;
+  try { src = await createImageBitmap(file); } catch {}
+  if (!src) { try { src = await loadImg(file); } catch {} }
+  const raw = /^image\/(jpeg|png|webp)$/.test(file.type) && file.size < 6e6;
+  if (!src){ if (raw) return {blob:file, w:1000, h:1000}; throw new Error("decode"); }
+  const w = src.width || src.naturalWidth, hh = src.height || src.naturalHeight, s = Math.min(1, 1600/Math.max(w,hh));
+  const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w*s)); c.height = Math.max(1, Math.round(hh*s));
   c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
-  const blob = await new Promise(r => c.toBlob(r, "image/jpeg", .86));
+  const blob = await new Promise(r => { try { c.toBlob(r, "image/jpeg", .86); } catch { r(null); } });
+  if (!blob){ if (raw) return {blob:file, w, h:hh}; throw new Error("encode"); }
   return {blob, w:c.width, h:c.height};
 }
+
+/* ---------- Supabase (famille partagée) ---------- */
+const SB = { url:"https://qwabzgmlpkazzvwhzfki.supabase.co", key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF3YWJ6Z21scGthenp2d2h6ZmtpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI0MTQ3MDAsImV4cCI6MjEwNzk5MDcwMH0.O-MhDJnHp8h8XamlgwEL_Bxm3EIzQufySPwAiGLRrOs" };
+/* Base partagée : remettre à true quand le projet Supabase est de nouveau ouvert (quota dépassé le 16/12/2026). */
+const CLOUD = false;
+const PHOTO_BASE = SB.url + "/storage/v1/object/public/kulam/";
+async function rpc(fn, args){
+  let r; try { r = await fetch(SB.url + "/rest/v1/rpc/" + fn, {method:"POST", headers:{apikey:SB.key, Authorization:"Bearer "+SB.key, "Content-Type":"application/json"}, body:JSON.stringify(args||{})}); }
+  catch { const e = new Error("net"); e.code = "net"; throw e; }
+  const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch {}
+  if (!r.ok){ const e = new Error((j && j.message) || "error"); e.code = (j && j.message) || "error"; throw e; }
+  return j;
+}
+function getSession(){ try { const o = JSON.parse(lsGet("kulam.session")||"null"); return o && o.member && o.secret ? o : null; } catch { return null; } }
+function setSession(o){ if (o) lsSet("kulam.session", JSON.stringify(o)); else { try { localStorage.removeItem("kulam.session"); } catch {} } S.session = o; }
+let pollT = null, loading = null;
+async function cloudLoad(){
+  if (!S.session) return; if (loading) return loading;
+  loading = (async () => {
+    try {
+      const st = await rpc("kulam_state", {p_member:S.session.member, p_secret:S.session.secret});
+      S.fam = st.family; S.meRow = st.me; S.me = st.me.id; S.canEdit = st.me.role === "admin";
+      S.names = new Map(st.members.map(m => [m.id, m.name])); S.members = st.members;
+      S.data.posts = new Map(st.posts.map(p => [p.id, {author:p.author, photos:p.photos, caption:p.caption||"", place:p.place||"", eventId:p.eventId||null, journal:!!p.journal, month:p.month, at:p.at}]));
+      S.data.events = new Map(st.events.map(e => [e.id, {name:e.name, type:e.type, date:e.date, by:e.by, at:e.at}]));
+      S.data.likes = new Map(st.likes.map(l => [seg(l.postId + "__" + l.uid), l]));
+      S.data.comments = new Map(st.comments.map(c => [c.id, {postId:c.postId, author:c.author, text:c.text, at:c.at}]));
+      const meta = new Map([["settings", {family:st.family.name, recipient:st.family.recipient||"", myName:st.me.name}]]);
+      for (const k in (st.layouts||{})) meta.set("journal-"+k, st.layouts[k]);
+      S.data.meta = meta; S.loaded = true; S.netErr = false;
+    } catch(e){
+      if (e.code === "auth"){ setSession(null); S.loaded = false; }
+      else S.netErr = true;
+    } finally { loading = null; changed(); }
+  })();
+  return loading;
+}
+function startPolling(){ clearInterval(pollT); pollT = setInterval(() => { if (document.visibilityState === "visible" && !document.querySelector(".ov textarea:focus")) cloudLoad(); }, 15000); }
+document.addEventListener("visibilitychange", () => { if (S.mode === "cloud" && document.visibilityState === "visible") cloudLoad(); });
+async function cloudWrite(op, c, id, d){
+  const prev = S.data[c].get(id);
+  if (op === "put") S.data[c].set(id, d); else if (op === "patch") S.data[c].set(id, {...(prev||{}), ...d}); else S.data[c].delete(id);
+  changed();
+  const calls = [];
+  if (c === "posts") calls.push(op === "put" ? ["post_put", {id, ...d}] : op === "patch" ? ["post_patch", {id, ...d}] : ["post_del", {id}]);
+  else if (c === "likes") calls.push(op === "put" ? ["like", {postId:d.postId}] : ["unlike", {postId:(prev||{}).postId}]);
+  else if (c === "comments") calls.push(op === "put" ? ["comment_add", {id, postId:d.postId, text:d.text}] : ["comment_del", {id}]);
+  else if (c === "events") calls.push(op === "put" ? ["event_put", {id, ...d}] : ["event_del", {id}]);
+  else if (c === "meta" && id === "settings"){ calls.push(["family_update", {name:d.family, recipient:d.recipient}]); if (d.myName && d.myName !== (prev||{}).myName) calls.push(["member_rename", {name:d.myName}]); }
+  else if (c === "meta" && id.startsWith("journal-")) calls.push(["layout_save", {month:id.slice(8), layout:d}]);
+  try { for (const [a, data] of calls) await rpc("kulam_act", {p_member:S.session.member, p_secret:S.session.secret, p_action:a, p_data:data}); }
+  catch(e){ await cloudLoad(); throw e; }
+  cloudLoad();
+}
+async function cloudUpload(blob){
+  const path = S.fam.id + "/" + uid("i") + ".jpg";
+  let r; try { r = await fetch(SB.url + "/storage/v1/object/kulam/" + path, {method:"POST", headers:{apikey:SB.key, Authorization:"Bearer "+SB.key, "Content-Type":"image/jpeg", "x-upsert":"false", "cache-control":"31536000"}, body:blob}); } catch { const e = new Error("net"); e.code = "net"; throw e; }
+  if (!r.ok) throw new Error("upload");
+  return PHOTO_BASE + path;
+}
+const inviteLink = () => location.origin + location.pathname + "?f=" + encodeURIComponent(S.fam.token);
 
 /* ---------- données ---------- */
 const COLLS = ["posts","events","likes","comments","meta"];
@@ -303,15 +379,15 @@ const S = { mode:"local", db:null, assets:null, user:null, me:"local", canWrite:
   data:Object.fromEntries(COLLS.map(c=>[c,new Map()])), ready:{}, slow:false, names:new Map(), pendingNames:new Set() };
 function localLoad(){ try { const o = JSON.parse(lsGet("kulam.data")||"{}"); for (const c of COLLS) S.data[c] = new Map(Object.entries(o[c]||{})); } catch {} }
 function localSave(){ const o = {}; for (const c of COLLS) o[c] = Object.fromEntries(S.data[c]); if (!lsSet("kulam.data", JSON.stringify(o))) toast(t("errFull")); }
-function fail(e){ toast(e && e.code === "quota_exceeded" ? t("errFull") : t("errSave")); }
-async function put(c, id, d){ if (S.mode === "remote") return S.db.doc(c+"/"+id).set(d); S.data[c].set(id, d); localSave(); changed(); }
-async function patch(c, id, d){ if (S.mode === "remote") return S.db.doc(c+"/"+id).update(d); S.data[c].set(id, {...(S.data[c].get(id)||{}), ...d}); localSave(); changed(); }
-async function del(c, id){ if (S.mode === "remote") return S.db.doc(c+"/"+id).delete(); S.data[c].delete(id); localSave(); changed(); }
-async function upload(blob){ if (S.mode === "remote"){ const r = await S.assets.upload(blob); return "/_blob/" + r.id; } const k = uid("i"); await idbPut(k, blob); const ref = "idb:" + k; urlCache.set(ref, URL.createObjectURL(blob)); return ref; }
+function fail(e){ toast(e && e.code === "quota_exceeded" ? t("errFull") : e && e.code === "net" ? t("errNet") : t("errSave")); }
+async function put(c, id, d){ if (S.mode === "cloud") return cloudWrite("put", c, id, d); if (S.mode === "remote") return S.db.doc(c+"/"+id).set(d); S.data[c].set(id, d); localSave(); changed(); }
+async function patch(c, id, d){ if (S.mode === "cloud") return cloudWrite("patch", c, id, d); if (S.mode === "remote") return S.db.doc(c+"/"+id).update(d); S.data[c].set(id, {...(S.data[c].get(id)||{}), ...d}); localSave(); changed(); }
+async function del(c, id){ if (S.mode === "cloud") return cloudWrite("del", c, id); if (S.mode === "remote") return S.db.doc(c+"/"+id).delete(); S.data[c].delete(id); localSave(); changed(); }
+async function upload(blob){ if (S.mode === "cloud") return cloudUpload(blob); if (S.mode === "remote"){ const r = await S.assets.upload(blob); return "/_blob/" + r.id; } const k = uid("i"); await idbPut(k, blob); const ref = "idb:" + k; urlCache.set(ref, URL.createObjectURL(blob)); return ref; }
 const settings = () => S.data.meta.get("settings") || {};
 const famName = () => settings().family || t("familyDefault");
 const recip = () => settings().recipient || "…";
-function name(u){ if (S.mode === "local") return settings().myName || t("me"); if (u === S.me && !S.names.get(u)) return t("you"); return S.names.get(u) || t("someone"); }
+function name(u){ if (S.mode === "cloud") return S.names.get(u) || t("someone"); if (S.mode === "local") return settings().myName || t("me"); if (u === S.me && !S.names.get(u)) return t("you"); return S.names.get(u) || t("someone"); }
 function initial(u){ return (name(u).trim()[0] || "?").toUpperCase(); }
 function avatar(u, size){ return h("div",{class:"av", style:`width:${size}px;height:${size}px;font-size:${Math.round(size*.38)}px`}, initial(u)); }
 function wantNames(ids){ if (S.mode !== "remote" || !S.user || !S.user.profiles) return; const miss = [...new Set(ids)].filter(i => i && !S.names.has(i) && !S.pendingNames.has(i)); if (!miss.length) return; miss.forEach(i => S.pendingNames.add(i));
@@ -342,7 +418,10 @@ let rq = false;
 function changed(){ if (rq) return; rq = true; requestAnimationFrame(() => { rq = false; render(); }); }
 function needsOnboarding(){ if (settings().family) return false; if (S.mode === "remote" && !S.ready.meta && !S.slow) return null; return S.canWrite; }
 function render(){
-  const app = $("#app"); const ob = needsOnboarding();
+  const app = $("#app");
+  if (S.mode === "cloud" && !S.session){ if (!$(".onb")) app.replaceChildren(S.joinToken ? joinScreen() : onboarding()); return; }
+  if (S.mode === "cloud" && !S.loaded){ if (S.netErr && !$(".neterr")) app.replaceChildren(h("div",{class:"onb neterr"}, h("div",{class:"logo"}, t("logo")), h("p",null, t("errNet")), h("div",{style:"padding:0 16px"}, h("button",{class:"btn wide", onclick:()=>{ S.netErr = false; render(); cloudLoad(); }}, "OK")))); else if (!S.netErr && !$(".splash")) app.replaceChildren(h("div",{class:"splash"}, t("logo"))); return; }
+  const ob = needsOnboarding();
   if (ob === null){ if (!$(".splash")) app.replaceChildren(h("div",{class:"splash"}, t("logo"))); return; }
   if (ob){ if (!$(".onb")) app.replaceChildren(onboarding()); return; }
   const keep = {}; document.querySelectorAll("#main .car[data-pid]").forEach(c => keep[c.dataset.pid] = c.scrollLeft);
@@ -379,6 +458,7 @@ function viewFil(){
   const all = posts(); wantNames(all.map(p=>p.author));
   const wrap = h("div");
   if (S.mode === "local") wrap.append(h("div",{class:"note"}, t("localNote")));
+  if (S.mode === "cloud" && S.netErr) wrap.append(h("div",{class:"note"}, t("errNet")));
   if (S.slow && S.mode === "remote" && !S.ready.posts) wrap.append(h("div",{class:"note"}, t("offline")));
   // stories : chaque proche ayant publié ces 7 derniers jours
   const since = Date.now() - 7*86400000, byAuthor = new Map();
@@ -498,7 +578,13 @@ function openPublish(preset={}){
   const pubB = h("button",{class:"lnk", disabled:true, onclick:submit}, t("publish"));
   const strip = h("div",{class:"picks"});
   const file = h("input",{type:"file", accept:"image/*", multiple:true, class:"sr", id:"pf"+Date.now()});
-  file.addEventListener("change", async () => { for (const f of [...file.files].slice(0, 10 - picks.length)){ try { const c = await compress(f); picks.push({...c, url:URL.createObjectURL(c.blob)}); } catch { toast(t("errUpload")); } } file.value = ""; drawPicks(); });
+  let reading = false;
+  async function onFiles(){
+    const fs = [...(file.files||[])]; if (!fs.length || reading) return; reading = true;
+    prog.textContent = "…"; let bad = 0;
+    for (const f of fs.slice(0, 10 - picks.length)){ try { const c = await compress(f); picks.push({...c, url:URL.createObjectURL(c.blob)}); drawPicks(); } catch { bad++; } }
+    prog.textContent = ""; if (bad) toast(t("errFormat")); try { file.value = ""; } catch {} reading = false; drawPicks(); }
+  file.addEventListener("change", onFiles); file.addEventListener("input", onFiles);
   function drawPicks(){
     strip.replaceChildren(...picks.map((p,i) => h("div",{class:"pk"}, h("img",{src:p.url, alt:""}), h("span",{class:"n"}, i+1), h("button",{class:"x","aria-label":t("removePhoto"), onclick:()=>{ picks.splice(i,1); drawPicks(); }}, h("span",{style:"display:flex"}, ic("x",14))))),
       picks.length < 10 ? h("label",{class:"addpk", for:file.id}, ic("plus",22), t("addPhotos")) : null);
@@ -694,7 +780,7 @@ function contentPage(key, blocks, num){
 
 /* ----- la famille ----- */
 function viewFamily(){
-  const all = posts(), authors = new Set(all.map(p=>p.author)); authors.add(S.me); wantNames([...authors]);
+  const all = posts(), authors = new Set(S.mode === "cloud" && S.members ? S.members.map(m=>m.id) : all.map(p=>p.author)); authors.add(S.me); wantNames([...authors]);
   const nPh = all.reduce((s,p)=>s+p.photos.length,0);
   const cov = all.length ? all[all.length-1].photos[0].ref : null;
   const segB = (k, label) => h("button",{"aria-pressed":String(lang===k), onclick:()=>{ lang = k; lsSet("kulam.lang", k); applyLang(); render(); }}, label);
@@ -708,22 +794,52 @@ function viewFamily(){
     h("div",{class:"tabs"}, h("div",null, ic("grid",22))),
     all.length ? grid(all) : h("p",{style:"text-align:center;color:#6B6F76;padding:40px 24px;margin:0;font-size:14px"}, t("emptyFeedD")));
 }
-function openInvite(){ sheet(close => [h("h3",null, t("inviteT")), h("div",{class:"msg"}, S.mode === "remote" ? t("inviteRemote") : t("inviteLocal")), h("button",{class:"row", style:"justify-content:center;font-weight:600", onclick:close}, "OK")]); }
+function openInvite(){
+  if (S.mode !== "cloud") return sheet(close => [h("h3",null, t("inviteT")), h("div",{class:"msg"}, S.mode === "remote" ? t("inviteRemote") : t("inviteLocal")), h("button",{class:"row", style:"justify-content:center;font-weight:600", onclick:close}, "OK")]);
+  const link = inviteLink(), msg = t("shareMsg",{f:famName()}) + link;
+  sheet(close => [h("h3",null, t("inviteT")), h("div",{class:"msg"}, t("inviteCloud")),
+    h("div",{style:"margin:0 20px 8px;padding:10px 12px;border-radius:10px;background:#F4F4F4;font-size:13px;direction:ltr;text-align:left;word-break:break-all;user-select:all"}, link),
+    navigator.share ? h("button",{class:"row", onclick:async()=>{ try { await navigator.share({title:"Kulam", text:t("shareMsg",{f:famName()}), url:link}); close(); } catch {} }}, ic("send",22), t("shareMore")) : null,
+    h("a",{class:"row", href:"https://wa.me/?text=" + encodeURIComponent(msg), target:"_blank", rel:"noopener", style:"display:flex;align-items:center;gap:12px;min-height:52px;padding:0 20px;font-size:15px;text-decoration:none", onclick:()=>close()}, ic("comment",22), t("shareWA")),
+    h("button",{class:"row", onclick:async()=>{ try { await navigator.clipboard.writeText(link); toast(t("copied")); } catch { toast(link); } close(); }}, ic("multi",22), t("copyLink")),
+    S.canEdit ? h("button",{class:"row", onclick:()=>{ close(); confirmSheet(t("newLinkD"), t("newLink"), async()=>{ try { await rpc("kulam_act",{p_member:S.session.member,p_secret:S.session.secret,p_action:"new_token",p_data:{}}); await cloudLoad(); openInvite(); } catch(e){ fail(e); } }); }}, ic("lock",22), t("newLink")) : null,
+    h("button",{class:"row", onclick:close}, t("cancel"))]);
+}
 function settingsForm(onDone, isOnb){
   const s = settings();
   const fam = h("input",{type:"text", id:"sf", maxlength:"40", placeholder:t("familyNamePh"), value:s.family||""});
   const rec = h("input",{type:"text", id:"sr", maxlength:"40", placeholder:t("recipientPh"), value:s.recipient||""});
-  const me = S.mode === "local" ? h("input",{type:"text", id:"sm", maxlength:"30", placeholder:t("myNamePh"), value:s.myName||""}) : null;
-  const btn = h("button",{class:"btn wide", onclick: async () => { const f = fam.value.trim(); if (!f){ fam.focus(); return; } btn.disabled = true;
+  const me = S.mode === "local" || S.mode === "cloud" ? h("input",{type:"text", id:"sm", maxlength:"30", placeholder:t("myNamePh"), value:s.myName||""}) : null;
+  const btn = h("button",{class:"btn wide", onclick: async () => { const f = fam.value.trim(); if (!f){ fam.focus(); return; } if (me && !me.value.trim() && (isOnb || S.mode === "cloud")){ me.focus(); return; } btn.disabled = true;
+    if (S.mode === "cloud" && isOnb){ try { const r = await rpc("kulam_create_family", {p_name:f, p_recipient:rec.value.trim(), p_member_name:me.value.trim()}); setSession({member:r.member, secret:r.secret, family:r.family}); history.replaceState(null, "", location.pathname); S.joinToken = null; await cloudLoad(); startPolling(); onDone(); } catch(e){ btn.disabled = false; fail(e); } return; }
     try { await put("meta","settings",{...s, family:f, recipient:rec.value.trim(), ...(me ? {myName:me.value.trim()} : {})}); onDone(); } catch(e){ btn.disabled = false; fail(e); } }}, isOnb ? t("start") : t("save"));
   return [h("div",{class:"fld"}, h("label",{for:"sf"}, t("familyName")), fam), h("div",{class:"fld"}, h("label",{for:"sr"}, t("recipient")), rec), me ? h("div",{class:"fld"}, h("label",{for:"sm"}, t("myName")), me) : null, h("div",{style:"padding:16px"}, btn)];
 }
-function openSettings(){ const o = overlay({}); o.el.append(h("div",{class:"bar"}, h("button",{class:"ib","aria-label":t("close"), onclick:o.close}, ic("x",22)), h("h2",null, t("settings")), h("span",{style:"width:44px"})), h("div",{class:"body"}, settingsForm(() => { o.close(); toast(t("saved")); }))); }
+function openSettings(){ const o = overlay({}); o.el.append(h("div",{class:"bar"}, h("button",{class:"ib","aria-label":t("close"), onclick:o.close}, ic("x",22)), h("h2",null, t("settings")), h("span",{style:"width:44px"})), h("div",{class:"body"}, settingsForm(() => { o.close(); toast(t("saved")); }),
+  S.mode === "cloud" ? h("div",{style:"padding:8px 16px 24px;border-top:1px solid #EFEFEF;margin-top:8px"}, h("button",{class:"lnk", style:"color:#ED4956;padding:0", onclick:()=>confirmSheet(t("logoutD"), t("logout"), () => { o.close(); setSession(null); S.loaded = false; S.joinToken = null; render(); })}, t("logout"))) : null)); }
 function onboarding(){
   const segB = (k, label) => h("button",{"aria-pressed":String(lang===k), onclick:()=>{ lang = k; lsSet("kulam.lang", k); applyLang(); $("#app").replaceChildren(onboarding()); }}, label);
   return h("div",{class:"onb"}, h("div",{class:"logo"}, t("logo")), h("h1",null, t("onbT")), h("p",null, t("onbD")),
     h("div",{style:"padding:0 16px 8px"}, h("div",{class:"seg", role:"group", "aria-label":t("language")}, segB("fr","Français"), segB("he","עברית"), segB("en","English"))),
     settingsForm(() => { render(); }, true));
+}
+
+function joinScreen(){
+  const box = h("div",{class:"onb"}, h("div",{class:"logo"}, t("logo")));
+  const segB = (k, label) => h("button",{"aria-pressed":String(lang===k), onclick:()=>{ lang = k; lsSet("kulam.lang", k); applyLang(); $("#app").replaceChildren(joinScreen()); }}, label);
+  const fill = info => {
+    if (!info){ box.append(h("h1",null, t("inviteT")), h("p",null, t("badLink")), h("div",{style:"padding:0 16px"}, h("button",{class:"btn wide", onclick:()=>{ S.joinToken = null; history.replaceState(null,"",location.pathname); render(); }}, t("createInstead")))); return; }
+    const nm = h("input",{type:"text", id:"jn", maxlength:"30", placeholder:t("myNamePh"), autocomplete:"given-name"});
+    const btn = h("button",{class:"btn wide", onclick: async () => { const n = nm.value.trim(); if (!n){ nm.focus(); return; } btn.disabled = true;
+      try { const r = await rpc("kulam_join", {p_token:S.joinToken, p_member_name:n}); setSession({member:r.member, secret:r.secret, family:r.family}); history.replaceState(null, "", location.pathname); S.joinToken = null; await cloudLoad(); startPolling(); render(); }
+      catch(e){ btn.disabled = false; fail(e); } }}, t("join"));
+    box.append(h("h1",null, t("joinT",{f:info.name})), h("p",null, t("joinD",{r:info.recipient || "…"})),
+      h("div",{style:"padding:0 16px 8px"}, h("div",{class:"seg", role:"group", "aria-label":t("language")}, segB("fr","Français"), segB("he","עברית"), segB("en","English"))),
+      h("div",{class:"fld"}, h("label",{for:"jn"}, t("myName")), nm), h("div",{style:"padding:16px"}, btn));
+  };
+  if (S.joinInfo !== undefined) fill(S.joinInfo);
+  else { box.append(h("p",{style:"color:#6B6F76"}, "…")); rpc("kulam_preview", {p_token:S.joinToken}).then(i => { S.joinInfo = i || null; render(); $("#app").replaceChildren(joinScreen()); }).catch(e => { if (e.code === "net"){ S.joinInfo = undefined; toast(t("errNet")); } else { S.joinInfo = null; $("#app").replaceChildren(joinScreen()); } }); }
+  return box;
 }
 
 /* ---------- démarrage ---------- */
@@ -746,7 +862,14 @@ async function boot(){
         err => { S.ready[c] = true; if (err && err.code === "invalid_argument") S.canWrite = false; changed(); });
     }
     setTimeout(() => { S.slow = true; changed(); }, 10000);
-  } else { localLoad(); }
+  } else if (!CLOUD){ localLoad(); } else {
+    S.mode = "cloud";
+    const q = new URLSearchParams(location.search).get("f");
+    S.session = getSession();
+    if (q && !S.session) S.joinToken = q;
+    if (q && S.session) history.replaceState(null, "", location.pathname);
+    if (S.session){ cloudLoad(); startPolling(); }
+  }
   render();
 }
 boot();
