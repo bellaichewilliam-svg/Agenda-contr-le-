@@ -245,6 +245,12 @@ async function welcomeUsed(phone) {
     && (phoneKey(o.contact_phone) === key || o.device_id === dev));
 }
 
+// Le numéro est-il celui d'un commerce inscrit ? (un commerce qui commande ne reçoit pas : c'est son client)
+async function phoneIsShop(phone) {
+  if (!ONLINE || phoneKey(phone).length < 9) return false;
+  try { return !!(await rest("/rest/v1/rpc/phone_is_shop", { method: "POST", body: { p_phone: phoneKey(phone) } })); } catch (e) { return false; }
+}
+
 // --- Côté client -----------------------------------------------------------------
 async function createOrder(order) {
   order = Object.assign({ token: uuid(), ref: newRef(), status: "nouvelle", payment_status: "en_attente", device_id: deviceId() }, order);
@@ -3057,7 +3063,7 @@ window.Store = {
   sandbox: SANDBOX, sandboxSeed, sandboxReset,
   ONLINE, STATUSES, LIVE, LS,
   getSettings, saveSettings, adminShopProductSet, adminShopBoss, amBoss,
-  welcomeUsed, deviceId,
+  welcomeUsed, phoneIsShop, deviceId,
   adminGoodsLink, adminGoodsPay, adminGoodsChoice,
   createOrder, myOrders, isHopShop, hopPlace, itemsPlaces, hopCredit, hopJoin, hopJoinWhy, hopBags, buyState, buyDone, buyTotals, courierBuyCheck, cancelMyOrder, trackOrder, orderAddable, orderAddItems, orderAddonInfo, courierWaitAnnounce, clientWaitAnswer, waitFeeFor, freeMinOf, waitAnnPreview, waitAccepted, waitPending, adminWaitFix, courierCashOk, adminUnblock, clientAccount, clientRegister, clientAuto, clientSetPassword, clientLogin, clientRefresh, clientSave, clientLogout, adminClients, adminClientReset, getProfile, saveProfile, getAddresses, saveAddress, deleteAddress, updateAddress, fixAddressBrands,
   useSpace, session, login, logout, resetPassword, setPassword, me, signupCourier, adoptLinkSession, completeCourier, sessionEmail,

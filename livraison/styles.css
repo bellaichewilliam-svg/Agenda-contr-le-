@@ -6651,6 +6651,9 @@ html.d3 .vit-status > span b { font-size: 15px; font-weight: 800; color: #5C3606
 html.d3 .vit-status > span small { font-size: 13px; color: #7A4B0B; line-height: 1.35; }
 html.d3 .vit-status > .d3-dot { width: 10px !important; height: 10px !important; background: #E5A11A !important; }
 html.d3 .vit-status > .d3-dot::after { border-color: #E5A11A !important; }
+html.d3 .vit-status.day > .d3-dot { background: #2F9E44 !important; }
+html.d3 .vit-status.day > .d3-dot::after { border-color: #2F9E44 !important; }
+html.d3 .drop-shop-note { margin: 0; padding: 10px 12px; border-radius: 10px; background: #FFF4E6; color: #111418; font-weight: 600; }
 html.d3 .vit-status .d3-off-plan { padding: 8px 12px !important; border-radius: 99px !important; background: #0F1F3D !important; color: #fff !important; text-decoration: none !important; font-size: 13.5px; }
 
 /* « HOP! à vos promos » : recherche + micro (patron, 17/11) */

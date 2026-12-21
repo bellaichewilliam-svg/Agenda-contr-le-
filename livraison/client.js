@@ -454,6 +454,22 @@ function syncDropMe() {
   form.querySelectorAll(".drop-other").forEach(el => el.classList.toggle("hidden", me));
   const name = val("contact_name").trim(), phone = val("contact_phone").trim();
   $("#dropMeWho").textContent = !me ? "" : name || phone ? t("dropMeWho", { who: [name, phone].filter(Boolean).join(" · ") }) : t("dropMeNote");
+  const sn = $("#dropShopNote");
+  if (sn) sn.classList.toggle("hidden", !(state.shopPhone && !me));
+}
+// Un commerce qui commande avec son propre numéro (ex. un snack qui fait livrer son client) : ce n'est pas lui qui
+// reçoit. On décoche « C'est moi qui reçois » et le numéro du client devient obligatoire (patron, 21/12 : le livreur
+// avait le numéro du snack à l'arrivée au lieu de celui du client)
+let shopPhoneSeen = "";
+async function shopPhoneCheck() {
+  const ph = val("contact_phone").replace(/\D/g, "");
+  if (ph.length < 9 || ph === shopPhoneSeen) return;
+  shopPhoneSeen = ph;
+  const isShop = await Store.phoneIsShop(ph);
+  if (ph !== val("contact_phone").replace(/\D/g, "")) return;
+  state.shopPhone = isShop;
+  if (isShop && form.drop_me.checked) { form.drop_me.checked = false; }
+  syncDropMe();
 }
 const readyAsk = () => ["colis", "repas"].includes(val("service")) && val("urgency") !== "programmee" && !proShopOn() && !phoneOn() && !noPayReadyOn() && !shopMode();
 function pickReady(v) {
@@ -3372,6 +3388,8 @@ function validateOrder() {
     if (state.phoneReady == null) { $("#phReadyChips").scrollIntoView({ block: "center" }); return showErrorFalse(t("errPhoneReady")); }
   }
   if (val("service") === "achat" && shopListText().trim().length < 3) { shopListNudge(); return showErrorFalse(t("errShopList2")); }
+  // Quelqu'un d'autre reçoit : son numéro est obligatoire (le livreur l'appelle à l'arrivée)
+  if (!form.drop_me.checked && !state.stops.length && !val("dropoff_phone").trim()) { form.dropoff_phone.focus(); return showErrorFalse(t(state.shopPhone ? "errRecipShop" : "errRecipPhone")); }
   const badPhone = [form.drop_me.checked ? null : "dropoff_phone", val("service") !== "retrait" && !near ? "pickup_phone" : null]
     .find(k => k && val(k).trim() && !phoneOk(val(k)));
   if (badPhone) { form.elements[badPhone].focus(); return showErrorFalse(t("errPhone")); }
@@ -3734,7 +3752,7 @@ async function submit(e) {
     doneAuto(saved);
     ["notes", "shop_order", "shop_ref", "pickup_name", "phone_ref", "tracking_number", "parcel_name", "retrait_code", "appt_at", "shopping_list", "budget", "promo", "pickup_address", "pickup_number", "pickup_note", "pickup_building", "pickup_floor", "pickup_apt", "pickup_code", "dropoff_address", "dropoff_number", "dropoff_note", "dropoff_building", "dropoff_floor", "dropoff_apt", "dropoff_code", "dropoff_contact", "dropoff_phone"]
       .forEach(k => { form.elements[k].value = ""; });
-    form.drop_me.checked = true; syncDropMe();
+    form.drop_me.checked = true; shopPhoneSeen = ""; syncDropMe(); shopPhoneCheck();
     setKind("pickup", null); setKind("dropoff", null);
     state.stops = []; renderStops();
     state.promo = null;
@@ -6714,7 +6732,7 @@ function vitRenderNow() {
   const cur = currentWhen(), opt = whenOptions().find(o => o.id === cur);
   const at = val("urgency") === "programmee" && pickupDate();
   const pausedAuto = !state.settings.accepting && state.autoSched && val("urgency") === "programmee" && document.documentElement.classList.contains("d3");
-  $("#vitWhenTxt").textContent = pausedAuto ? t("d3WhenBack") : cur === "now" ? t("hmNow").replace(/^\P{L}+/u, "")
+  $("#vitWhenTxt").textContent = pausedAuto ? t(Pricing.isOpenNow(CONFIG) ? "d3WhenDay" : "d3WhenBack") : cur === "now" ? t("hmNow").replace(/^\P{L}+/u, "")
     : at ? vitWhenShort(at) : t({ in1h: "hmIn1h", tonight: "hmTonight", tomorrow: "hmTomorrow", opens: "hmOpens", other: "vitOther" }[cur] || "vitOther", { h: (opt && (opt.h || (opt.d ? hhmm(opt.d) : ""))) || "" });
   $("#vitWhen").classList.toggle("on", $("#accueil").classList.contains("when-open"));
   const open = openNow(), st = $("#vitStatus");
@@ -6726,10 +6744,13 @@ function vitRenderNow() {
     const at = when && (() => { const d = new Date(when), z = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), diff = Math.round((z(d) - z(new Date())) / 86400000);
       return diff === 0 ? t("d3AtToday", { h: hhmm(d) }) : diff === 1 ? t("d3AtTomorrow", { h: hhmm(d) }) : t("d3AtDay", { d: (DAYS[I18N.lang] || DAYS.fr)[d.getDay()].toLowerCase(), h: hhmm(d) }); })();
     const D4S = document.documentElement.classList.contains("d4");   // design tuiles : une ligne courte (patron 22/11)
-    const title = busy ? t("d3OffBusy") : t("d3OffT"), sub = D4S ? (busy ? t("d4OffBusyS") : at ? t("d4OffAt", { h: at }) : t("d4OffS")) : busy ? t("d3OffBusyS") : at ? t("d3OffAt", { h: at }) : t("d3OffS");
+    // Patron hors service mais en pleine journée (horaires d'ouverture) : on prend la commande et on confirme l'heure
+    // (patron, 21/12 : « Livraisons en pause » toute la journée faisait fuir les clients)
+    const day = !busy && paused && Pricing.isOpenNow(CONFIG);
+    const title = busy ? t("d3OffBusy") : day ? t("d3DayT") : t("d3OffT"), sub = day ? t(D4S ? "d4DayS" : "d3DayS") : D4S ? (busy ? t("d4OffBusyS") : at ? t("d4OffAt", { h: at }) : t("d4OffS")) : busy ? t("d3OffBusyS") : at ? t("d3OffAt", { h: at }) : t("d3OffS");
     const html = `<s class="d3-dot" aria-hidden="true"></s><span><b>${UI.esc(title)}</b><small>${UI.esc(sub)}</small></span>${busy ? `<button type="button" class="d3-off-plan" data-ob-plan>${UI.esc(t("k2PlanShort"))}</button>` : ""}`;
     if (st.dataset.html !== html) { st.innerHTML = html; st.dataset.html = html; }
-    st.classList.toggle("busy", busy);
+    st.classList.toggle("busy", busy); st.classList.toggle("day", day);
     st.title = $("#openBadge").title || $("#openBadge").textContent.trim();
   } else if (!open) {
     const short = ($("#openBadge .ob-txt") || $("#openBadge")).textContent.trim();
@@ -11087,7 +11108,8 @@ $("#docsBox").addEventListener("change", async e => {
   renderDocs();
 });
 form.addEventListener("input", e => { if (PROFILE_FIELDS.includes(e.target.name)) rememberProfile(); });
-["input", "change"].forEach(ev => form.addEventListener(ev, e => { if (["drop_me", "contact_name", "contact_phone"].includes(e.target.name)) syncDropMe(); }));
+["input", "change"].forEach(ev => form.addEventListener(ev, e => { if (["drop_me", "contact_name", "contact_phone"].includes(e.target.name)) syncDropMe(); if (e.target.name === "contact_phone") shopPhoneCheck(); }));
+setTimeout(shopPhoneCheck, 800);
 // Mise en forme du numéro quand on quitte le champ (052-123-4567)
 form.addEventListener("focusout", e => {
   if (!/_phone$/.test(e.target.name || "") || !e.target.value.trim()) return;

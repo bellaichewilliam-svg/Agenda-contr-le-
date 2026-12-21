@@ -1,0 +1,29 @@
+name: Veille HOP! (appli et base en ligne)
+
+# Toutes les heures, de 7 h à 23 h (heure d'Israël) : on vérifie que le site et la base Supabase répondent.
+# Si l'un des deux ne répond pas, la vérification échoue et GitHub envoie un e-mail au patron.
+# (Une panne de Supabase ne peut pas se signaler elle-même : d'où cette vérification de l'extérieur.)
+on:
+  schedule:
+    - cron: "47 5-21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Le site répond
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 https://hop-livraison.vercel.app/app/)
+          echo "Site : $code"
+          [ "$code" = "200" ] || { echo "::error::Le site HOP! ne répond pas (code $code)"; exit 1; }
+      - name: La base répond
+        run: |
+          key=$(grep -o 'anonKey: "[^"]*"' <(curl -s --max-time 30 https://hop-livraison.vercel.app/app/config.js) | cut -d'"' -f2)
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -H "apikey: $key" https://qwabzgmlpkazzvwhzfki.supabase.co/auth/v1/health)
+          echo "Base : $code"
+          [ "$code" = "200" ] || { echo "::error::La base Supabase ne répond pas (code $code) : connexions et commandes bloquées"; exit 1; }
