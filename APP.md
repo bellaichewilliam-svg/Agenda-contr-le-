@@ -171,3 +171,9 @@ FR + HE partout · jamais « partenaire » côté client · aucun concurrent cit
 ### 06/12 : magasins de chaîne vidés la nuit
 - `shop_catalog` n'envoie plus les articles indisponibles pour HOPUNIVERSE, HOPSHUFERSAL, HOPYOHANANOF, HOPTIVTAAM, HOPOSHERAD : ils faisaient dépasser 140 Ko et l'import du soir cachait les promos valides (Universe 34 → 79 visibles, Shufersal 0 → 73).
 - Reste : les promos sans photo restent cachées (Universe : 262 sur 300, dont toutes les promos fruits et légumes) ; les vrais fruits et légumes du magasin (prix au kilo) sont dans `chain_items` (781 chez Universe) mais pas en rayon.
+
+### 21/12 : numéro du client, journée sans livreur, alertes
+- **« Qui reçoit ? » toujours visible** (étape 2) : « C'est moi qui reçois » n'est plus dans les options repliées. Si le numéro qui commande est celui d'un commerce inscrit (`phone_is_shop`, `Store.phoneIsShop`), la case se décoche et le numéro du client est obligatoire (`errRecipShop`), avec le mot `#dropShopNote`. Cause : Le snack d'Ilan a commandé en course libre, le livreur avait le numéro du snack à l'arrivée.
+- **Patron hors service en pleine journée** (horaires d'ouverture, `Pricing.isOpenNow`) : l'accueil dit « On prend votre commande · on vous confirme l'heure » (point vert, `.vit-status.day`) au lieu de « Livraisons en pause ». La nuit, inchangé.
+- **Victory** : les photos sont passées sur `cdn.victoryonline.co.il` ; `victory_import` prend maintenant n'importe quel `src` d'image (203 promos).
+- **Alertes** : `shop_stock_alert()` toutes les heures (tâche `hop-alerte-boutiques`) → notification au patron si une boutique HOP! tombe sous la moitié de ses articles habituels (`shop_stock_watch`). Workflow GitHub `veille-appli.yml` (toutes les heures, 7 h–23 h) : si le site ou Supabase ne répond pas, GitHub envoie un e-mail au patron.

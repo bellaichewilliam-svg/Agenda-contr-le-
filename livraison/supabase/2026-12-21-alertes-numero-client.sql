@@ -1,0 +1,4 @@
+-- 21/12 (appliqué en ligne) :
+-- victory_import_photo_cdn_victory : img = coalesce(src cloudfront, premier <img ... src="https://...">)
+-- alerte_boutique_qui_se_vide : table shop_stock_watch, fonction shop_stock_alert(), cron 'hop-alerte-boutiques' '23 * * * *'
+-- phone_is_shop(p_phone text) : true si le numéro (9 derniers chiffres) est celui d'un commerce inscrit
