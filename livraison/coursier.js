@@ -1005,7 +1005,7 @@ function card(o, kind) {
       <div class="leg"><span>🏁</span><div>${UI.brand(o.dropoff_place)}<b><bdi>${UI.esc(o.dropoff_address)}</bdi>, ${UI.esc(UI.cityFr(o.to_city))}</b>${kind === "mine" ? UI.addrDetails(o, "dropoff") + UI.addrNote(o.dropoff_note) : ""}${UI.doorBig(o, true)}${telLink(o.dropoff_contact, o.dropoff_phone)}${nav("dropoff")}</div></div>
     </div>
     <div class="meta">
-      <span class="pill">${UI.esc(UI.SERVICE_FR[o.service] || o.service)}</span>
+      <span class="pill">${o.ride ? "🏍️ Taxi moto · Passager" : UI.esc(UI.SERVICE_FR[o.service] || o.service)}</span>
       <span class="pill">${UI.esc(UI.SIZE_FR[o.size] || o.size)}</span>
       <span class="pill">${UI.PAY_FR[o.payment_method] || ""}${o.payer === "destinataire" ? " · payé par le destinataire" : ""}</span>
       <span class="pill paid">Vous gagnez ${UI.money(net)}</span>
@@ -1375,7 +1375,7 @@ function mineCard(o, x) {
       ${x.hopPaid ? `<div class="small pay-direct">${o.payment_status === "paye" ? "✅ Déjà payée à HOP : rien à encaisser" : "📱 Le client paie HOP : n'encaissez rien"}</div>` : ""}</div>
     <div class="actions">${x.actions}</div>
     <details class="more"><summary>Plus d'infos</summary><div class="meta">
-      <span class="pill">${UI.esc(UI.SERVICE_FR[o.service] || o.service)}</span>
+      <span class="pill">${o.ride ? "🏍️ Taxi moto · Passager" : UI.esc(UI.SERVICE_FR[o.service] || o.service)}</span>
       <span class="pill">${UI.esc(UI.SIZE_FR[o.size] || o.size)}</span>
       <span class="pill">${UI.PAY_FR[o.payment_method] || ""}</span>
       <span class="pill paid">Vous gagnez ${UI.money(x.net)}</span>
@@ -2705,7 +2705,7 @@ function showNextOffer() {
     UI.notBefore(o) && nbLeft(UI.notBefore(o)) > 0 ? `⏰ <b>PAS AVANT ${UI.esc(UI.fmtTime(UI.notBefore(o)))}</b> : le client a demandé la livraison à partir de cette heure (dans ${nbDur(nbLeft(UI.notBefore(o)))})` : `🕐 ${UI.esc(when)}`,
     mate ? `💳 Chaque client paie sa course : <b>${UI.money(total)}</b> (n° ${UI.esc(o.ref)}) et <b>${UI.money(Store.courseValue(mate))}</b> (n° ${UI.esc(mate.ref)})` : payLine(o),
     cashNeedLine(o),
-    `${UI.esc(UI.SERVICE_FR[o.service] || "")} · ${UI.esc(UI.SIZE_FR[o.size] || "")} · ${UI.PAY_FR[o.payment_method] || ""}`,
+    `${o.ride ? "🏍️ Taxi moto · Passager" : UI.esc(UI.SERVICE_FR[o.service] || "") + " · " + UI.esc(UI.SIZE_FR[o.size] || "")} · ${UI.PAY_FR[o.payment_method] || ""}`,
     o.shop_status ? proLine(o) : "",
     o.phone_order ? phoneLine(o) : "",
     o.shop_ref ? `🛍️ Sac n° <b>${UI.esc(o.shop_ref)}</b>` : "",
