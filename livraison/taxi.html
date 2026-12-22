@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0F1F3D" />
+<title>HOP! Taxi moto</title>
+<link rel="icon" href="icon.svg" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;800&display=swap" />
+<style>
+  :root { --ink: #111418; --muted: #5A6270; --line: #E6E8EB; --soft: #F2F3F5; --navy: #0F1F3D; --act: #E8590C; --ok: #2F9E44; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #fff; color: var(--ink); font-family: Heebo, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  .top { background: var(--navy); color: #fff; padding: calc(12px + env(safe-area-inset-top)) 16px 22px; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .logo { font-weight: 800; font-size: 26px; letter-spacing: -.5px; text-decoration: none; color: #fff; }
+  .logo i { color: #FF6A13; font-style: normal; }
+  .lang { background: #fff; color: var(--navy); border: 0; border-radius: 999px; padding: 7px 14px; font: 600 14px Heebo, sans-serif; }
+  h1 { margin: 18px 0 4px; font-size: 28px; line-height: 1.15; font-weight: 800; }
+  .sub { margin: 0; color: #C9D2E3; font-size: 15px; }
+  main { padding: 16px; max-width: 520px; margin: 0 auto; }
+  .trip { border: 1px solid var(--line); border-radius: 16px; }
+  .pt { display: flex; gap: 12px; align-items: center; padding: 12px 14px; position: relative; }
+  .pt + .pt { border-top: 1px solid var(--line); }
+  .dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); }
+  .pt.to .dot { border-radius: 3px; background: var(--act); }
+  .pt label { flex: 1; min-width: 0; display: block; }
+  .pt small { display: block; color: var(--muted); font-size: 12px; font-weight: 600; }
+  .pt input { width: 100%; border: 0; outline: 0; padding: 2px 0; font: 600 17px Heebo, sans-serif; color: var(--ink); background: transparent; text-overflow: ellipsis; }
+  .pt input::placeholder { color: #9AA1AC; font-weight: 400; }
+  .mini { flex: none; background: var(--soft); border: 0; border-radius: 999px; padding: 6px 12px; font: 600 13px Heebo, sans-serif; color: var(--ink); }
+  .ac-list { position: absolute; inset-inline: 0; top: 100%; z-index: 40; margin-top: 4px; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; max-height: 320px; overflow-y: auto; box-shadow: 0 10px 30px rgba(16,24,40,.12); }
+  .ac-list.hidden, .hidden { display: none !important; }
+  .ac-item { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: start; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 10px 12px; color: var(--ink); font-family: Heebo, sans-serif; }
+  .ac-item:last-child { border-bottom: 0; }
+  .ac-item.on, .ac-item:hover { background: var(--soft); }
+  .ac-item b { display: block; font-size: 15px; } .ac-item small { color: var(--muted); font-size: 12px; } .ac-ico { font-size: 16px; }
+  .ac-empty { padding: 12px; color: var(--muted); font-size: 13px; }
+  .ac-soon, .ac-partner, .ac-fuzzy { font-style: normal; font-size: 11px; color: var(--muted); }
+  .who { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .who label { display: block; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+  .who small { display: block; color: var(--muted); font-size: 12px; font-weight: 600; }
+  .who input { width: 100%; border: 0; outline: 0; font: 600 16px Heebo, sans-serif; padding: 2px 0; background: transparent; }
+  .price { margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--soft); border-radius: 16px; padding: 14px 16px; }
+  .price b { font-size: 32px; font-weight: 800; line-height: 1; white-space: nowrap; }
+  .price span { font-size: 14px; color: var(--muted); }
+  .price strong { display: block; color: var(--ink); font-size: 15px; }
+  .go { margin-top: 16px; width: 100%; border: 0; border-radius: 14px; background: var(--act); color: #fff; font: 800 18px Heebo, sans-serif; padding: 16px; }
+  .go:disabled { background: #F3B899; }
+  .msg { margin: 10px 0 0; font-size: 14px; color: #B42318; font-weight: 600; }
+  .note { margin: 14px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+  .soon { text-align: center; padding: 40px 10px; }
+  .done { text-align: center; padding: 26px 6px; }
+  .done .ok { width: 56px; height: 56px; border-radius: 50%; background: var(--ok); color: #fff; font-size: 30px; line-height: 56px; margin: 0 auto 12px; }
+  .done h2 { margin: 0 0 6px; font-size: 24px; }
+  .done p { margin: 0 0 18px; color: var(--muted); }
+  .link { display: block; text-decoration: none; text-align: center; }
+  .test { background: #FFF4E6; color: var(--ink); font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 10px; margin-bottom: 12px; }
+  [dir="rtl"] h1, [dir="rtl"] .pt input, [dir="rtl"] .price strong { font-weight: 800; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <a class="logo" href="./" aria-label="HOP!"><bdi dir="ltr">HOP<i>!</i></bdi></a>
+    <button type="button" class="lang" id="lang"></button>
+  </div>
+  <h1 id="tTitle"></h1>
+  <p class="sub" id="tSub"></p>
+</header>
+<main>
+  <p class="test hidden" id="test"></p>
+  <section id="soon" class="soon hidden"><h2 id="tSoon"></h2><p class="note" id="tSoonS"></p></section>
+  <form id="f" autocomplete="off">
+    <div class="trip">
+      <div class="pt from"><s class="dot" aria-hidden="true"></s>
+        <label><small id="tFrom"></small><input name="from" id="from" /></label>
+        <button type="button" class="mini" id="gps"></button>
+      </div>
+      <div class="pt to"><s class="dot" aria-hidden="true"></s>
+        <label><small id="tTo"></small><input name="to" id="to" /></label>
+      </div>
+    </div>
+    <div class="who hidden" id="who">
+      <label><small id="tName"></small><input name="name" autocomplete="given-name" /></label>
+      <label><small id="tPhone"></small><input name="phone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" /></label>
+    </div>
+    <div class="price hidden" id="price"><span><strong id="tPrice"></strong><span id="tPay"></span></span><b id="amount"></b></div>
+    <p class="msg hidden" id="msg"></p>
+    <button class="go" id="go" disabled></button>
+    <p class="note" id="tNote"></p>
+  </form>
+  <section id="done" class="done hidden">
+    <div class="ok">✓</div>
+    <h2 id="tDone"></h2>
+    <p id="tDoneS"></p>
+    <a class="go link" id="track"></a>
+  </section>
+</main>
+<script src="config.js?v=202612220019"></script>
+<script src="i18n.js?v=202612220019"></script>
+<script src="pricing.js?v=202612220019"></script>
+<script src="store.js?v=202612220019"></script>
+<script src="common.js?v=202612220019"></script>
+<script src="places.js?v=202612220019"></script>
+<script src="taxi.js?v=202612220019"></script>
+</body>
+</html>

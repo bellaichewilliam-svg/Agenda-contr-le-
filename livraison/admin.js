@@ -597,7 +597,7 @@ function card(o, withDay) {
   }
 
   const meta = [
-    `<span class="pill">${UI.esc(UI.SERVICE_FR[o.service] || o.service)}</span>`,
+    `<span class="pill">${o.ride ? "🏍️ Taxi moto · Passager" : UI.esc(UI.SERVICE_FR[o.service] || o.service)}</span>`,
     `<span class="pill">${UI.esc(UI.SIZE_FR[o.size] || o.size)}</span>`,
     `<span class="pill ${o.payment_status === "paye" ? "paid" : "unpaid"}">${UI.PAY_FR[o.payment_method] || ""} · ${o.payment_status === "paye" ? "encaissé" : "à encaisser"}${o.shop_pays ? " · 🎁 livraison offerte : payée par le commerce au livreur" : o.shop_sent ? (o.payer === "destinataire" ? " · 🏪 envoyée par le commerce, payée par le client" : " · 🏪 envoyée et payée par le commerce") : o.payer === "destinataire" ? " (par le destinataire)" : ""}</span>`
   ];

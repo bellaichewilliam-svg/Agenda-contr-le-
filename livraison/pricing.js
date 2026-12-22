@@ -250,7 +250,14 @@ function purchaseTier(cfg, opts) {
 // Prix voiture (gros colis) entre la ville principale et une ville, ou null
 function carPrice(cfg, fromId, toId) { return cfg.pricing.carAvailable === false ? null : fixedPrice(cfg, fromId, toId, true); }
 
-const api = { areaOf, kmToArea, computeQuote, purchaseTier, cityToCity, carPrice, cityById, checkSchedule, isOpenNow, hourTxt, applyHours, localParts, haversineKm, etaMinutes, geocode, stopDetourKm };
+// Taxi moto : prix d'un taxi estimé pour ce trajet, moins la remise (cfg.taxiMoto) ; arrondi au shekel
+function taxiMotoPrice(cfg, a, b) {
+  const t = cfg.taxiMoto, km = haversineKm(a, b) * (t.road || 1.3);
+  const taxi = Math.max(t.minTaxi, t.base + t.perKm * km);
+  return { km: Math.round(km * 10) / 10, taxi: Math.round(taxi), price: Math.round(taxi * (1 - t.off)) };
+}
+
+const api = { taxiMotoPrice, areaOf, kmToArea, computeQuote, purchaseTier, cityToCity, carPrice, cityById, checkSchedule, isOpenNow, hourTxt, applyHours, localParts, haversineKm, etaMinutes, geocode, stopDetourKm };
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 else root.Pricing = api;
 

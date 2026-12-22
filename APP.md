@@ -177,3 +177,8 @@ FR + HE partout · jamais « partenaire » côté client · aucun concurrent cit
 - **Patron hors service en pleine journée** (horaires d'ouverture, `Pricing.isOpenNow`) : l'accueil dit « On prend votre commande · on vous confirme l'heure » (point vert, `.vit-status.day`) au lieu de « Livraisons en pause ». La nuit, inchangé.
 - **Victory** : les photos sont passées sur `cdn.victoryonline.co.il` ; `victory_import` prend maintenant n'importe quel `src` d'image (203 promos).
 - **Alertes** : `shop_stock_alert()` toutes les heures (tâche `hop-alerte-boutiques`) → notification au patron si une boutique HOP! tombe sous la moitié de ses articles habituels (`shop_stock_watch`). Workflow GitHub `veille-appli.yml` (toutes les heures, 7 h–23 h) : si le site ou Supabase ne répond pas, GitHub envoie un e-mail au patron.
+
+### 22/12 : taxi moto (page d'essai)
+- `livraison/taxi.html` + `taxi.js` (servi à `/app/taxi.html`) : position GPS (adresse retrouvée par `Places.reverse`) + adresse d'arrivée (`Places.attach`), prix, « Commander ». Nom et téléphone repris du profil (demandés seulement s'ils manquent). Commande = service `colis`, `ride = true` (nouvelle colonne), espèces au pilote, mot « 🏍️ TAXI MOTO · prendre le 2ᵉ casque ».
+- Prix **provisoire, à valider par le patron** : `CONFIG.taxiMoto` (taxi estimé = max(35, 15 + 4 ₪/km de route), route ≈ vol d'oiseau × 1,3, moins 20 %) via `Pricing.taxiMotoPrice`. Ex. : en ville 28 ₪, Kfar Yona 44 ₪, Tel Aviv 125 ₪.
+- `ouvert: false` → page visible seulement avec `?essai=1` (sinon « Bientôt sur HOP! »). Pas encore de lien sur l'accueil. Livreur et patron : pastille « 🏍️ Taxi moto · Passager ».
