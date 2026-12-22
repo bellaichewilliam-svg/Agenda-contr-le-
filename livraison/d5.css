@@ -1455,3 +1455,9 @@ body.cg-wait #shopOrderBox { display: none !important; }
 .shop-load .sl-bar > i { background: #FF6A13 !important; border: 0 !important; box-shadow: none !important; } .shop-load .sl-bar { background: #DCE6F0 !important; border: 0 !important; }
 /* 13/12 : « Me prévenir quand le livreur arrive » : bien visible après la commande (contour foncé, fond blanc) */
 html.d5 body #doneModal #doneNotif.done-notif { background: #fff !important; color: var(--ink) !important; border: 2px solid var(--ink) !important; white-space: normal; }
+
+/* Suivi : carte du livreur / pilote toujours claire et lisible, de jour comme de nuit (22/12) */
+html.d3 body.trk-v2 .trk-status .trk-card-in { background: #fff !important; border-color: #E6E8EB !important; color: #111418 !important; }
+html.d3 body.trk-v2 .trk-status .trk-card-in .trk-txt b { color: #111418 !important; }
+html.d3 body.trk-v2 .trk-status .trk-card-in .trk-txt small { color: #5A6270 !important; }
+html.d3 body.trk-v2 .trk-status .trk-card-in .trk-btn:not(.wa) { background: #EAF1FB; border-color: #EAF1FB; color: #0F1F3D; }

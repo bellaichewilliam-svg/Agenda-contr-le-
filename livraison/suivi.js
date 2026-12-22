@@ -134,6 +134,9 @@ function moveCourier(lat, lon) {
 }
 
 // Rond du temps restant avant la livraison (« 17-27 min ») ; touché, il ouvre la page d'état
+// Taxi moto : les mots du passager (« votre moto », « à bord ») au lieu de ceux d'un colis
+const RIDE = ["trStep1", "trStep2", "trStep3", "trStep4", "trWaiting", "trArrived", "trEtaPickup", "trEtaLine", "trEtaDrop", "deliveredYay", "tkToPickup", "tkToDrop", "tkCourier", "trNoGps"];
+const tr = (o, k, v) => t(o && o.ride && RIDE.includes(k) ? k + "Ride" : k, v);
 let lastEta = { main: "", sub: "" };
 function ringText(o) {
   const later = UI.laterStart(o);
@@ -183,7 +186,7 @@ function renderRing(o) {
   $("#stUnit").textContent = r.unit;
   const step = FLOW.indexOf(o.status);
   $("#stSteps").innerHTML = ["trStep1", "trStep2", "trStep3", "trStep4"].map((k, i) =>
-    `<li class="${i < step ? "done" : i === step ? "current" : ""}"><i></i><span>${UI.esc(t(k))}</span></li>`).join("");
+    `<li class="${i < step ? "done" : i === step ? "current" : ""}"><i></i><span>${UI.esc(tr(o, k))}</span></li>`).join("");
 }
 // Le statut est sur la page (plus de fenêtre à part) : « ouvrir » = revenir au statut
 function openSheet() { if (document.body.classList.contains("map-full")) setMapFull(false); $("#trkStatus").scrollIntoView({ behavior: "smooth", block: "start" }); }
@@ -354,17 +357,17 @@ function etaBox(o) {
   let main, sub = "";
   if (o.status === "annulee") { main = Number(o.drop_fee) > 0 ? t("trDropped") : t("trCancelled"); if (Number(o.drop_fee) > 0) sub = t("trDroppedSub", { fee: UI.money(o.drop_fee) }); }
   else if (o.status === "refusee") { main = t("trRefused"); sub = o.admin_note ? t("trReason", { r: o.admin_note }) : ""; }
-  else if (o.status === "livree") { main = t("deliveredYay"); sub = t("trThanks"); }
+  else if (o.status === "livree") { main = tr(o, "deliveredYay"); sub = t("trThanks"); }
   else if (o.status === "nouvelle") {
     // Jamais dans l'inconnu : course rendue par son livreur, ou refusée par un livreur → on le dit
     const released = o.released_at && Date.now() - new Date(o.released_at) < 30 * 60000;
-    main = released ? t("trReleased") : t("trWaiting");
+    main = released ? t("trReleased") : tr(o, "trWaiting");
     if (o.urgency === "programmee") sub = t("trPlanned", { when: UI.fmtDateTime(o.pickup_at) });
     else if (!released && Number(o.offer_declines) > 0) sub = t("trDeclined");
   } else if (o.status === "confirmee" && o.arrived_at) {
     // Le livreur attend au départ (commande pas prête) ou fait les achats : le temps compte
     const st = settings, w = Store.waitFee(o, st);
-    main = t("trArrived");
+    main = tr(o, "trArrived");
     sub = w.fee ? t("trWaitNow", { min: w.mins, fee: UI.money(w.fee) })
       : t("trWaitLeft", { min: w.mins, left: Math.max(0, Store.freeMinOf(o, st) - w.mins), price: UI.money(st.wait_step_price), step: Number(st.wait_step_min) === 1 ? t("stepMin1") : t("stepMinN", { n: st.wait_step_min }) });
   } else if (o.status === "confirmee" && UI.laterStart(o)) {
@@ -373,12 +376,12 @@ function etaBox(o) {
   } else if (o.status === "confirmee") {
     // Le plus long entre le GPS et le temps annoncé par le livreur (il peut finir une autre course)
     const said = o.eta_at ? Math.ceil((new Date(o.eta_at) - Date.now()) / 60000) : 0;
-    if (live && o.pickup_lat != null) main = t("trEtaPickup", { min: Math.max(Pricing.etaMinutes(courier, { lat: o.pickup_lat, lon: o.pickup_lon }), said) });
-    else if (o.eta_at && new Date(o.eta_at) > Date.now()) main = t("trEtaLine", { time: new Date(o.eta_at).toLocaleTimeString(I18N.lang === "he" ? "he-IL" : "fr-FR", { hour: "2-digit", minute: "2-digit" }) });
-    else { main = t("trStep2"); sub = o.urgency === "programmee" ? t("trPlanned", { when: UI.fmtDateTime(o.pickup_at) }) : t("trNoGps"); }
+    if (live && o.pickup_lat != null) main = tr(o, "trEtaPickup", { min: Math.max(Pricing.etaMinutes(courier, { lat: o.pickup_lat, lon: o.pickup_lon }), said) });
+    else if (o.eta_at && new Date(o.eta_at) > Date.now()) main = tr(o, "trEtaLine", { time: new Date(o.eta_at).toLocaleTimeString(I18N.lang === "he" ? "he-IL" : "fr-FR", { hour: "2-digit", minute: "2-digit" }) });
+    else { main = tr(o, "trStep2"); sub = o.urgency === "programmee" ? t("trPlanned", { when: UI.fmtDateTime(o.pickup_at) }) : tr(o, "trNoGps"); }
   } else if (o.status === "recuperee") {
-    if (live && o.dropoff_lat != null) main = t("trEtaDrop", { min: Pricing.etaMinutes(courier, { lat: o.dropoff_lat, lon: o.dropoff_lon }) });
-    else { main = t("trStep3"); sub = t("trNoGps"); }
+    if (live && o.dropoff_lat != null) main = tr(o, "trEtaDrop", { min: Pricing.etaMinutes(courier, { lat: o.dropoff_lat, lon: o.dropoff_lon }) });
+    else { main = tr(o, "trStep3"); sub = tr(o, "trNoGps"); }
   }
   // HOP! Pro : où en est la préparation chez le commerce
   if (o.shop_status && ["nouvelle", "confirmee"].includes(o.status)) {
@@ -410,13 +413,13 @@ function renderCourierCard(o) {
   box.classList.toggle("hidden", !live);
   $("#trkCardIn").classList.toggle("hidden", !live);
   if (!live) return;
-  const name = String(o.courier_name || "").split(" ")[0] || t("tkCourier"), courier = { lat: o.courier_lat, lon: o.courier_lon };
+  const name = String(o.courier_name || "").split(" ")[0] || tr(o, "tkCourier"), courier = { lat: o.courier_lat, lon: o.courier_lon };
   const tgt = o.status === "confirmee" ? { lat: o.pickup_lat, lon: o.pickup_lon } : { lat: o.dropoff_lat, lon: o.dropoff_lon };
-  const min = tgt.lat != null ? Pricing.etaMinutes(courier, tgt) : null, km = tgt.lat != null ? (Pricing.haversineKm(courier, tgt) * 1.3).toFixed(1).replace(".", ",") : null;
+  const min = tgt.lat != null && !(o.ride && o.status === "confirmee" && o.arrived_at) ? Pricing.etaMinutes(courier, tgt) : null, km = tgt.lat != null ? (Pricing.haversineKm(courier, tgt) * 1.3).toFixed(1).replace(".", ",") : null;
   const initials = name.slice(0, 2).toUpperCase();
   const phone = String(o.courier_phone || "").replace(/[^\d+]/g, "");
-  const html = `<span class="trk-ava">${UI.esc(initials)}</span><span class="trk-txt"><b>${UI.esc(min != null ? t(o.status === "confirmee" ? "tkToPickup" : "tkToDrop", { name, min }) : name)}</b><small>🛵 ${UI.esc(t("tkCourier"))}${km ? " · " + UI.esc(t("tkDist", { km })) : ""}</small></span>
-    ${phone ? `<a class="trk-btn" href="tel:${UI.esc(phone)}" aria-label="${UI.esc(t("trCall"))}">📞</a>` : ""}<button type="button" class="trk-btn wa" data-trk-chat aria-label="${UI.esc(t("chOpen"))}">💬</button>`;
+  const html = `<span class="trk-ava">${UI.esc(initials)}</span><span class="trk-txt"><b>${UI.esc(min != null ? tr(o, o.status === "confirmee" ? "tkToPickup" : "tkToDrop", { name, min }) : name)}</b><small>🛵 ${UI.esc(tr(o, "tkCourier"))}${km ? " · " + UI.esc(t("tkDist", { km })) : ""}</small></span>
+    ${phone ? `<a class="trk-btn" href="tel:${UI.esc(phone)}" aria-label="${UI.esc(t("trCall"))}"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a1 1 0 01-1 1A16 16 0 014 5a1 1 0 011-1z"/></svg></a>` : ""}<button type="button" class="trk-btn wa" data-trk-chat aria-label="${UI.esc(t("chOpen"))}"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></button>`;
   if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
   const inl = $("#trkCardIn");
   if (inl.dataset.html !== html) { inl.innerHTML = html; inl.dataset.html = html; }
@@ -487,7 +490,7 @@ function render() {
   $("#steps").innerHTML = o.status === "annulee" || o.status === "refusee"
     ? `<li class="done">${UI.esc(t(o.status === "annulee" ? "trCancelled" : "trRefused"))}</li>
        ${o.status === "refusee" ? `<li style="padding-inline-start:0"><a class="btn btn-sm btn-primary" href="index.html#commander">${UI.esc(t("trRebook"))}</a></li>` : ""}`
-    : labels.map((k, i) => `<li class="${i < step || (i === step && i === 3) ? "done" : i === step ? "current" : ""}">${UI.esc(t(k))}</li>`).join("");
+    : labels.map((k, i) => `<li class="${i < step || (i === step && i === 3) ? "done" : i === step ? "current" : ""}">${UI.esc(tr(o, k))}</li>`).join("");
 
   $("#details").innerHTML = `
     <div><span>📍</span><span><b>${UI.esc(t("trPickup"))}</b><br>${UI.brand(o.pickup_place)}<bdi>${UI.esc(o.pickup_address)}</bdi>, ${UI.esc(cityLabel(o.from_city))}${UI.addrDetails(o, "pickup", I18N.lang)}${UI.addrNote(o.pickup_note)}</span></div>

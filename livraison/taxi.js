@@ -15,8 +15,8 @@ const T = {
     go: "Commander", sending: "On envoie…", addStop: "+ Ajouter un arrêt", stopPh: "Arrêt en route (adresse)", errStop: "Choisissez l'adresse de l'arrêt dans la liste, ou retirez-le.",
     errAddr: "Choisissez l'adresse d'arrivée dans la liste.", errFrom: "Choisissez votre adresse de départ dans la liste.",
     errWho: "Indiquez votre prénom et votre numéro (10 chiffres).", errSend: "La commande n'est pas partie. Réessayez.",
-    done: "C'est commandé !", doneS: "Un pilote HOP! accepte votre course et vous appelle.", track: "Suivre mon pilote",
-    here: "Ma position actuelle", share: "📲 Envoyer le prix au client", copy: "🔗 Copier le lien", copied: "✅ Lien copié", patron: "Espace patron : calculez un prix et envoyez le lien au client.", waHead: "🏍️ HOP! Taxi moto", waFrom: "Départ", waStop: "Arrêt", waTo: "Arrivée", waPrice: "Prix", waBook: "Réservez en 1 clic (tout est déjà rempli)", soon: "Bientôt sur HOP!", soonS: "Le taxi moto arrive très vite à Netanya.", test: "Page d'essai : pas encore visible des clients.", km: "{km} km"
+    done: "C'est commandé !", doneS: "Dès qu'un pilote accepte, vous voyez dans combien de minutes la moto arrive.", track: "Suivre mon pilote",
+    here: "Ma position actuelle", share: "📲 Envoyer le prix au client", copy: "🔗 Copier le lien", copied: "✅ Lien copié", moto: "Une moto libre à ≈ {min} min de vous", patron: "Espace patron : prix à envoyer au client", waHead: "🏍️ HOP! Taxi moto", waFrom: "Départ", waStop: "Arrêt", waTo: "Arrivée", waPrice: "Prix", waBook: "Réservez en 1 clic (tout est déjà rempli)", soon: "Bientôt sur HOP!", soonS: "Le taxi moto arrive très vite à Netanya.", test: "Page d'essai : pas encore visible des clients.", km: "{km} km"
   },
   he: {
     brand: "מונית אופנוע", newT: "חדש", hero: "מונית אופנוע.", lang: "Français", fromPh: "המיקום שלכם…", toPh: "לאן נוסעים?", gps: "המיקום שלי", gpsWait: "מאתרים אתכם…",
@@ -25,8 +25,8 @@ const T = {
     go: "להזמין", sending: "שולחים…", addStop: "+ להוסיף עצירה", stopPh: "עצירה בדרך (כתובת)", errStop: "בחרו את כתובת העצירה מהרשימה, או הסירו אותה.",
     errAddr: "בחרו את כתובת היעד מהרשימה.", errFrom: "בחרו את כתובת היציאה מהרשימה.",
     errWho: "כתבו שם פרטי ומספר טלפון (10 ספרות).", errSend: "ההזמנה לא נשלחה. נסו שוב.",
-    done: "הוזמן!", doneS: "נהג HOP! מקבל את הנסיעה ומתקשר אליכם.", track: "לעקוב אחרי הנהג",
-    here: "המיקום הנוכחי שלי", share: "📲 לשלוח את המחיר ללקוח", copy: "🔗 להעתיק קישור", copied: "✅ הקישור הועתק", patron: "אזור המנהל: חשבו מחיר ושלחו את הקישור ללקוח.", waHead: "🏍️ HOP! מונית אופנוע", waFrom: "יציאה", waStop: "עצירה", waTo: "יעד", waPrice: "מחיר", waBook: "הזמינו בלחיצה (הכול כבר מולא)", soon: "בקרוב ב־HOP!", soonS: "מונית האופנוע מגיעה בקרוב לנתניה.", test: "דף ניסיון: עוד לא גלוי ללקוחות.", km: "{km} ק״מ"
+    done: "הוזמן!", doneS: "ברגע שנהג מאשר, תראו בעוד כמה דקות האופנוע מגיע.", track: "לעקוב אחרי הנהג",
+    here: "המיקום הנוכחי שלי", share: "📲 לשלוח את המחיר ללקוח", copy: "🔗 להעתיק קישור", copied: "✅ הקישור הועתק", moto: "אופנוע פנוי במרחק ≈ {min} דק׳ מכם", patron: "אזור המנהל: מחיר לשליחה ללקוח", waHead: "🏍️ HOP! מונית אופנוע", waFrom: "יציאה", waStop: "עצירה", waTo: "יעד", waPrice: "מחיר", waBook: "הזמינו בלחיצה (הכול כבר מולא)", soon: "בקרוב ב־HOP!", soonS: "מונית האופנוע מגיעה בקרוב לנתניה.", test: "דף ניסיון: עוד לא גלוי ללקוחות.", km: "{km} ק״מ"
   }
 };
 const lg = () => (I18N.lang === "he" ? "he" : "fr");
@@ -65,7 +65,16 @@ function who() {
   const p = Store.getProfile() || {}, a = (Store.clientAccount && Store.clientAccount()) || {};
   return { name: String(f.name.value || p.contact_name || a.name || "").trim(), phone: String(f.phone.value || p.contact_phone || a.phone || "").trim() };
 }
+// Temps d'arrivée de la moto : le pilote libre le plus proche du départ (rien d'affiché s'il n'y en a pas : on ne promet pas)
+let nearby = [];
+async function loadNearby() { if (document.hidden) return; try { nearby = (await Store.couriersNearby()) || []; } catch (e) { nearby = []; } renderMoto(); }
+function renderMoto() {
+  const m = pt.from ? nearby.filter(c => c.free && c.lat != null).map(c => Pricing.etaMinutes({ lat: Number(c.lat), lon: Number(c.lon) }, pt.from)).sort((a, b) => a - b)[0] : null;
+  $("#moto").classList.toggle("hidden", m == null || m > 45);
+  if (m != null) $("#moto").textContent = t("moto").replace("{min}", m);
+}
 function render() {
+  renderMoto();
   quote = pt.from && pt.to ? Pricing.taxiMotoPrice(CONFIG, pt.from, pt.to, stops.map(x => x.p)) : null;
   $("#addStop").classList.toggle("hidden", stops.length >= 2);
   $("#card").classList.toggle("hidden", !quote);
@@ -119,7 +128,7 @@ function cityItem(which, c) {
   return { quick: true, icon: "📍", title: `${name} · ${CENTRE[lg()]}`, sub: lg() === "he" ? c.fr : c.he,
     apply: () => {
       setPt(which, { lat: c.lat, lon: c.lon, label: `${c.he} (${CENTRE.he})`, city: c.id, exact: false });
-      acOf(which).setPicked(`${name} · ${CENTRE[lg()]}`); err(""); render();
+      acOf(which).setPicked(`${name} · ${CENTRE[lg()]}`); err(""); render(); if (document.activeElement) document.activeElement.blur();
     } };
 }
 function citySuggest(which, q) {
@@ -139,7 +148,7 @@ function addStop(pre) {
   if (pre && pre.type) pre = null;   // (clic sur le bouton)
   const row = document.createElement("div");
   row.className = "row stop";
-  row.innerHTML = `<span class="ico"><s class="st"></s></span><label><input /></label><button type="button" class="rm" aria-label="×">✕</button>`;
+  row.innerHTML = `<span class="ico"><s class="st"></s></span><label><input /></label><button type="button" class="x" aria-label="Effacer">✕</button><button type="button" class="rm" aria-label="×">✕</button>`;
   $("#stops").appendChild(row);
   const x = { el: row, input: row.querySelector("input"), p: null };
   x.input.placeholder = t("stopPh");
@@ -153,7 +162,7 @@ const QUICK = ["netanya", "tel-aviv", "herzliya", "kfar-yona", "raanana"];
 const acOpts = which => ({
   lang: () => I18N.lang,
   texts: () => ({ none: lg() === "he" ? "לא נמצאה כתובת" : "Aucune adresse trouvée", down: lg() === "he" ? "אין חיבור כרגע, נסו שוב" : "Pas de connexion, réessayez" }),
-  onPick: p => { const q = point(p); setPt(which, q); setTimeout(() => acOf(which).setPicked(q.label), 0); err(""); render(); if (which === "from" && !pt.to) f.to.focus(); },
+  onPick: p => { const q = point(p); setPt(which, q); setTimeout(() => acOf(which).setPicked(q.label), 0); err(""); render(); if (which === "from" && !pt.to) f.to.focus(); else document.activeElement.blur(); },
   onClear: () => { setPt(which, null); render(); },
   suggest: q => citySuggest(which, q),
   quick: () => (which === "to" ? QUICK.map(id => CONFIG.cities.find(c => c.id === id)).filter(c => c && c.lat != null).map(c => cityItem(which, c)) : [])
@@ -260,6 +269,24 @@ function init() {
     const done = () => { const c = $("#copy"); c.textContent = t("copied"); setTimeout(() => { c.textContent = t("copy"); }, 2000); };
     if (navigator.clipboard) navigator.clipboard.writeText(routeText()).then(done, done); else done();
   });
+  // Champ d'adresse actif : lui seul à l'écran avec sa liste ; ✕ efface, la flèche du haut referme
+  const isAddr = el => el && el.matches && el.matches(".row input");
+  document.addEventListener("focusin", e => {
+    if (!isAddr(e.target)) return;
+    document.querySelectorAll(".row.on").forEach(r => r.classList.remove("on"));
+    e.target.closest(".row").classList.add("on"); document.body.classList.add("typing"); scrollTo(0, 0);
+  });
+  const shut = () => { if (isAddr(document.activeElement)) return; document.querySelectorAll(".row.on").forEach(r => r.classList.remove("on")); if (document.body.classList.contains("typing")) { document.body.classList.remove("typing"); if (map) setTimeout(() => { map.invalidateSize(); drawMap(); }, 60); } };
+  document.addEventListener("focusout", () => setTimeout(shut, 160));
+  f.addEventListener("mousedown", e => { if (e.target.closest(".x")) e.preventDefault(); });   // (garder le clavier)
+  f.addEventListener("click", e => {
+    const x = e.target.closest(".x"); if (!x) return;
+    const i = x.closest(".row").querySelector("input");
+    if (!i.value) return i.blur();
+    i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); i.focus();
+  });
+  document.querySelector(".fab.back").addEventListener("click", e => { if (document.body.classList.contains("typing")) { e.preventDefault(); document.activeElement.blur(); } });
+  loadNearby(); setInterval(loadNearby, 45000);
   f.addEventListener("submit", send);
   ["name", "phone"].forEach(k => f[k].addEventListener("input", render));
   texts();
