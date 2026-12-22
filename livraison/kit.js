@@ -746,6 +746,7 @@ const UPLOAD = [["Instagram", "https://www.instagram.com/"], ["TikTok", "https:/
 const V = "kit/visuels/";
 const CAMPS = [
   // Visuels faits par le patron avec Gemini (15/11) : français et hébreu sur la même image
+  { id: "taximoto", aud: "client", isNew: true, nolang: "Français et hébreu sur la même image", thumb: "story", title: "🏍️ Nouveau · Le taxi moto", desc: "Le taxi moto HOP! : votre position, votre adresse, et hop ! Moins cher qu'un taxi. Story 9:16, français et hébreu sur la même image (visuel du patron, 22/12).", formats: ["story"] },
   { id: "hoppy-vocal", aud: "client", isNew: true, nolang: "Français et hébreu sur la même image", thumb: "post", title: "🎙️ Parlez. C'est livré.", desc: "Hoppy et son micro : on commande en parlant, il suffit de toucher le micro et de dire ce qu'il vous faut. Français et hébreu sur la même image.", formats: ["post"] },
   { id: "hoppy-vocal2", aud: "client", isNew: true, nolang: "Français et hébreu sur la même image", thumb: "post", title: "🎤 Parlez. C'est livré. (version violette)", desc: "La même pub en style « street » violet et jaune, plus percutante pour TikTok et les stories. Français et hébreu sur la même image.", formats: ["post"] },
   { id: "hoppy-netanya", aud: "client", isNew: true, nolang: "Français et hébreu sur la même image", thumb: "post", title: "🦘 On livre tout Netanya", desc: "Hoppy les bras pleins (courses, pizza, cadeaux, colis) : courses, restos, pharmacie, colis… dès 25 ₪ en ville. Français et hébreu sur la même image.", formats: ["post"] },

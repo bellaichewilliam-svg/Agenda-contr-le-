@@ -251,10 +251,13 @@ function purchaseTier(cfg, opts) {
 function carPrice(cfg, fromId, toId) { return cfg.pricing.carAvailable === false ? null : fixedPrice(cfg, fromId, toId, true); }
 
 // Taxi moto : prix d'un taxi estimé pour ce trajet, moins la remise (cfg.taxiMoto) ; arrondi au shekel
-function taxiMotoPrice(cfg, a, b) {
-  const t = cfg.taxiMoto, km = haversineKm(a, b) * (t.road || 1.3);
+function taxiMotoPrice(cfg, a, b, stops) {
+  // Arrêts en route (option) : le trajet passe par chacun, dans l'ordre
+  const pts = [a].concat((stops || []).filter(s => s && s.lat != null), [b]);
+  let fly = 0; for (let i = 1; i < pts.length; i++) fly += haversineKm(pts[i - 1], pts[i]);
+  const t = cfg.taxiMoto, km = fly * (t.road || 1.3);
   const taxi = Math.max(t.minTaxi, t.base + t.perKm * km);
-  return { km: Math.round(km * 10) / 10, taxi: Math.round(taxi), price: Math.round(taxi * (1 - t.off)) };
+  return { km: Math.round(km * 10) / 10, taxi: Math.round(taxi), price: Math.max(t.minPrice || 0, Math.round(taxi * (1 - t.off))) };
 }
 
 const api = { taxiMotoPrice, areaOf, kmToArea, computeQuote, purchaseTier, cityToCity, carPrice, cityById, checkSchedule, isOpenNow, hourTxt, applyHours, localParts, haversineKm, etaMinutes, geocode, stopDetourKm };

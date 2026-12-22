@@ -6868,6 +6868,13 @@ function initVitrine() {
   $("#vitWhen").addEventListener("click", () => { $("#accueil").classList.toggle("when-open"); renderSlots(); vitRender(); });
   $("#homeWhen").addEventListener("click", e => { const w = e.target.closest("[data-when]"); if (w && w.dataset.when !== "other") setTimeout(() => { $("#accueil").classList.remove("when-open"); vitRender(); }, 0); });
   $("#vitCourse").addEventListener("click", () => goField(addrReady("to") ? "from" : "to"));
+  if (CONFIG.taxiMoto && CONFIG.taxiMoto.ouvert && $("#vitTaxi")) {
+    // Bien en vue : juste sous la recherche, avant les rubriques (les blocs de l'accueil arrivent un peu après)
+    const vt = $("#vitTaxi"); vt.classList.remove("hidden");
+    let tries = 0;
+    const place = () => { const at = $("#d5Tick") || $("#d5Kinds"); if (at && at.parentNode) { at.parentNode.insertBefore(vt, at); vt.style.order = getComputedStyle(at).order; } else if (++tries < 20) setTimeout(place, 250); };
+    place();
+  }
   $("#homeBack").addEventListener("click", leaveCourse);
   // Bandeaux : ils défilent seuls (toutes les 5 s), s'arrêtent quand on les touche
   let touchAt = 0;
