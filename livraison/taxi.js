@@ -170,9 +170,26 @@ function locate() {
     f.from.placeholder = t("fromPh"); render();
     const nearCity = CONFIG.cities.filter(x => x.lat != null).sort((a, b) => Pricing.haversineKm(c, a) - Pricing.haversineKm(c, b))[0];
     if (nearCity) pt.from.city = nearCity.id;
+    // 1) tout de suite : la rue la plus proche (rapide) ; 2) ensuite le numéro exact (plus lent)
+    let exact = false;
+    const quick = () => {
+      const ctl = new AbortController(); setTimeout(() => ctl.abort(), 4000);
+      return fetch(`https://photon.komoot.io/reverse?lat=${c.lat}&lon=${c.lon}&limit=5&radius=0.3${lg() === "fr" ? "&lang=fr" : ""}`, { signal: ctl.signal }).then(r => r.json())
+        .then(d => ((d && d.features) || []).map(x => x.properties || {}).find(x => x.street || (x.name && x.osm_key === "highway")))
+        // secours : OpenStreetMap
+        .catch(() => fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${c.lat}&lon=${c.lon}&accept-language=${lg() === "fr" ? "fr,he" : "he"}`)
+          .then(r => r.json()).then(d => { const a = (d && d.address) || {}; return a.road ? { street: a.road, housenumber: a.house_number, city: a.city || a.town || a.village } : null; }));
+    };
+    quick().then(g => {
+      if (!g || exact || !pt.from || !pt.from.gps || pt.from.lat !== c.lat) return;
+      const street = [g.street || g.name, g.housenumber].filter(Boolean).join(" ");
+      pt.from.label = [street, g.city].filter(Boolean).join(", ");
+      if (acFrom) acFrom.setPicked(pt.from.label);
+    }).catch(() => {});
     Places.reverse(c.lat, c.lon, I18N.lang, pos.coords.accuracy).then(list => {
       const r = (list || [])[0];
       if (!r || !pt.from || !pt.from.gps || pt.from.lat !== c.lat) return;
+      exact = true;
       const street = [r.streetName, r.housenumber].filter(Boolean).join(" ") || r.street || r.brand || "";
       if (!street) return;
       pt.from.label = [street, r.city].filter(Boolean).join(", ");

@@ -185,4 +185,6 @@ FR + HE partout · jamais « partenaire » côté client · aucun concurrent cit
 - Photo du haut (`img/taxi/hero.webp`, visuel du patron) tant que l'arrivée n'est pas choisie, puis la carte.
 - `ouvert: true` (22/12) : carré « HOP! Taxi moto » sur l'accueil (`#vitTaxi`, placé avant « Tout, livré » avec le même `order` CSS). Livreur et patron : pastille « 🏍️ Taxi moto · Passager », arrêt « 🏍️ Arrêt du passager ».
 - Espace patron : bouton « 🏍️ Prix taxi moto / lien client » (`taxi.html?patron=1`) : départ, arrêts, arrivée, prix, puis « Envoyer le prix au client » (WhatsApp perso) ou « Copier le lien ». Le lien (`?r=…`) ouvre la page avec le trajet déjà rempli.
+- Adresses : si le moteur principal (Photon) ne répond pas (panne, trop de demandes), `places.js` passe tout seul à OpenStreetMap Nominatim (recherche et « Ma position », 5 s d'attente au plus). « Ma position » écrit d'abord la rue (rapide), puis le numéro exact.
+- Carré de l'accueil : classes `tx-*` (ne pas réutiliser `vt-row` : c'est la bande qui défile).
 - Kit : visuel story `taximoto` (`kit/visuels/taximoto-story-fr.png`, original dans `video/public/reseaux/`).

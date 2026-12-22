@@ -318,6 +318,33 @@ async function search(q, lang) {
   const dup = p => p.brand && extra.some(x => x.lat != null && normalize(x.brand) === normalize(p.brand) && km(x, p) < 0.15);
   return extra.concat(list.filter(p => !dup(p)));
 }
+// Secours quand le moteur d'adresses principal ne répond pas (panne, trop de demandes) :
+// OpenStreetMap (Nominatim), réponses remises dans le même format
+const NOMI = "https://nominatim.openstreetmap.org/";
+function nomiFeature(r) {
+  const a = r.address || {};
+  return { geometry: { coordinates: [+r.lon, +r.lat] }, properties: {
+    street: a.road || a.pedestrian || "", housenumber: a.house_number || "", city: a.city || a.town || a.village || a.suburb || "",
+    countrycode: a.country_code || "", name: r.name || "", osm_key: r.category || r.class || "", osm_value: r.type || "", type: r.addresstype || r.type || "" } };
+}
+async function nomiFetch(url) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 8000);
+  try { const res = await fetch(url, { signal: ctl.signal }); if (!res.ok) throw new Error("nominatim " + res.status); return await res.json(); }
+  finally { clearTimeout(timer); }
+}
+// Le moteur principal, mais pas plus de 5 s d'attente
+function fetchT(url, ms) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms || 5000);
+  return fetch(url, { signal: ctl.signal }).finally(() => clearTimeout(timer));
+}
+async function photonOrNomi(url, nomiUrl, many) {
+  try {
+    const res = await fetchT(url);
+    if (res.ok) return await res.json();
+  } catch (e) { /* on passe au secours */ }
+  const d = await nomiFetch(nomiUrl);
+  return { features: (many ? d : [d]).filter(x => x && x.lat).map(nomiFeature) };
+}
 async function searchMap(q, lang) {
   const home = CONFIG.cities.find(c => c.id === CONFIG.homeCity);
   const at = near || home;
@@ -327,10 +354,15 @@ async function searchMap(q, lang) {
   const base = `${API}?bbox=${BBOX}&lat=${at.lat}&lon=${at.lon}&location_bias_scale=0.1&zoom=14`
     + (lang === "fr" ? "&lang=fr" : "") + "&q=" + encodeURIComponent(q);
   // En plus, les commerces seulement : un nom court (« Nina ») n'est plus noyé sous les rues et les lieux homonymes
-  const [res, poi] = await Promise.all([fetch(base + "&limit=15"),
-    fetch(base + "&limit=15&" + ["amenity", "shop", "craft", "office", "healthcare"].map(k => "osm_tag=" + k).join("&")).catch(() => null)]);
-  if (!res.ok) throw new Error("photon " + res.status);
-  const data = await res.json();
+  const [res, poi] = await Promise.all([fetchT(base + "&limit=15").catch(() => null),
+    fetchT(base + "&limit=15&" + ["amenity", "shop", "craft", "office", "healthcare"].map(k => "osm_tag=" + k).join("&")).catch(() => null)]);
+  let data;
+  if (res && res.ok) data = await res.json();
+  else {
+    const vb = [at.lon - 0.35, at.lat + 0.3, at.lon + 0.35, at.lat - 0.3].map(x => x.toFixed(3)).join(",");
+    const d = await nomiFetch(`${NOMI}search?format=jsonv2&addressdetails=1&limit=12&countrycodes=il&viewbox=${vb}&accept-language=${lang === "fr" ? "fr,he" : "he"}&q=${encodeURIComponent(q)}`);
+    data = { features: (d || []).map(nomiFeature) };
+  }
   const pdata = poi && poi.ok ? await poi.json().catch(() => null) : null;
   lastOk = true;
   // Pas de doublons (même libellé), pas de pays/régions entières
@@ -446,11 +478,10 @@ async function phoneOf(p) {
 // (si aucune n'a de numéro, on demande à Nominatim, qui le connaît plus souvent)
 async function reverse(lat, lon, lang, acc) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 7000);
-  let res;
-  try { res = await fetch(`${API.replace("/api/", "/reverse")}?lat=${lat}&lon=${lon}&limit=10&radius=0.15` + (lang === "fr" ? "&lang=fr" : ""), { signal: ctl.signal }); }
+  let data;
+  try { data = await photonOrNomi(`${API.replace("/api/", "/reverse")}?lat=${lat}&lon=${lon}&limit=10&radius=0.15` + (lang === "fr" ? "&lang=fr" : ""),
+    `${NOMI}reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${lat}&lon=${lon}&accept-language=${lang === "fr" ? "fr,he" : "he"}`); }
   finally { clearTimeout(timer); }
-  if (!res.ok) throw new Error("photon " + res.status);
-  const data = await res.json();
   lastOk = true;
   const here = { lat, lon };
   const list = (data.features || []).map(toPlace).filter(p => (p.streetName || p.brand) && !foreign(p))
