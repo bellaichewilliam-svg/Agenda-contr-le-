@@ -318,33 +318,21 @@ async function search(q, lang) {
   const dup = p => p.brand && extra.some(x => x.lat != null && normalize(x.brand) === normalize(p.brand) && km(x, p) < 0.15);
   return extra.concat(list.filter(p => !dup(p)));
 }
-// Secours quand le moteur d'adresses principal ne répond pas (panne, trop de demandes) :
-// OpenStreetMap (Nominatim), réponses remises dans le même format
-const NOMI = "https://nominatim.openstreetmap.org/";
-function nomiFeature(r) {
-  const a = r.address || {};
-  return { geometry: { coordinates: [+r.lon, +r.lat] }, properties: {
-    street: a.road || a.pedestrian || "", housenumber: a.house_number || "", city: a.city || a.town || a.village || a.suburb || "",
-    countrycode: a.country_code || "", name: r.name || "", osm_key: r.category || r.class || "", osm_value: r.type || "", type: r.addresstype || r.type || "" } };
-}
-async function nomiFetch(url) {
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 8000);
-  try { const res = await fetch(url, { signal: ctl.signal }); if (!res.ok) throw new Error("nominatim " + res.status); return await res.json(); }
-  finally { clearTimeout(timer); }
-}
-// Le moteur principal, mais pas plus de 5 s d'attente
+// (22/12) Photon refuse souvent les demandes de notre site (403) : les rues et numéros viennent d'abord de NOTRE base
+// (Store.addrSearch / addrNear). Photon ne sert plus qu'en complément, pour les noms de lieux, et son absence ne bloque rien.
 function fetchT(url, ms) {
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms || 5000);
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms || 3000);
   return fetch(url, { signal: ctl.signal }).finally(() => clearTimeout(timer));
 }
-async function photonOrNomi(url, nomiUrl, many) {
-  try {
-    const res = await fetchT(url);
-    if (res.ok) return await res.json();
-  } catch (e) { /* on passe au secours */ }
-  const d = await nomiFetch(nomiUrl);
-  return { features: (many ? d : [d]).filter(x => x && x.lat).map(nomiFeature) };
+function ownPlace(r, lang) {
+  if (!r || r.lat == null || !r.he) return null;
+  const he = lang === "he", name = (he ? r.he : r.en || r.he).split(";")[0], city = (he ? r.v : r.ve || r.v) || "";
+  const no = r.n && r.ok !== false ? String(r.n) : "";
+  return { lat: r.lat, lon: r.lon, city, type: no ? "house" : "street", cc: "IL", streetName: name, housenumber: no,
+    cityId: matchCity(r.v) || matchCity(r.ve), brand: null, poi: false, osm: null, typedNo: r.n && !no ? String(r.n) : undefined, street: [name, no].filter(Boolean).join(" "), exact: !!no,
+    label: [name, city].filter(Boolean).join(", "), own: true };
 }
+const ownStore = () => (typeof Store !== "undefined" && Store.addrSearch ? Store : null);
 async function searchMap(q, lang) {
   const home = CONFIG.cities.find(c => c.id === CONFIG.homeCity);
   const at = near || home;
@@ -353,17 +341,18 @@ async function searchMap(q, lang) {
   // Priorité forte à la distance : « Golda » donne d'abord la Golda du quartier, pas la plus connue du pays
   const base = `${API}?bbox=${BBOX}&lat=${at.lat}&lon=${at.lon}&location_bias_scale=0.1&zoom=14`
     + (lang === "fr" ? "&lang=fr" : "") + "&q=" + encodeURIComponent(q);
-  // En plus, les commerces seulement : un nom court (« Nina ») n'est plus noyé sous les rues et les lieux homonymes
-  const [res, poi] = await Promise.all([fetchT(base + "&limit=15").catch(() => null),
-    fetchT(base + "&limit=15&" + ["amenity", "shop", "craft", "office", "healthcare"].map(k => "osm_tag=" + k).join("&")).catch(() => null)]);
-  let data;
-  if (res && res.ok) data = await res.json();
-  else {
-    const vb = [at.lon - 0.35, at.lat + 0.3, at.lon + 0.35, at.lat - 0.3].map(x => x.toFixed(3)).join(",");
-    const d = await nomiFetch(`${NOMI}search?format=jsonv2&addressdetails=1&limit=12&countrycodes=il&viewbox=${vb}&accept-language=${lang === "fr" ? "fr,he" : "he"}&q=${encodeURIComponent(q)}`);
-    data = { features: (d || []).map(nomiFeature) };
+  const db = ownStore();
+  const mine = db ? ((await db.addrSearch(q, at.lat, at.lon).catch(() => null)) || []).map(r => ownPlace(r, lang)).filter(Boolean) : [];
+  let data = { features: [] }, pdata = null, up = false;
+  // Rue + numéro trouvés chez nous : pas besoin d'aller plus loin
+  if (!(mine.length && /\d/.test(q))) {
+    // En plus, les commerces seulement : un nom court (« Nina ») n'est plus noyé sous les rues et les lieux homonymes
+    const [res, poi] = await Promise.all([mine.length ? null : fetchT(base + "&limit=15").catch(() => null),
+      fetchT(base + "&limit=15&" + ["amenity", "shop", "craft", "office", "healthcare"].map(k => "osm_tag=" + k).join("&")).catch(() => null)]);
+    if (res && res.ok) { up = true; data = await res.json().catch(() => data); }
+    if (poi && poi.ok) { up = true; pdata = await poi.json().catch(() => null); }
+    if (!up && !mine.length && !db) throw new Error("adresses");
   }
-  const pdata = poi && poi.ok ? await poi.json().catch(() => null) : null;
   lastOk = true;
   // Pas de doublons (même libellé), pas de pays/régions entières
   const seen = new Set();
@@ -372,7 +361,7 @@ async function searchMap(q, lang) {
   const ok = p => !foreign(p) && km(at, p) <= 60;
   const shops = ((pdata && pdata.features) || []).map(toPlace).filter(p => p.brand && ok(p));
   const named = shops.filter(p => normalize(p.brand).includes(nq)).sort((a, b) => km(at, a) - km(at, b));
-  const list = named.concat((data.features || []).map(toPlace).filter(ok), shops.filter(p => !named.includes(p))).filter(p => {
+  const list = named.concat(mine, (data.features || []).map(toPlace).filter(ok), shops.filter(p => !named.includes(p))).filter(p => {
     // Seulement des rues, adresses ou enseignes (pas des villes ou régions entières)
     if (!p.brand && (!p.streetName || ["city", "district", "county", "state", "country", "locality"].includes(p.type))) return false;
     if (!p.label || seen.has(p.label)) return false;
@@ -477,11 +466,16 @@ async function phoneOf(p) {
 // « Ma position » : d'abord l'adresse avec numéro la plus proche, sinon la rue la plus proche
 // (si aucune n'a de numéro, on demande à Nominatim, qui le connaît plus souvent)
 async function reverse(lat, lon, lang, acc) {
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 7000);
-  let data;
-  try { data = await photonOrNomi(`${API.replace("/api/", "/reverse")}?lat=${lat}&lon=${lon}&limit=10&radius=0.15` + (lang === "fr" ? "&lang=fr" : ""),
-    `${NOMI}reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${lat}&lon=${lon}&accept-language=${lang === "fr" ? "fr,he" : "he"}`); }
-  finally { clearTimeout(timer); }
+  const db = ownStore(), r0 = db ? await db.addrNear(lat, lon).catch(() => null) : null;
+  const o = ownPlace(r0, lang);
+  // Numéro connu à moins de 60 m : c'est lui, tout de suite
+  if (o) { o.d = Number(r0.d) || 0; o.nearNums = []; if (o.housenumber && o.d < 0.06) { lastOk = true; return [o]; } }
+  let data = { features: [] };
+  try {
+    const res = await fetchT(`${API.replace("/api/", "/reverse")}?lat=${lat}&lon=${lon}&limit=10&radius=0.15` + (lang === "fr" ? "&lang=fr" : ""));
+    if (res.ok) data = await res.json(); else if (!o) throw new Error("photon " + res.status);
+  } catch (e) { if (!o) throw e; }
+  if (o && !(data.features || []).length) { lastOk = true; return [o]; }
   lastOk = true;
   const here = { lat, lon };
   const list = (data.features || []).map(toPlace).filter(p => (p.streetName || p.brand) && !foreign(p))

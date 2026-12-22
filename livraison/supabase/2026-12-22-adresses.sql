@@ -1,0 +1,4 @@
+-- Migrations du 22/12 (déjà en ligne) : adresses_hop_tables, adresses_hop_recherche, adresses_hop_troncons.
+-- Tables adr_lieux, adr_rues, adr_troncons, adr_numeros, adr_brut (RLS, aucun accès direct) ;
+-- fonctions adr_norm, adresse_cherche(text, float8, float8), adresse_proche(float8, float8) ouvertes à anon.
+-- Source : OpenStreetMap (ODbL) via Overpass, zone 31.95,34.70 -> 32.50,35.05.
