@@ -11,7 +11,7 @@ const T = {
   fr: {
     brand: "Taxi moto", newT: "Nouveau", hero: "Le taxi moto.", lang: "עברית", fromPh: "Votre position…", toPh: "Où allez-vous ?", gps: "Ma position", gpsWait: "On vous localise…",
     gpsNo: "Position introuvable : tapez votre adresse de départ.", name: "Prénom", phone: "Téléphone",
-    card: "Estimation du prix", pay: "Espèces ou Bit au pilote · 1 passager · casque fourni",
+    wait: "{free} min d'attente offertes, puis {price} par {step}", minute: "minute", card: "Estimation du prix", pay: "Espèces ou Bit au pilote · 1 passager · casque fourni",
     go: "Commander", sending: "On envoie…", addStop: "+ Ajouter un arrêt", stopPh: "Arrêt en route (adresse)", errStop: "Choisissez l'adresse de l'arrêt dans la liste, ou retirez-le.",
     errAddr: "Choisissez l'adresse d'arrivée dans la liste.", errFrom: "Choisissez votre adresse de départ dans la liste.",
     errWho: "Indiquez votre prénom et votre numéro (10 chiffres).", errSend: "La commande n'est pas partie. Réessayez.",
@@ -21,7 +21,7 @@ const T = {
   he: {
     brand: "מונית אופנוע", newT: "חדש", hero: "מונית אופנוע.", lang: "Français", fromPh: "המיקום שלכם…", toPh: "לאן נוסעים?", gps: "המיקום שלי", gpsWait: "מאתרים אתכם…",
     gpsNo: "לא מצאנו את המיקום: כתבו את כתובת היציאה.", name: "שם פרטי", phone: "טלפון",
-    card: "הערכת מחיר", pay: "מזומן או ביט לנהג · נוסע אחד · קסדה כלולה",
+    wait: "{free} דק׳ המתנה חינם, ואז {price} לכל {step}", minute: "דקה", card: "הערכת מחיר", pay: "מזומן או ביט לנהג · נוסע אחד · קסדה כלולה",
     go: "להזמין", sending: "שולחים…", addStop: "+ להוסיף עצירה", stopPh: "עצירה בדרך (כתובת)", errStop: "בחרו את כתובת העצירה מהרשימה, או הסירו אותה.",
     errAddr: "בחרו את כתובת היעד מהרשימה.", errFrom: "בחרו את כתובת היציאה מהרשימה.",
     errWho: "כתבו שם פרטי ומספר טלפון (10 ספרות).", errSend: "ההזמנה לא נשלחה. נסו שוב.",
@@ -73,11 +73,21 @@ function renderMoto() {
   $("#moto").classList.toggle("hidden", m == null || m > 45);
   if (m != null) $("#moto").textContent = t("moto").replace("{min}", m);
 }
+// Attente du passager : même règle que les livraisons (décision du patron, 22/12), lue dans les réglages en ligne
+let waitSt = null;
+function renderWait() {
+  const w = waitSt, el = $("#tWait");
+  el.classList.toggle("hidden", !quote || !w);
+  if (!w) return;
+  const n = Number(w.wait_step_min);
+  el.textContent = t("wait").replace("{free}", w.wait_free_min).replace("{price}", `${Number(w.wait_step_price)} ₪`).replace("{step}", n === 1 ? t("minute") : `${n} ${lg() === "he" ? "דק׳" : "min"}`);
+}
 function render() {
   renderMoto();
   quote = pt.from && pt.to ? Pricing.taxiMotoPrice(CONFIG, pt.from, pt.to, stops.map(x => x.p)) : null;
   $("#addStop").classList.toggle("hidden", stops.length >= 2);
   $("#card").classList.toggle("hidden", !quote);
+  renderWait();
   if (quote) $("#amount").textContent = `${quote.price} ₪`;
   const w0 = who();
   $("#who").classList.toggle("hidden", !!(w0.name && phoneOk(w0.phone)) && !whoShown);
@@ -286,6 +296,7 @@ function init() {
     i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); i.focus();
   });
   document.querySelector(".fab.back").addEventListener("click", e => { if (document.body.classList.contains("typing")) { e.preventDefault(); document.activeElement.blur(); } });
+  Store.getSettings().then(s => { if (s && s.wait_step_price != null) { waitSt = s; renderWait(); } }).catch(() => {});
   loadNearby(); setInterval(loadNearby, 45000);
   f.addEventListener("submit", send);
   ["name", "phone"].forEach(k => f[k].addEventListener("input", render));
