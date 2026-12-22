@@ -470,6 +470,9 @@ async function reverse(lat, lon, lang, acc) {
   const o = ownPlace(r0, lang);
   // Numéro connu à moins de 60 m : c'est lui, tout de suite
   if (o) { o.d = Number(r0.d) || 0; o.nearNums = []; if (o.housenumber && o.d < 0.06) { lastOk = true; return [o]; } }
+  // Pas (encore) de numéro chez nous : OpenStreetMap, une seule demande par appui sur « Ma position » (autorisé, contrairement à la frappe)
+  const nm = await nomiReverse(lat, lon, lang).catch(() => null);
+  if (nm && (nm.housenumber || !o)) { lastOk = true; return [nm]; }
   let data = { features: [] };
   try {
     const res = await fetchT(`${API.replace("/api/", "/reverse")}?lat=${lat}&lon=${lon}&limit=10&radius=0.15` + (lang === "fr" ? "&lang=fr" : ""));
@@ -534,6 +537,15 @@ function streetNumbers(list, street) {
   return nums.sort((a, b) => (parseInt(a, 10) - parseInt(b, 10)) || String(a).localeCompare(String(b))).slice(0, 12);
 }
 
+async function nomiReverse(lat, lon, lang) {
+  const res = await fetchT(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${lat}&lon=${lon}&accept-language=${lang === "fr" ? "fr" : "he"}`, 6000);
+  if (!res.ok) return null;
+  const a = (await res.json()).address || {}, name = a.road || a.pedestrian || a.footway || "";
+  if (!name) return null;
+  const city = a.city || a.town || a.village || "", no = String(a.house_number || "");
+  return { lat, lon, city, type: no ? "house" : "street", cc: String(a.country_code || "").toUpperCase(), streetName: name, housenumber: no, cityId: matchCity(city) || nearestCity(lat, lon),
+    brand: null, poi: false, osm: null, street: [name, no].filter(Boolean).join(" "), exact: !!no, label: [name, city].filter(Boolean).join(", "), d: 0, nearNums: [] };
+}
 // Numéro de rue à une position (Nominatim, OpenStreetMap)
 async function houseNumberAt(lat, lon, lang) {
   const ctl = new AbortController();
