@@ -982,7 +982,7 @@ function addrDetails(o, which, lang) {
   return p.length ? `<div class="addr-details">${p.join("")}</div>` : "";
 }
 // Arrêts en plus, entre le départ et l'arrivée (avec lien Waze quand l'adresse est sur la carte)
-const STOP_DO_FR = { deposer: "📦 Déposer", recuperer: "📥 Récupérer", acheter: "🛒 Acheter" };
+const STOP_DO_FR = { deposer: "📦 Déposer", recuperer: "📥 Récupérer", acheter: "🛒 Acheter", passer: "🏍️ Arrêt du passager" };
 function stopsLegs(o, full) {
   const list = Array.isArray(o.stops) ? o.stops : [];
   return list.map((s, i) => `<div class="leg leg-stop"><span>📌</span><div><small>Arrêt ${i + 1} · ${esc(STOP_DO_FR[s.todo] || STOP_DO_FR.deposer)}${s.on_way ? " · sur le chemin" : ""}</small>

@@ -123,7 +123,8 @@ window.CONFIG = {
   // × distance à vol d'oiseau, arrondi à 5 ₪.
   // Taxi moto (22/12) : réglé sur 3 prix Yango du patron (nuit, 22/12 2 h : IKEA 70,7 ; Kfar Yona 74 ; Tel Aviv 214,3), prix d'un taxi estimé (prise en charge + km de route,
   // minimum), moins 20 %. Distance de route ≈ vol d'oiseau × road. ouvert:false = page visible seulement par son lien.
-  taxiMoto: { ouvert: false, base: 29, perKm: 5, minTaxi: 40, off: 0.20, road: 1.3 },
+  // minPrice : jamais moins de 35 ₪, même un petit trajet en ville (patron, 22/12)
+  taxiMoto: { ouvert: true, base: 29, perKm: 5, minTaxi: 40, off: 0.20, road: 1.3, minPrice: 35 },
   pricing: {
     // Course prête : prix fixe. Si le livreur attend sur place (commande pas prête) ou fait les achats :
     // minutes offertes, puis un supplément par tranche commencée, plafonné ; versé en entier au livreur.

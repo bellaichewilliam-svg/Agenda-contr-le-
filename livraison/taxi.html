@@ -26,6 +26,13 @@
   .brand { position: absolute; top: calc(14px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 500; background: var(--navy); color: #fff;
            border-radius: 999px; padding: 7px 14px; font-weight: 800; font-size: 15px; white-space: nowrap; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
   .brand i { color: #FF6A13; font-style: normal; }
+  .hero { position: absolute; inset: 0; z-index: 400; background: #1B1F27; overflow: hidden; transition: opacity .35s; }
+  .hero img { width: 100%; height: 100%; object-fit: cover; object-position: center 65%; display: block; }
+  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(15,20,30,.55) 0%, rgba(15,20,30,0) 45%); }
+  .hero-t { position: absolute; z-index: 1; inset-inline: 20px; top: calc(74px + env(safe-area-inset-top)); color: #fff; }
+  .hero-t small { display: block; letter-spacing: .18em; font-size: 13px; font-weight: 600; color: #C9CFDA; text-transform: uppercase; }
+  .hero-t b { display: block; font-size: 30px; font-weight: 800; line-height: 1.1; }
+  .hero.off { opacity: 0; pointer-events: none; }
   .pin { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 5px solid var(--act); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
   .pin.to { border-color: var(--ink); }
   .eta { background: #fff; border-radius: 12px; padding: 6px 10px; font: 600 14px Heebo, sans-serif; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
@@ -41,6 +48,13 @@
   .row label { flex: 1; min-width: 0; }
   .row input { width: 100%; border: 0; outline: 0; background: transparent; padding: 4px 0; font: 600 19px Heebo, sans-serif; color: var(--ink); text-overflow: ellipsis; }
   .row input::placeholder { color: #9AA1AC; font-weight: 400; }
+  .ico s.st { width: 9px; height: 9px; background: #9AA1AC; }
+  .rm { flex: none; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--soft); color: var(--ink); font: 600 16px Heebo, sans-serif; }
+  .add { display: inline-block; margin: 2px 0 0 36px; border: 0; background: none; padding: 6px 0; font: 600 15px Heebo, sans-serif; color: var(--navy); text-decoration: underline; text-underline-offset: 3px; }
+  [dir="rtl"] .add { margin: 2px 36px 0 0; }
+  .tools { display: grid; gap: 8px; }
+  .ghost { width: 100%; min-height: 50px; border: 1px solid #D5D9DF; border-radius: 14px; background: #fff; color: var(--ink); font: 700 16px Heebo, sans-serif; }
+  .patron-note { margin: 0 0 8px; padding: 10px 12px; border-radius: 12px; background: #EAF1FB; color: var(--navy); font-weight: 600; }
   .chip { flex: none; border: 0; border-radius: 999px; background: var(--soft); padding: 9px 16px; font: 600 15px Heebo, sans-serif; color: var(--ink); }
   .ac-list { position: absolute; inset-inline: 0; bottom: 100%; z-index: 700; margin-bottom: 4px; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; max-height: 300px; overflow-y: auto; box-shadow: 0 -8px 24px rgba(16,24,40,.14); }
   .ac-list.hidden, .hidden { display: none !important; }
@@ -52,10 +66,12 @@
   .who label { border: 1px solid var(--line); border-radius: 12px; padding: 7px 12px; }
   .who small { display: block; color: var(--muted); font-size: 12px; font-weight: 600; }
   .who input { width: 100%; border: 0; outline: 0; background: transparent; font: 600 16px Heebo, sans-serif; padding: 2px 0; }
-  .card { display: inline-flex; flex-direction: column; gap: 2px; margin-top: 10px; background: var(--soft); border: 2px solid var(--ink); border-radius: 16px; padding: 10px 16px 12px; min-width: 170px; }
-  .card svg { width: 64px; height: 36px; }
-  .card small { color: var(--muted); font-size: 13px; font-weight: 600; }
-  .card b { font-size: 26px; font-weight: 800; line-height: 1.1; }
+  .card { display: flex; align-items: center; gap: 14px; margin-top: 10px; background: #fff; border: 2px solid var(--ink); border-radius: 16px; padding: 12px 14px; }
+  .card .ic { flex: none; width: 52px; height: 52px; border-radius: 16px; text-decoration: none; background: #FCF3E3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111418' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='17' r='2.5'/%3E%3Ccircle cx='18' cy='17' r='2.5'/%3E%3Cpath d='M8.5 17h7M15 8h3l2.5 6.5M15 8l-2 6M4 12h7l2 2.5'/%3E%3Crect x='3' y='7' width='6' height='5' rx='1'/%3E%3C/svg%3E") center / 28px no-repeat; }
+  .card span { flex: 1; min-width: 0; }
+  .card small { display: block; color: var(--muted); font-size: 13px; font-weight: 600; }
+  .card b { display: block; font-size: 26px; font-weight: 800; line-height: 1.15; }
+  .ac-item.quick .ac-ico { width: 30px; height: 30px; border-radius: 9px; background: #EAF1FB; display: grid; place-items: center; font-size: 14px; }
   .pay { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
   .msg { margin: 8px 0 0; font-size: 14px; color: #B42318; font-weight: 600; }
   .go { display: block; width: 100%; margin-top: 12px; border: 0; border-radius: 16px; background: var(--act); color: #fff; font: 800 20px Heebo, sans-serif; padding: 17px; text-align: center; text-decoration: none; }
@@ -71,6 +87,7 @@
 <body>
 <div class="map">
   <div id="map"></div>
+  <div class="hero" id="hero"><img src="img/taxi/hero.webp" alt="" /><div class="hero-t"><small id="tNew"></small><b id="tHero"></b></div></div>
   <a class="fab back" href="./" aria-label="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
   <span class="brand" id="brand"></span>
   <button type="button" class="fab lang" id="lang"></button>
@@ -81,30 +98,32 @@
   <div id="soon" class="soon hidden"><h2 id="tSoon"></h2><p class="pay" id="tSoonS"></p></div>
   <form id="f" autocomplete="off">
     <div class="row"><span class="ico"><s></s></span><label><input name="from" id="from" /></label><button type="button" class="chip" id="gps"></button></div>
+    <p class="small patron-note hidden" id="patronNote"></p>
+    <div id="stops"></div>
     <div class="row"><span class="ico"><s class="sq"></s></span><label><input name="to" id="to" /></label></div>
+    <button type="button" class="add" id="addStop"></button>
     <div class="who hidden" id="who">
       <label><small id="tName"></small><input name="name" autocomplete="given-name" /></label>
       <label><small id="tPhone"></small><input name="phone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" /></label>
     </div>
     <div class="card hidden" id="card">
-      <svg viewBox="0 0 64 36" fill="none" stroke="#111418" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="13" cy="27" r="6"/><circle cx="51" cy="27" r="6"/><path d="M19 27h22l6-10h-9l-4 6H24l-3-8h-7"/><path d="M47 17l-4-9h6"/><path d="M29 15h8"/>
-      </svg>
-      <small id="tCard"></small><b id="amount"></b>
+      <s class="ic" aria-hidden="true"></s>
+      <span><small id="tCard"></small><b id="amount"></b></span>
     </div>
     <p class="pay" id="tPay"></p>
     <p class="msg hidden" id="msg"></p>
     <button class="go" id="go" disabled></button>
+    <div class="tools hidden" id="tools"><button type="button" class="go" id="share"></button><button type="button" class="ghost" id="copy"></button></div>
   </form>
   <div id="done" class="done hidden"><div class="ok">✓</div><h2 id="tDone"></h2><p id="tDoneS"></p><a class="go" id="track"></a></div>
 </section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="config.js?v=202612220026"></script>
-<script src="i18n.js?v=202612220026"></script>
-<script src="pricing.js?v=202612220026"></script>
-<script src="store.js?v=202612220026"></script>
-<script src="common.js?v=202612220026"></script>
-<script src="places.js?v=202612220026"></script>
-<script src="taxi.js?v=202612220026"></script>
+<script src="config.js?v=202612220038"></script>
+<script src="i18n.js?v=202612220038"></script>
+<script src="pricing.js?v=202612220038"></script>
+<script src="store.js?v=202612220038"></script>
+<script src="common.js?v=202612220038"></script>
+<script src="places.js?v=202612220038"></script>
+<script src="taxi.js?v=202612220038"></script>
 </body>
 </html>
