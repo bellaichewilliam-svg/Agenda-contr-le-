@@ -775,6 +775,7 @@ function wordmark(sub) {
 // Course pas encore prise (dès que possible) : départ dans les 10 min (Express : 5) + 5 min sur place + trajet.
 function etaRange(o) {
   let m = deliveryEta(o);
+  if (o && o.ride) return m == null ? null : { lo: m, hi: m, text: `≈ ${m}` };
   if (m == null && o && o.status === "nouvelle" && o.urgency !== "programmee" && o.pickup_lat != null && o.dropoff_lat != null)
     m = (o.urgency === "express" ? 5 : 10) + 5 + Pricing.etaMinutes({ lat: Number(o.pickup_lat), lon: Number(o.pickup_lon) }, { lat: Number(o.dropoff_lat), lon: Number(o.dropoff_lon) });
   if (m == null) return null;
@@ -804,6 +805,13 @@ function laterStart(o) {
 // Course acceptée : trajet jusqu'au départ + 5 min sur place + trajet jusqu'à l'arrivée.
 function deliveryEta(o) {
   if (!o || laterStart(o)) return null;
+  // Taxi moto : ce que le passager attend, c'est la moto (temps jusqu'à LUI) ; le plus long entre le GPS et l'heure annoncée par le pilote
+  if (o.ride && o.status === "confirmee") {
+    if (o.arrived_at) return null;
+    const said = o.eta_at ? Math.ceil((new Date(o.eta_at) - Date.now()) / 60000) : 0;
+    const gps = o.courier_lat != null && o.pickup_lat != null ? Pricing.etaMinutes({ lat: Number(o.courier_lat), lon: Number(o.courier_lon) }, { lat: Number(o.pickup_lat), lon: Number(o.pickup_lon) }) : 0;
+    return Math.max(said, gps) > 0 ? Math.max(said, gps) : null;
+  }
   // HOP! Pro : commande en préparation → l'heure annoncée par le commerce + le trajet
   const readyIn = o.ready_at && ["acceptee", "prete"].includes(o.shop_status) && ["nouvelle", "confirmee"].includes(o.status)
     ? Math.max(0, Math.ceil((new Date(o.ready_at) - Date.now()) / 60000)) : 0;

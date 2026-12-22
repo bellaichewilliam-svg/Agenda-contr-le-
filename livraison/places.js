@@ -472,6 +472,11 @@ async function reverse(lat, lon, lang, acc) {
   if (o) { o.d = Number(r0.d) || 0; o.nearNums = []; if (o.housenumber && o.d < 0.06) { lastOk = true; return [o]; } }
   // Pas (encore) de numéro chez nous : OpenStreetMap, une seule demande par appui sur « Ma position » (autorisé, contrairement à la frappe)
   const nm = await nomiReverse(lat, lon, lang).catch(() => null);
+  // En français, le nom de rue arrive parfois en hébreu : on prend le nom latin de notre base
+  if (nm && db && lang === "fr" && /[\u0590-\u05FF]/.test(nm.streetName)) {
+    const m = ((await db.addrSearch(nm.streetName, lat, lon).catch(() => null)) || []).find(x => x.he && x.en && x.he.split(";")[0].trim() === nm.streetName && km({ lat, lon }, x) < 4);
+    if (m) { nm.streetName = m.en.split(";")[0]; nm.street = [nm.streetName, nm.housenumber].filter(Boolean).join(" "); nm.label = [nm.streetName, nm.city].filter(Boolean).join(", "); }
+  }
   if (nm && (nm.housenumber || !o)) { lastOk = true; return [nm]; }
   let data = { features: [] };
   try {
@@ -616,7 +621,7 @@ function attach(input, opts) {
             <span class="ac-ico">${p.icon || "⭐"}</span><span><b>${UI.esc(p.title)}</b>${p.sub ? `<small>${UI.esc(p.sub)}</small>` : ""}</span></button>`
         : `<button type="button" class="ac-item${i === active ? " on" : ""}" data-i="${i}">
           <span class="ac-ico">${p.partner ? "⭐" : p.dir && p.food ? foodIcon(p.brand, p.kind) : p.brand ? "🏪" : "📍"}</span>
-          <span><b>${UI.esc(UI.bi(p.brand || p.street || p.city))}</b><small>${p.fuzzy && opts.texts().didYouMean ? `<i class="ac-fuzzy">${UI.esc(opts.texts().didYouMean)}</i> ` : ""}${p.partner ? `<i class="ac-partner">${UI.esc(opts.texts().partner || "")}</i> ` : p.dir && opts.texts().soon ? `<i class="ac-soon">${UI.esc(opts.texts().soon)}</i> ` : ""}${UI.esc((p.brand ? [p.street, p.city].filter(Boolean).join(", ") : p.city) + (distText(p) ? " · " + distText(p) : ""))}</small></span>
+          <span><b>${UI.esc(UI.bi(p.brand || (p.street && p.typedNo && !p.housenumber ? `${p.street} ${p.typedNo}` : p.street) || p.city))}</b><small>${p.fuzzy && opts.texts().didYouMean ? `<i class="ac-fuzzy">${UI.esc(opts.texts().didYouMean)}</i> ` : ""}${p.partner ? `<i class="ac-partner">${UI.esc(opts.texts().partner || "")}</i> ` : p.dir && opts.texts().soon ? `<i class="ac-soon">${UI.esc(opts.texts().soon)}</i> ` : ""}${UI.esc((p.brand ? [p.street, p.city].filter(Boolean).join(", ") : p.city) + (distText(p) ? " · " + distText(p) : ""))}</small></span>
         </button>`).join("")
       : `<div class="ac-empty">${UI.esc(opts.texts().none)}</div>`;
     // Résultats arrivés après que le client a quitté le champ : on ne rouvre pas la liste par-dessus le reste de la page
