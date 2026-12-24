@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kulam, le journal de famille</title>
+<meta name="claude:search" content="Une appli de famille privée, comme un réseau social photo : fil avec stories, publications, j'aime et commentaires, albums par évènement (naissance, vacances, anniversaire, mariage), et un journal mensuel mis en page automatiquement pour les grands-parents. Design blanc et sobre, en français, hébreu et anglais.">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kulam">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Frank+Ruhl+Libre:wght@500;700;900&display=swap">
+<style>
+:root{--ink:#0C0D0E;--mute:#6B6F76;--line:#EFEFEF;--line2:#DBDBDB;--soft:#F4F4F4;--blue:#0095F6;--love:#E5482F;--nav:56px}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--ink);font-family:Heebo,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:disabled{cursor:default;opacity:.4}
+a{color:inherit}
+input,textarea,select{font:inherit;color:inherit}
+img{display:block}
+.ic{display:inline-flex;flex-shrink:0}.ic svg{width:100%;height:100%}
+[dir=rtl] .flip{transform:scaleX(-1)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.shell{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;padding-bottom:calc(var(--nav) + 8px + env(safe-area-inset-bottom))}
+@media (min-width:520px){.shell{border-inline:1px solid var(--line)}}
+.top{position:sticky;top:0;z-index:20;background:#fff;height:calc(52px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);display:flex;align-items:center;justify-content:space-between;padding-inline:16px 6px}
+.logo{font-size:25px;font-weight:800;letter-spacing:-.8px}
+.ttl{font-size:20px;font-weight:700}
+.ib{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:22px;position:relative}
+.ib:active{opacity:.5}
+.nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:0 auto;height:calc(var(--nav) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#fff;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-around;z-index:30}
+.nav button{width:52px;height:48px;display:flex;align-items:center;justify-content:center}
+.av{border-radius:50%;background:#EFEFEF;color:var(--mute);display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0;overflow:hidden}
+/* stories */
+.stories{display:flex;gap:14px;padding:4px 16px 12px;overflow-x:auto;scrollbar-width:none}
+.stories::-webkit-scrollbar{display:none}
+.st{display:flex;flex-direction:column;align-items:center;gap:5px;width:66px;flex-shrink:0}
+.st .ring{width:66px;height:66px;border-radius:50%;padding:3px;border:2px solid var(--love)}
+.st .ring.seen{border:1px solid var(--line2);padding:4px}
+.st .ring .av{width:100%;height:100%;font-size:18px}
+.st span{font-size:12px;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plus{position:absolute;inset-inline-end:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:var(--ink);border:2px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff}
+.strip{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-block:1px solid var(--line);width:100%;text-align:start}
+.strip b{font-weight:600;font-size:13.5px;white-space:nowrap}
+.strip span{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* post */
+.post{padding-bottom:14px}
+.ph{display:flex;align-items:center;gap:10px;height:54px;padding-inline:12px 4px}
+.ph .who{display:flex;flex-direction:column;line-height:1.25;min-width:0;flex:1}
+.ph .who b{font-size:13.5px;font-weight:600}
+.ph .who span{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.media{position:relative;background:var(--soft)}
+.car{touch-action:pan-x pan-y;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.car::-webkit-scrollbar{display:none}
+.car>div{flex:0 0 100%;scroll-snap-align:center;position:relative}
+.car img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.cnt{position:absolute;top:12px;inset-inline-end:12px;padding:3px 9px;border-radius:12px;background:rgba(12,13,14,.7);color:#fff;font-size:12px;font-weight:500;pointer-events:none}
+.burst{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;color:#fff;pointer-events:none;opacity:0;transform:scale(.3);filter:drop-shadow(0 2px 8px rgba(0,0,0,.25))}
+.burst.go{animation:burst .9s ease-out}
+@keyframes burst{15%{opacity:1;transform:scale(1.1)}30%{transform:scale(.95)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+.acts{position:relative;display:flex;align-items:center;height:46px;padding-inline:6px}
+.acts .ib{width:42px}
+.dots{position:absolute;left:0;right:0;display:flex;justify-content:center;gap:4px;pointer-events:none}
+.dots i{width:6px;height:6px;border-radius:3px;background:#C7C7C7}.dots i.on{background:var(--blue)}
+.jbtn{margin-inline-start:auto;height:44px;display:flex;align-items:center;gap:6px;padding-inline:8px;font-size:12.5px;font-weight:600}
+.pb{padding-inline:16px;display:flex;flex-direction:column;gap:3px;font-size:14px;line-height:1.42}
+.pb b{font-weight:600}
+.pb .lk{color:var(--mute);text-align:start}
+.pb time{font-size:11.5px;color:var(--mute)}
+.liked .heart{animation:pop .35s}
+@keyframes pop{50%{transform:scale(1.25)}}
+/* empty */
+.empty{padding:56px 32px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.empty .circ{width:84px;height:84px;border-radius:50%;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center}
+.empty h2{margin:6px 0 0;font-size:22px;font-weight:700;line-height:1.2}
+.empty p{margin:0;color:var(--mute);font-size:14.5px;line-height:1.5;max-width:320px}
+.btn{height:40px;padding:0 18px;border-radius:9px;background:var(--blue);color:#fff;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.gr{background:#EFEFEF;color:var(--ink)}
+.btn.wide{width:100%;height:46px;font-size:15px}
+.btn.dark{background:var(--ink)}
+.lnk{color:var(--blue);font-weight:600;font-size:15px;min-height:44px;padding:0 10px;display:inline-flex;align-items:center}
+/* overlays */
+.ov{position:fixed;top:0;bottom:0;left:0;right:0;max-width:480px;margin:0 auto;background:#fff;z-index:50;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:0}}
+.ov .bar{height:52px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 4px;border-bottom:1px solid var(--line)}
+.ov .bar h2{margin:0;font-size:16px;font-weight:700;flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ov .body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.bd{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.as{background:#fff;width:100%;max-width:480px;border-radius:14px 14px 0 0;padding:8px 0 calc(10px + env(safe-area-inset-bottom));animation:up .2s}
+.as .grab{width:36px;height:4px;border-radius:2px;background:#DBDBDB;margin:4px auto 10px}
+.as button.row{width:100%;min-height:52px;padding:0 20px;text-align:start;font-size:15px;display:flex;align-items:center;gap:12px}
+.as button.row.red{color:#ED4956;font-weight:600}
+.as .msg{padding:6px 24px 14px;font-size:14.5px;line-height:1.5;color:var(--ink)}
+.as h3{margin:2px 0 4px;text-align:center;font-size:16px;font-weight:700}
+/* forms */
+.row2{display:flex;align-items:center;gap:12px;min-height:54px;padding:0 16px;border-bottom:1px solid var(--line)}
+.row2 .lab{flex:1;display:flex;flex-direction:column;line-height:1.3;font-size:15px;min-width:0}
+.row2 .lab small{font-size:12.5px;color:var(--mute)}
+.row2 select,.row2 input{border:0;background:none;font-size:16px;color:var(--mute);text-align:end;max-width:58%;outline:none;padding:12px 0}
+.sw{width:48px;height:30px;border-radius:15px;background:#DBDBDB;position:relative;flex-shrink:0;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:12px;background:#fff;transition:inset-inline-start .2s}
+.sw[aria-checked=true]{background:var(--ink)}.sw[aria-checked=true]::after{inset-inline-start:21px}
+.fld{display:flex;flex-direction:column;gap:6px;padding:10px 16px}
+.fld label{font-size:13px;font-weight:600}
+.fld input,.fld textarea{border:1px solid var(--line2);border-radius:10px;padding:12px 14px;font-size:16px;outline:none;background:#FAFAFA}
+.fld input:focus,.fld textarea:focus{border-color:var(--ink);background:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:4px 16px 10px}
+.chip{height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line2);font-size:14px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.seg{display:flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden}
+.seg button{flex:1;height:40px;font-size:14px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.picks{display:flex;gap:8px;padding:14px 16px;overflow-x:auto}
+.pk{position:relative;width:96px;height:96px;border-radius:8px;overflow:hidden;flex-shrink:0;background:var(--soft)}
+.pk img{width:100%;height:100%;object-fit:cover}
+.pk .n{position:absolute;top:6px;inset-inline-start:6px;width:22px;height:22px;border-radius:11px;background:var(--blue);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
+.pk .x{position:absolute;top:2px;inset-inline-end:2px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;color:#fff}
+.pk .x span{background:rgba(0,0,0,.6);border-radius:50%;padding:4px}
+.addpk{width:96px;height:96px;border-radius:8px;border:1px dashed #BDBDBD;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer}
+.capt{display:block;padding:4px 16px 12px;border-bottom:1px solid var(--line)}
+.capt textarea{width:100%;border:0;resize:none;min-height:84px;font-size:16px;line-height:1.45;outline:none}
+.progress{padding:12px 16px;font-size:14px;color:var(--mute);text-align:center}
+/* grid */
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+.grid3 button{position:relative;aspect-ratio:3/4;background:var(--soft);overflow:hidden}
+.grid3 img{width:100%;height:100%;object-fit:cover}
+.grid3 .multi{position:absolute;top:6px;inset-inline-end:6px;color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+/* profile */
+.prof{display:flex;align-items:center;gap:24px;padding:8px 16px 12px}
+.prof .big{width:86px;height:86px;border-radius:50%;padding:3px;border:1px solid var(--line2);flex-shrink:0}
+.prof .big .av,.prof .big img{width:100%;height:100%;border-radius:50%;font-size:30px;object-fit:cover}
+.stats{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+.stats div{display:flex;flex-direction:column}.stats b{font-size:17px;font-weight:700}.stats span{font-size:13px}
+.bio{padding:0 16px;font-size:14px;line-height:1.45;display:flex;flex-direction:column;gap:2px}
+.bio h1,.bio h2{margin:0;font-size:14.5px;font-weight:700}
+.bio .m{color:var(--mute)}
+.btns{display:flex;gap:6px;padding:12px 16px}
+.btns .btn{flex:1;height:36px;padding:0 8px;font-size:14px}
+.tabs{display:flex;border-top:1px solid var(--line)}
+.tabs div{flex:1;height:44px;display:flex;align-items:center;justify-content:center;border-bottom:1.5px solid var(--ink)}
+.live{display:flex;align-items:center;gap:6px;margin-top:4px}.live i{width:8px;height:8px;border-radius:4px;background:var(--love)}
+/* events list */
+.evs{display:flex;flex-direction:column}
+.ev{display:flex;align-items:center;gap:14px;padding:10px 16px;text-align:start;width:100%}
+.ev .cov{width:64px;height:64px;border-radius:12px;background:var(--soft);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.ev .cov img{width:100%;height:100%;object-fit:cover}
+.ev .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ev .tx b{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev .tx span{font-size:13px;color:var(--mute)}
+/* members */
+.mem{display:flex;gap:16px;padding:6px 16px 14px;overflow-x:auto}
+.mem div{display:flex;flex-direction:column;align-items:center;gap:5px;width:64px;flex-shrink:0;font-size:12px;text-align:center}
+.mem .av{width:56px;height:56px;font-size:18px}
+/* journal */
+.jhead{padding:6px 16px 14px;display:flex;flex-direction:column;gap:10px}
+.mon{display:flex;align-items:center;justify-content:space-between}
+.mon b{font-size:17px;font-weight:700;text-transform:capitalize}
+.jcard{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.jcard .m{color:var(--mute);font-size:13px}
+.hint{padding:10px 14px;border-radius:10px;background:var(--soft);font-size:13.5px;line-height:1.45}
+.pages{display:flex;flex-direction:column;gap:18px;padding:0 16px 24px}
+.pglab{font-size:12px;color:var(--mute);text-align:center;margin-top:-10px}
+.page{position:relative;aspect-ratio:210/297;container-type:inline-size;background:#fff;border:1px solid #E3E3E3;border-radius:2px;overflow:hidden}
+.pin{position:absolute;inset:0;padding:7cqw 6.5cqw;display:flex;flex-direction:column;gap:3cqw}
+.bleed{margin-inline:-6.5cqw}.bleedT{margin-top:-7cqw}
+.txt{display:flex;flex-direction:column;gap:2cqw;min-width:0}
+.blk.row{flex-direction:row;gap:3.6cqw;align-items:stretch}.blk.row.rev{flex-direction:row-reverse}
+.blk.row>.phg{flex:1.3}.blk.row>.txt,.blk.row>.col{flex:1;min-width:0}
+.blk.row>.txt{justify-content:center}
+.col{display:flex;flex-direction:column;gap:2.6cqw;min-height:0}.col>.phg{flex:1}
+.who2{display:flex;align-items:center;gap:2.2cqw}
+.av2{width:7.4cqw;height:7.4cqw;border-radius:50%;background:#141414;color:#fff;font:700 3.1cqw Heebo,sans-serif;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.who2 b{display:block;font:700 2.9cqw/1.2 Heebo,sans-serif;color:#141414}
+.who2 span{display:block;font:500 2.1cqw/1.3 Heebo,sans-serif;color:#7A7A7A;letter-spacing:.05em;text-transform:uppercase}
+.cap.q{font-size:5.2cqw;line-height:1.22;font-weight:500}
+.bigtype .cap{font-size:4.3cqw}.bigtype .cap.q{font-size:6cqw}.bigtype .who2 b{font-size:3.4cqw}
+.phg.duo{grid-template:1fr/1fr 1fr}
+.phg.st2{grid-template:1fr 1fr/1fr}
+.phg.m3l{grid-template:1fr 1fr/1.25fr 1fr}.phg.m3l .cell:first-child{grid-row:1/3}
+.phg.m4h{grid-template:1.7fr 1fr/repeat(3,1fr)}.phg.m4h .cell:first-child{grid-column:1/4}
+.pfoot{display:flex;justify-content:space-between;align-items:center;font:600 1.9cqw Heebo,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#8A8A8A;border-top:.2cqw solid #E2E2E2;padding-top:1.6cqw;flex-shrink:0}
+.pfoot b{font:700 2.6cqw "Frank Ruhl Libre",Georgia,serif;letter-spacing:0;color:#141414}
+.tools{position:absolute;top:1.6cqw;inset-inline-end:1.6cqw;z-index:3;display:flex;gap:6px}
+.tools button{height:32px;padding:0 12px;border-radius:16px;background:rgba(12,13,14,.84);color:#fff;font-size:12.5px;font-weight:600}
+.jopt{display:flex;align-items:center;gap:12px;min-height:48px;font-size:15px}
+.jopt span{flex:1}
+.run{display:flex;justify-content:space-between;font:600 2.1cqw Heebo,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#777;border-bottom:.25cqw solid #1A1A1A;padding-bottom:1.4cqw}
+.blk{flex:1;min-height:0;display:flex;flex-direction:column;gap:2.2cqw}
+.blk+.blk{border-top:.2cqw solid #DDD;padding-top:3cqw}
+.phg{flex:1;min-height:0;display:grid;gap:1.6cqw}
+.phg.n1{grid-template:1fr/1fr}
+.phg.n2{grid-template:1fr 1fr/1fr}
+.phg.n2.side{grid-template:1fr/1fr 1fr}
+.phg.n3{grid-template:1.5fr 1fr/1fr 1fr}.phg.n3 .cell:first-child{grid-column:1/3}
+.phg.n4{grid-template:1fr 1fr/1fr 1fr}
+.cell{position:relative;overflow:hidden;background:#F1F1F1;min-height:0}
+.cell img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%}
+.cell.sel{outline:3px solid var(--blue);outline-offset:-3px}
+.edit .cell{cursor:pointer}
+.meta{font:600 2.3cqw Heebo,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#6A6A6A}
+.cap{font-family:"Frank Ruhl Libre",Georgia,serif;font-size:3.5cqw;line-height:1.38;color:#151515;margin:0}
+.mast{text-align:center;display:flex;flex-direction:column;gap:1.6cqw}
+.mast .fam{font-family:"Frank Ruhl Libre",Georgia,serif;font-weight:900;font-size:10.5cqw;line-height:1;letter-spacing:-.02em}
+.mast .rule{display:flex;justify-content:space-between;border-block:.5cqw solid #111;padding:1.3cqw 0;font:600 2.2cqw Heebo,sans-serif;letter-spacing:.07em;text-transform:uppercase}
+.headline{font-family:"Frank Ruhl Libre",Georgia,serif;font-weight:700;font-size:5.4cqw;line-height:1.15;margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.foot{font:500 2.4cqw Heebo,sans-serif;color:#555;text-align:center;border-top:.2cqw solid #CCC;padding-top:2cqw}
+.pgrm{position:absolute;top:2cqw;inset-inline-end:2cqw;z-index:2;height:32px;padding:0 12px;border-radius:16px;background:rgba(12,13,14,.82);color:#fff;font-size:12.5px;font-weight:600}
+/* story / wall */
+.dark{background:#000;color:#fff}
+.stbars{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:4px;z-index:3}
+.stbars i{flex:1;height:2.5px;border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden}
+.stbars i b{display:block;height:100%;width:0;background:#fff}
+.sthead{position:absolute;top:calc(22px + env(safe-area-inset-top));left:0;right:0;display:flex;align-items:center;gap:10px;padding:0 6px 0 14px;z-index:3;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.stimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.sttap{position:absolute;top:70px;bottom:0;width:40%;z-index:2}
+.stcap{position:absolute;left:0;right:0;bottom:0;padding:40px 18px 28px;background:linear-gradient(transparent,rgba(0,0,0,.6));font-size:15px;line-height:1.45;z-index:2}
+.wallimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity 1.2s}
+.wallimg.on{opacity:1}
+/* comments */
+.cmt{display:flex;gap:12px;padding:12px 16px;font-size:14px;line-height:1.42}
+.cmt .av{width:34px;height:34px;font-size:13px}
+.cmt time{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.cbar{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-top:1px solid var(--line)}
+.cbar input{flex:1;min-width:0;border:1px solid var(--line2);border-radius:22px;height:44px;padding:0 16px;font-size:16px;outline:none}
+.toast{position:fixed;left:50%;bottom:calc(var(--nav) + 16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#262626;color:#fff;padding:11px 16px;border-radius:10px;font-size:14px;z-index:90;max-width:90vw;animation:fade .2s}
+.note{margin:8px 16px;padding:10px 14px;border-radius:10px;background:#FFF4E5;font-size:13.5px;line-height:1.4}
+.splash{min-height:100vh;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;letter-spacing:-1px}
+.onb{max-width:480px;margin:0 auto;padding:56px 8px 32px;display:flex;flex-direction:column;gap:6px}
+.onb .logo{font-size:40px;padding:0 16px}
+.onb h1{margin:14px 16px 0;font-size:26px;line-height:1.2;font-weight:700}
+.onb p{margin:4px 16px 14px;color:var(--mute);font-size:15px;line-height:1.5}
+</style>
+</head>
+<body>
+<div id="app"><div class="splash">kulam</div></div>
+<script>
+"use strict";
+/* ---------- textes ---------- */
+const I18N = {
+fr:{logo:"kulam",tabFil:"Le fil",tabFetes:"Fêtes",tabPublish:"Publier",tabJournal:"Le journal",tabFamily:"La famille",me:"Moi",you:"Vous",someone:"Un proche",journalOf:"Journal de {m}",stripInfo:"{n} photos · J-{d}",stripToday:"{n} photos · bouclage ce soir",inJournal:"Dans le journal",addJournal:"Au journal",likedBy:"Aimé par {a}",likedByMore:"Aimé par {a} et {n} autres",likesN:"{n} j'aime",seeComments:"Voir les {n} commentaires",seeComment:"Voir le commentaire",addComment:"Ajouter un commentaire…",comments:"Commentaires",send:"Envoyer",noComments:"Pas encore de commentaire. Lancez la conversation.",like:"J'aime",comment:"Commenter",options:"Plus d'options",del:"Supprimer",cancel:"Annuler",delConfirm:"Supprimer cette publication ?",close:"Fermer",back:"Retour",emptyFeedT:"Le fil de la famille commence ici",emptyFeedD:"Publiez une première photo : vos proches la verront, et elle pourra partir dans le journal papier.",publishFirst:"Publier une photo",newPost:"Nouvelle publication",publish:"Publier",addPhotos:"Ajouter",caption:"Légende",captionPh:"Racontez le moment en quelques mots…",putJournal:"Mettre dans le journal",putJournalD:"Imprimé pour {r} à la fin du mois",event:"Évènement",none:"Aucun",place:"Lieu",placePh:"Ajouter un lieu",sending:"Envoi {i}/{n}…",published:"Publié",removePhoto:"Retirer la photo",fetesT:"Fêtes et moments",create:"Créer",newEvent:"Nouvel évènement",eventName:"Nom de l'évènement",eventNamePh:"Les 40 ans de David",type:"Type",date:"Date",createEvent:"Créer l'évènement",emptyEventsT:"Un album par grand moment",emptyEventsD:"Naissance, vacances, anniversaire, mariage, soirée : tout le monde publie au même endroit, et les plus belles photos partent dans le journal.",t_birth:"Naissance",t_holiday:"Vacances",t_birthday:"Anniversaire",t_wedding:"Mariage",t_party:"Soirée",t_feast:"Fête",t_other:"Autre",photos:"photos",posts:"publications",people:"participants",members:"membres",addToEvent:"Ajouter des photos",slideshow:"Diaporama",delEvent:"Supprimer l'évènement",delEventConfirm:"Supprimer l'évènement ? Les photos restent dans le fil.",noPhotosYet:"Pas encore de photo. Soyez le premier à publier.",journalFor:"Pour {r}",closing:"Bouclage le {d}",editLayout:"Modifier la mise en page",done:"Terminé",swapHint:"Touchez une photo, puis une autre, pour les échanger. Deux publications différentes échangent leur place.",removeFromJournal:"Retirer",emptyJournalT:"Le journal de {m} est vide",emptyJournalD:"Sur une publication, touchez « Au journal ». La mise en page se fait toute seule, sans page vide.",issue:"N° {n}",inThisIssue:"Dans ce numéro : {a} souvenirs, {b} photos",printSoon:"Impression et envoi par la poste : bientôt.",cover:"Couverture",pageN:"Page {n}",familyDefault:"Notre famille",edit:"Modifier",invite:"Inviter",inviteT:"Inviter la famille",inviteRemote:"Ouvrez le bouton Partager de cette page et ajoutez vos proches avec le droit Contributeur : ils pourront publier, aimer et commenter.",inviteLocal:"Cette version d'essai garde tout sur cet appareil. Le partage avec toute la famille arrive avec la version en ligne.",language:"Langue",settings:"Réglages",familyName:"Nom de la famille",familyNamePh:"Famille Cohen",recipient:"Qui reçoit le journal",recipientPh:"Mamie Rachel",myName:"Votre prénom",myNamePh:"William",save:"Enregistrer",saved:"Enregistré",onbT:"Créez l'espace de votre famille",onbD:"Un fil privé pour partager vos photos, et chaque mois un vrai journal papier pour les grands-parents.",start:"Commencer",errSave:"L'enregistrement n'a pas marché. Réessayez.",errFull:"L'espace est plein : supprimez d'anciennes photos.",errUpload:"La photo n'a pas pu être envoyée.",readOnly:"Vous pouvez regarder, mais pas publier.",offline:"Connexion lente : les dernières publications peuvent manquer.",prevMonth:"Mois précédent",nextMonth:"Mois suivant",by:"Par {a}",n1photo:"1 photo",nPhotos:"{n} photos",recent:"Récent",allPhotos:"Toutes les photos",notify:"Activité",localNote:"Version d'essai : vos photos restent sur cet appareil."},
+he:{logo:"כולם",tabFil:"הפיד",tabFetes:"אירועים",tabPublish:"פרסום",tabJournal:"העיתון",tabFamily:"המשפחה",me:"אני",you:"אני",someone:"בן משפחה",journalOf:"עיתון {m}",stripInfo:"{n} תמונות · עוד {d} ימים",stripToday:"{n} תמונות · נסגר היום",inJournal:"בעיתון",addJournal:"לעיתון",likedBy:"{a} אהב/ה",likedByMore:"{a} ועוד {n} אהבו",likesN:"{n} לייקים",seeComments:"לכל {n} התגובות",seeComment:"לתגובה",addComment:"הוספת תגובה…",comments:"תגובות",send:"שליחה",noComments:"עוד אין תגובות. פתחו את השיחה.",like:"אהבתי",comment:"תגובה",options:"אפשרויות",del:"מחיקה",cancel:"ביטול",delConfirm:"למחוק את הפרסום?",close:"סגירה",back:"חזרה",emptyFeedT:"הפיד המשפחתי מתחיל כאן",emptyFeedD:"פרסמו תמונה ראשונה: המשפחה תראה אותה, והיא תוכל להיכנס לעיתון המודפס.",publishFirst:"פרסום תמונה",newPost:"פרסום חדש",publish:"פרסום",addPhotos:"הוספה",caption:"כיתוב",captionPh:"ספרו על הרגע בכמה מילים…",putJournal:"להכניס לעיתון",putJournalD:"יודפס עבור {r} בסוף החודש",event:"אירוע",none:"ללא",place:"מקום",placePh:"הוספת מקום",sending:"שולח {i}/{n}…",published:"פורסם",removePhoto:"הסרת התמונה",fetesT:"אירועים ורגעים",create:"יצירה",newEvent:"אירוע חדש",eventName:"שם האירוע",eventNamePh:"יום ההולדת 40 של דוד",type:"סוג",date:"תאריך",createEvent:"יצירת האירוע",emptyEventsT:"אלבום לכל רגע גדול",emptyEventsD:"לידה, חופשה, יום הולדת, חתונה, מסיבה: כולם מפרסמים באותו מקום, והתמונות היפות נכנסות לעיתון.",t_birth:"לידה",t_holiday:"חופשה",t_birthday:"יום הולדת",t_wedding:"חתונה",t_party:"מסיבה",t_feast:"חג",t_other:"אחר",photos:"תמונות",posts:"פרסומים",people:"משתתפים",members:"בני משפחה",addToEvent:"הוספת תמונות",slideshow:"מצגת",delEvent:"מחיקת האירוע",delEventConfirm:"למחוק את האירוע? התמונות נשארות בפיד.",noPhotosYet:"עוד אין תמונות. היו הראשונים לפרסם.",journalFor:"עבור {r}",closing:"נסגר ב־{d}",editLayout:"עריכת העימוד",done:"סיום",swapHint:"געו בתמונה ואז בתמונה אחרת כדי להחליף ביניהן. שני פרסומים שונים מחליפים מקום.",removeFromJournal:"הסרה",emptyJournalT:"עיתון {m} עדיין ריק",emptyJournalD:"בפרסום, געו ב״לעיתון״. העימוד נעשה לבד, בלי דפים ריקים.",issue:"גיליון {n}",inThisIssue:"בגיליון: {a} זיכרונות, {b} תמונות",printSoon:"הדפסה ומשלוח בדואר: בקרוב.",cover:"שער",pageN:"עמוד {n}",familyDefault:"המשפחה שלנו",edit:"עריכה",invite:"הזמנה",inviteT:"הזמנת המשפחה",inviteRemote:"פתחו את כפתור השיתוף של הדף והוסיפו את בני המשפחה בהרשאת Contributor: הם יוכלו לפרסם, לאהוב ולהגיב.",inviteLocal:"גרסת הניסיון שומרת הכול במכשיר הזה. השיתוף עם כל המשפחה יגיע בגרסה המקוונת.",language:"שפה",settings:"הגדרות",familyName:"שם המשפחה",familyNamePh:"משפחת כהן",recipient:"מי מקבל את העיתון",recipientPh:"סבתא רחל",myName:"השם שלך",myNamePh:"דוד",save:"שמירה",saved:"נשמר",onbT:"צרו את המרחב של המשפחה",onbD:"פיד פרטי לשיתוף תמונות, ובכל חודש עיתון מודפס אמיתי לסבא ולסבתא.",start:"מתחילים",errSave:"השמירה לא הצליחה. נסו שוב.",errFull:"המקום מלא: מחקו תמונות ישנות.",errUpload:"לא הצלחנו לשלוח את התמונה.",readOnly:"אפשר לצפות, לא לפרסם.",offline:"חיבור איטי: ייתכן שחסרים פרסומים אחרונים.",prevMonth:"החודש הקודם",nextMonth:"החודש הבא",by:"מאת {a}",n1photo:"תמונה אחת",nPhotos:"{n} תמונות",recent:"לאחרונה",allPhotos:"כל התמונות",notify:"פעילות",localNote:"גרסת ניסיון: התמונות נשמרות במכשיר הזה."},
+en:{logo:"kulam",tabFil:"Feed",tabFetes:"Events",tabPublish:"Post",tabJournal:"Journal",tabFamily:"Family",me:"Me",you:"You",someone:"A relative",journalOf:"{m} journal",stripInfo:"{n} photos · {d} days left",stripToday:"{n} photos · closes today",inJournal:"In the journal",addJournal:"To journal",likedBy:"Liked by {a}",likedByMore:"Liked by {a} and {n} others",likesN:"{n} likes",seeComments:"View all {n} comments",seeComment:"View 1 comment",addComment:"Add a comment…",comments:"Comments",send:"Send",noComments:"No comments yet. Start the conversation.",like:"Like",comment:"Comment",options:"More options",del:"Delete",cancel:"Cancel",delConfirm:"Delete this post?",close:"Close",back:"Back",emptyFeedT:"Your family feed starts here",emptyFeedD:"Share a first photo: your family will see it, and it can go into the printed journal.",publishFirst:"Share a photo",newPost:"New post",publish:"Share",addPhotos:"Add",caption:"Caption",captionPh:"Tell the moment in a few words…",putJournal:"Put in the journal",putJournalD:"Printed for {r} at the end of the month",event:"Event",none:"None",place:"Place",placePh:"Add a place",sending:"Sending {i}/{n}…",published:"Shared",removePhoto:"Remove photo",fetesT:"Events and moments",create:"Create",newEvent:"New event",eventName:"Event name",eventNamePh:"David's 40th",type:"Type",date:"Date",createEvent:"Create event",emptyEventsT:"One album per big moment",emptyEventsD:"Birth, holidays, birthday, wedding, party: everyone posts in one place, and the best photos go into the journal.",t_birth:"Birth",t_holiday:"Holidays",t_birthday:"Birthday",t_wedding:"Wedding",t_party:"Party",t_feast:"Holiday feast",t_other:"Other",photos:"photos",posts:"posts",people:"people",members:"members",addToEvent:"Add photos",slideshow:"Slideshow",delEvent:"Delete event",delEventConfirm:"Delete this event? Photos stay in the feed.",noPhotosYet:"No photos yet. Be the first to post.",journalFor:"For {r}",closing:"Closes on {d}",editLayout:"Edit layout",done:"Done",swapHint:"Tap a photo, then another, to swap them. Two different posts swap places.",removeFromJournal:"Remove",emptyJournalT:"The {m} journal is empty",emptyJournalD:"On a post, tap “To journal”. The layout builds itself, with no empty pages.",issue:"No. {n}",inThisIssue:"In this issue: {a} memories, {b} photos",printSoon:"Printing and mail delivery: coming soon.",cover:"Cover",pageN:"Page {n}",familyDefault:"Our family",edit:"Edit",invite:"Invite",inviteT:"Invite your family",inviteRemote:"Open this page's Share button and add your relatives as Contributors: they can post, like and comment.",inviteLocal:"This trial version keeps everything on this device. Sharing with the whole family comes with the online version.",language:"Language",settings:"Settings",familyName:"Family name",familyNamePh:"The Cohens",recipient:"Who receives the journal",recipientPh:"Grandma Rachel",myName:"Your first name",myNamePh:"William",save:"Save",saved:"Saved",onbT:"Create your family's space",onbD:"A private feed to share your photos, and every month a real printed journal for the grandparents.",start:"Start",errSave:"Saving failed. Please try again.",errFull:"Storage is full: delete older photos.",errUpload:"The photo could not be sent.",readOnly:"You can look, but not post.",offline:"Slow connection: the latest posts may be missing.",prevMonth:"Previous month",nextMonth:"Next month",by:"By {a}",n1photo:"1 photo",nPhotos:"{n} photos",recent:"Recent",allPhotos:"All photos",notify:"Activity",localNote:"Trial version: your photos stay on this device."}
+};
+Object.assign(I18N.fr,{layout:"Mise en page",bigType:"Gros caractères",bigTypeD:"Plus facile à lire pour les grands-parents",errFormat:"Une photo n'a pas pu être lue. Choisissez-la en JPEG ou en PNG.",joinT:"Rejoindre {f}",joinD:"Le journal de famille pour {r}. Entrez votre prénom pour voir et partager les photos.",join:"Rejoindre",badLink:"Ce lien d'invitation ne marche plus. Demandez-en un nouveau, ou créez l'espace de votre famille.",inviteCloud:"Envoyez ce lien à vos proches : ils entrent dans la famille avec leur prénom, sans mot de passe.",copyLink:"Copier le lien",copied:"Lien copié",shareWA:"Envoyer sur WhatsApp",shareMore:"Partager…",shareMsg:"Rejoins {f} sur Kulam, notre journal de famille : ",newLink:"Créer un nouveau lien",newLinkD:"L'ancien lien ne marchera plus pour les nouveaux venus.",logout:"Se déconnecter de cet appareil",logoutD:"Vous pourrez revenir avec le lien d'invitation de la famille.",errNet:"Pas de connexion. Réessayez.",createInstead:"Créer un nouvel espace"});
+Object.assign(I18N.he,{layout:"עימוד",bigType:"אותיות גדולות",bigTypeD:"קל יותר לקריאה לסבא ולסבתא",errFormat:"לא הצלחנו לקרוא תמונה. בחרו אותה כ־JPEG או PNG.",joinT:"הצטרפות ל{f}",joinD:"העיתון המשפחתי עבור {r}. הקלידו את השם שלכם כדי לראות ולשתף תמונות.",join:"הצטרפות",badLink:"הקישור כבר לא פעיל. בקשו קישור חדש, או צרו מרחב משפחתי.",inviteCloud:"שלחו את הקישור לבני המשפחה: הם נכנסים עם השם שלהם, בלי סיסמה.",copyLink:"העתקת הקישור",copied:"הקישור הועתק",shareWA:"שליחה בוואטסאפ",shareMore:"שיתוף…",shareMsg:"הצטרפו ל{f} בכולם, העיתון המשפחתי שלנו: ",newLink:"יצירת קישור חדש",newLinkD:"הקישור הישן יפסיק לעבוד למצטרפים חדשים.",logout:"התנתקות מהמכשיר הזה",logoutD:"אפשר לחזור עם קישור ההזמנה של המשפחה.",errNet:"אין חיבור. נסו שוב.",createInstead:"יצירת מרחב חדש"});
+Object.assign(I18N.en,{layout:"Layout",bigType:"Large print",bigTypeD:"Easier to read for grandparents",errFormat:"A photo could not be read. Pick it as JPEG or PNG.",joinT:"Join {f}",joinD:"The family journal for {r}. Enter your first name to see and share photos.",join:"Join",badLink:"This invite link no longer works. Ask for a new one, or create your family's space.",inviteCloud:"Send this link to your relatives: they join the family with their first name, no password.",copyLink:"Copy link",copied:"Link copied",shareWA:"Send on WhatsApp",shareMore:"Share…",shareMsg:"Join {f} on Kulam, our family journal: ",newLink:"Create a new link",newLinkD:"The old link will stop working for newcomers.",logout:"Sign out of this device",logoutD:"You can come back with the family invite link.",errNet:"No connection. Please try again.",createInstead:"Create a new space"});
+const LOC = {fr:"fr-FR",he:"he-IL",en:"en-GB"};
+const TYPES = ["birth","holiday","birthday","wedding","party","feast","other"];
+let lang = lsGet("kulam.lang") || ((navigator.language||"").startsWith("he") ? "he" : (navigator.language||"").startsWith("en") ? "en" : "fr");
+function t(k, v){ let s = (I18N[lang]||I18N.fr)[k] ?? I18N.fr[k] ?? k; if (v) for (const x in v) s = s.split("{"+x+"}").join(v[x]); return s; }
+function lsGet(k){ try { return localStorage.getItem(k); } catch { return null; } }
+function lsSet(k,v){ try { localStorage.setItem(k,v); return true; } catch { return false; } }
+function applyLang(){ document.documentElement.lang = lang; document.documentElement.dir = lang === "he" ? "rtl" : "ltr"; }
+
+/* ---------- icônes (statiques) ---------- */
+const P = 'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
+const ICONS = {
+home:`<svg viewBox="0 0 24 24" ${P}><path d="M3.5 10.3 12 3l8.5 7.3V20a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1z"/></svg>`,
+homeF:`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.5 10.3 12 3l8.5 7.3V20a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1z"/></svg>`,
+party:`<svg viewBox="0 0 24 24" ${P}><path d="M12 3c3.3 0 5.5 2.5 5.5 5.7 0 3.3-2.5 6.3-5.5 6.3s-5.5-3-5.5-6.3C6.5 5.5 8.7 3 12 3zM11 15h2l-1 1.6zM12 16.6c0 2-2 2.2-2 4.4"/></svg>`,
+partyF:`<svg viewBox="0 0 24 24" ${P}><path fill="currentColor" d="M12 3c3.3 0 5.5 2.5 5.5 5.7 0 3.3-2.5 6.3-5.5 6.3s-5.5-3-5.5-6.3C6.5 5.5 8.7 3 12 3zM11 15h2l-1 1.6z"/><path d="M12 16.6c0 2-2 2.2-2 4.4"/></svg>`,
+plusSq:`<svg viewBox="0 0 24 24" ${P}><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M12 8v8M8 12h8"/></svg>`,
+book:`<svg viewBox="0 0 24 24" ${P}><path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5V20"/></svg>`,
+bookF:`<svg viewBox="0 0 24 24" ${P}><path fill="currentColor" d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5V6.5zM12 6.5c2-1.5 5-2 8.5-1.5v13.5c-3.5-.5-6.5 0-8.5 1.5z"/></svg>`,
+heart:`<svg viewBox="0 0 24 24" ${P}><path d="M12 20.5S3.5 15.5 3.5 9.3A4.6 4.6 0 0 1 12 6.9a4.6 4.6 0 0 1 8.5 2.4c0 6.2-8.5 11.2-8.5 11.2z"/></svg>`,
+heartF:`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5S3.5 15.5 3.5 9.3A4.6 4.6 0 0 1 12 6.9a4.6 4.6 0 0 1 8.5 2.4c0 6.2-8.5 11.2-8.5 11.2z"/></svg>`,
+comment:`<svg viewBox="0 0 24 24" ${P}><path d="M20.5 11.7a8.3 8.3 0 0 1-12.3 7.3L3.5 20.5l1.5-4.5a8.3 8.3 0 1 1 15.5-4.3z"/></svg>`,
+mark:`<svg viewBox="0 0 24 24" ${P}><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1z"/></svg>`,
+markF:`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1z"/></svg>`,
+dots:`<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>`,
+x:`<svg viewBox="0 0 24 24" ${P} stroke-width="1.9"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg>`,
+back:`<svg viewBox="0 0 24 24" ${P} stroke-width="1.9"><path d="M15 5l-7 7 7 7"/></svg>`,
+chev:`<svg viewBox="0 0 24 24" ${P} stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>`,
+plus:`<svg viewBox="0 0 24 24" ${P} stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>`,
+send:`<svg viewBox="0 0 24 24" ${P}><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/></svg>`,
+grid:`<svg viewBox="0 0 24 24" ${P}><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/></svg>`,
+camera:`<svg viewBox="0 0 24 24" ${P}><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>`,
+gear:`<svg viewBox="0 0 24 24" ${P}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>`,
+multi:`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 3h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM3 8v11a2 2 0 0 0 2 2h11v-1.6H5.6a1 1 0 0 1-1-1V8z"/></svg>`,
+play:`<svg viewBox="0 0 24 24" ${P}><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M10 8.8l5 3.2-5 3.2z"/></svg>`,
+pin:`<svg viewBox="0 0 24 24" ${P}><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>`,
+lock:`<svg viewBox="0 0 24 24" ${P}><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>`,
+people:`<svg viewBox="0 0 24 24" ${P}><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5.3 6.5-5.3s5.7 1.8 6.5 5.3M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.9c1.8.7 3 2.4 3.5 5.1"/></svg>`
+};
+function ic(name, size=24, cls=""){ return h("span", {class:"ic "+cls, "aria-hidden":"true", style:`width:${size}px;height:${size}px`, html:ICONS[name]}); }
+
+/* ---------- DOM ---------- */
+function h(tag, props, ...kids){
+  const el = document.createElement(tag);
+  if (props) for (const k in props){ const v = props[k]; if (v == null || v === false) continue;
+    if (k === "class") el.className = v; else if (k === "style") el.style.cssText = v;
+    else if (k === "html") el.innerHTML = v; /* icônes statiques uniquement */
+    else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2).toLowerCase(), v);
+    else el.setAttribute(k, v === true ? "" : v); }
+  for (const c of kids.flat(9)){ if (c == null || c === false) continue; el.append(c.nodeType ? c : document.createTextNode(String(c))); }
+  return el;
+}
+const $ = (s, r=document) => r.querySelector(s);
+let toastT; function toast(msg){ document.querySelectorAll(".toast").forEach(e=>e.remove()); const el = h("div",{class:"toast",role:"status"},msg); document.body.append(el); clearTimeout(toastT); toastT = setTimeout(()=>el.remove(), 2600); }
+function uid(p){ return p + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function seg(s){ return String(s).replace(/[^A-Za-z0-9_\-.~:@+]/g,"-").slice(0,120) || "x"; }
+
+/* ---------- photos locales (IndexedDB) ---------- */
+let idbP;
+function idb(){ return idbP ||= new Promise((res,rej)=>{ const r = indexedDB.open("kulam",1); r.onupgradeneeded = () => r.result.createObjectStore("img"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbPut(k, b){ const d = await idb(); return new Promise((res,rej)=>{ const tx = d.transaction("img","readwrite"); tx.objectStore("img").put(b,k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
+async function idbGet(k){ try { const d = await idb(); return await new Promise(res=>{ const r = d.transaction("img").objectStore("img").get(k); r.onsuccess = () => res(r.result||null); r.onerror = () => res(null); }); } catch { return null; } }
+async function idbDel(k){ try { const d = await idb(); d.transaction("img","readwrite").objectStore("img").delete(k); } catch {} }
+const urlCache = new Map();
+async function srcOf(ref){ if (!ref) return ""; if (ref.startsWith("/_blob/") || ref.startsWith(PHOTO_BASE)) return ref;
+  if (ref.startsWith("idb:")){ if (urlCache.has(ref)) return urlCache.get(ref); const b = await idbGet(ref.slice(4)); const u = b ? URL.createObjectURL(b) : ""; urlCache.set(ref,u); return u; }
+  return ""; }
+function img(ref, props={}){ const el = h("img", {alt:"", decoding:"async", ...props}); if (ref && (ref.startsWith("/_blob/") || ref.startsWith(PHOTO_BASE))) el.src = ref; else if (urlCache.get(ref)) el.src = urlCache.get(ref); else srcOf(ref).then(u => { if (u) el.src = u; }); return el; }
+function loadImg(file){ return new Promise((res,rej)=>{ const u = URL.createObjectURL(file), i = new Image(); i.onload = () => res(i); i.onerror = () => { URL.revokeObjectURL(u); rej(new Error("decode")); }; i.src = u; }); }
+async function compress(file){
+  let src = null;
+  try { src = await createImageBitmap(file); } catch {}
+  if (!src) { try { src = await loadImg(file); } catch {} }
+  const raw = /^image\/(jpeg|png|webp)$/.test(file.type) && file.size < 6e6;
+  if (!src){ if (raw) return {blob:file, w:1000, h:1000}; throw new Error("decode"); }
+  const w = src.width || src.naturalWidth, hh = src.height || src.naturalHeight, s = Math.min(1, 1600/Math.max(w,hh));
+  const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w*s)); c.height = Math.max(1, Math.round(hh*s));
+  c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+  const blob = await new Promise(r => { try { c.toBlob(r, "image/jpeg", .86); } catch { r(null); } });
+  if (!blob){ if (raw) return {blob:file, w, h:hh}; throw new Error("encode"); }
+  return {blob, w:c.width, h:c.height};
+}
+
+/* ---------- Supabase (famille partagée) ---------- */
+const SB = { url:"https://qwabzgmlpkazzvwhzfki.supabase.co", key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF3YWJ6Z21scGthenp2d2h6ZmtpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI0MTQ3MDAsImV4cCI6MjEwNzk5MDcwMH0.O-MhDJnHp8h8XamlgwEL_Bxm3EIzQufySPwAiGLRrOs" };
+/* Base partagée : remettre à true quand le projet Supabase est de nouveau ouvert (quota dépassé le 16/12/2026). */
+const CLOUD = false;
+const PHOTO_BASE = SB.url + "/storage/v1/object/public/kulam/";
+async function rpc(fn, args){
+  let r; try { r = await fetch(SB.url + "/rest/v1/rpc/" + fn, {method:"POST", headers:{apikey:SB.key, Authorization:"Bearer "+SB.key, "Content-Type":"application/json"}, body:JSON.stringify(args||{})}); }
+  catch { const e = new Error("net"); e.code = "net"; throw e; }
+  const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch {}
+  if (!r.ok){ const e = new Error((j && j.message) || "error"); e.code = (j && j.message) || "error"; throw e; }
+  return j;
+}
+function getSession(){ try { const o = JSON.parse(lsGet("kulam.session")||"null"); return o && o.member && o.secret ? o : null; } catch { return null; } }
+function setSession(o){ if (o) lsSet("kulam.session", JSON.stringify(o)); else { try { localStorage.removeItem("kulam.session"); } catch {} } S.session = o; }
+let pollT = null, loading = null;
+async function cloudLoad(){
+  if (!S.session) return; if (loading) return loading;
+  loading = (async () => {
+    try {
+      const st = await rpc("kulam_state", {p_member:S.session.member, p_secret:S.session.secret});
+      S.fam = st.family; S.meRow = st.me; S.me = st.me.id; S.canEdit = st.me.role === "admin";
+      S.names = new Map(st.members.map(m => [m.id, m.name])); S.members = st.members;
+      S.data.posts = new Map(st.posts.map(p => [p.id, {author:p.author, photos:p.photos, caption:p.caption||"", place:p.place||"", eventId:p.eventId||null, journal:!!p.journal, month:p.month, at:p.at}]));
+      S.data.events = new Map(st.events.map(e => [e.id, {name:e.name, type:e.type, date:e.date, by:e.by, at:e.at}]));
+      S.data.likes = new Map(st.likes.map(l => [seg(l.postId + "__" + l.uid), l]));
+      S.data.comments = new Map(st.comments.map(c => [c.id, {postId:c.postId, author:c.author, text:c.text, at:c.at}]));
+      const meta = new Map([["settings", {family:st.family.name, recipient:st.family.recipient||"", myName:st.me.name}]]);
+      for (const k in (st.layouts||{})) meta.set("journal-"+k, st.layouts[k]);
+      S.data.meta = meta; S.loaded = true; S.netErr = false;
+    } catch(e){
+      if (e.code === "auth"){ setSession(null); S.loaded = false; }
+      else S.netErr = true;
+    } finally { loading = null; changed(); }
+  })();
+  return loading;
+}
+function startPolling(){ clearInterval(pollT); pollT = setInterval(() => { if (document.visibilityState === "visible" && !document.querySelector(".ov textarea:focus")) cloudLoad(); }, 15000); }
+document.addEventListener("visibilitychange", () => { if (S.mode === "cloud" && document.visibilityState === "visible") cloudLoad(); });
+async function cloudWrite(op, c, id, d){
+  const prev = S.data[c].get(id);
+  if (op === "put") S.data[c].set(id, d); else if (op === "patch") S.data[c].set(id, {...(prev||{}), ...d}); else S.data[c].delete(id);
+  changed();
+  const calls = [];
+  if (c === "posts") calls.push(op === "put" ? ["post_put", {id, ...d}] : op === "patch" ? ["post_patch", {id, ...d}] : ["post_del", {id}]);
+  else if (c === "likes") calls.push(op === "put" ? ["like", {postId:d.postId}] : ["unlike", {postId:(prev||{}).postId}]);
+  else if (c === "comments") calls.push(op === "put" ? ["comment_add", {id, postId:d.postId, text:d.text}] : ["comment_del", {id}]);
+  else if (c === "events") calls.push(op === "put" ? ["event_put", {id, ...d}] : ["event_del", {id}]);
+  else if (c === "meta" && id === "settings"){ calls.push(["family_update", {name:d.family, recipient:d.recipient}]); if (d.myName && d.myName !== (prev||{}).myName) calls.push(["member_rename", {name:d.myName}]); }
+  else if (c === "meta" && id.startsWith("journal-")) calls.push(["layout_save", {month:id.slice(8), layout:d}]);
+  try { for (const [a, data] of calls) await rpc("kulam_act", {p_member:S.session.member, p_secret:S.session.secret, p_action:a, p_data:data}); }
+  catch(e){ await cloudLoad(); throw e; }
+  cloudLoad();
+}
+async function cloudUpload(blob){
+  const path = S.fam.id + "/" + uid("i") + ".jpg";
+  let r; try { r = await fetch(SB.url + "/storage/v1/object/kulam/" + path, {method:"POST", headers:{apikey:SB.key, Authorization:"Bearer "+SB.key, "Content-Type":"image/jpeg", "x-upsert":"false", "cache-control":"31536000"}, body:blob}); } catch { const e = new Error("net"); e.code = "net"; throw e; }
+  if (!r.ok) throw new Error("upload");
+  return PHOTO_BASE + path;
+}
+const inviteLink = () => location.origin + location.pathname + "?f=" + encodeURIComponent(S.fam.token);
+
+/* ---------- données ---------- */
+const COLLS = ["posts","events","likes","comments","meta"];
+const S = { mode:"local", db:null, assets:null, user:null, me:"local", canWrite:true, canEdit:true,
+  data:Object.fromEntries(COLLS.map(c=>[c,new Map()])), ready:{}, slow:false, names:new Map(), pendingNames:new Set() };
+function localLoad(){ try { const o = JSON.parse(lsGet("kulam.data")||"{}"); for (const c of COLLS) S.data[c] = new Map(Object.entries(o[c]||{})); } catch {} }
+function localSave(){ const o = {}; for (const c of COLLS) o[c] = Object.fromEntries(S.data[c]); if (!lsSet("kulam.data", JSON.stringify(o))) toast(t("errFull")); }
+function fail(e){ toast(e && e.code === "quota_exceeded" ? t("errFull") : e && e.code === "net" ? t("errNet") : t("errSave")); }
+async function put(c, id, d){ if (S.mode === "cloud") return cloudWrite("put", c, id, d); if (S.mode === "remote") return S.db.doc(c+"/"+id).set(d); S.data[c].set(id, d); localSave(); changed(); }
+async function patch(c, id, d){ if (S.mode === "cloud") return cloudWrite("patch", c, id, d); if (S.mode === "remote") return S.db.doc(c+"/"+id).update(d); S.data[c].set(id, {...(S.data[c].get(id)||{}), ...d}); localSave(); changed(); }
+async function del(c, id){ if (S.mode === "cloud") return cloudWrite("del", c, id); if (S.mode === "remote") return S.db.doc(c+"/"+id).delete(); S.data[c].delete(id); localSave(); changed(); }
+async function upload(blob){ if (S.mode === "cloud") return cloudUpload(blob); if (S.mode === "remote"){ const r = await S.assets.upload(blob); return "/_blob/" + r.id; } const k = uid("i"); await idbPut(k, blob); const ref = "idb:" + k; urlCache.set(ref, URL.createObjectURL(blob)); return ref; }
+const settings = () => S.data.meta.get("settings") || {};
+const famName = () => settings().family || t("familyDefault");
+const recip = () => settings().recipient || "…";
+function name(u){ if (S.mode === "cloud") return S.names.get(u) || t("someone"); if (S.mode === "local") return settings().myName || t("me"); if (u === S.me && !S.names.get(u)) return t("you"); return S.names.get(u) || t("someone"); }
+function initial(u){ return (name(u).trim()[0] || "?").toUpperCase(); }
+function avatar(u, size){ return h("div",{class:"av", style:`width:${size}px;height:${size}px;font-size:${Math.round(size*.38)}px`}, initial(u)); }
+function wantNames(ids){ if (S.mode !== "remote" || !S.user || !S.user.profiles) return; const miss = [...new Set(ids)].filter(i => i && !S.names.has(i) && !S.pendingNames.has(i)); if (!miss.length) return; miss.forEach(i => S.pendingNames.add(i));
+  S.user.profiles(miss).then(ps => { for (const i of miss){ const n = ps && ps[i] && ps[i].name; if (n) S.names.set(i, n); } changed(); }).catch(()=>{}); }
+const posts = () => [...S.data.posts.entries()].map(([id,p]) => ({id, ...p})).filter(p => Array.isArray(p.photos) && p.photos.length).sort((a,b) => (b.at||0) - (a.at||0));
+const events = () => [...S.data.events.entries()].map(([id,e]) => ({id, ...e})).sort((a,b) => String(b.date||"").localeCompare(String(a.date||"")));
+function likesOf(pid){ const out = []; for (const [id,l] of S.data.likes) if (l.postId === pid) out.push({id, ...l}); return out.sort((a,b)=>(a.at||0)-(b.at||0)); }
+function commentsOf(pid){ const out = []; for (const [id,c] of S.data.comments) if (c.postId === pid) out.push({id, ...c}); return out.sort((a,b)=>(a.at||0)-(b.at||0)); }
+const likeId = pid => seg(pid + "__" + S.me);
+const iLike = pid => S.data.likes.has(likeId(pid));
+async function toggleLike(pid, force){ if (!S.canWrite) return toast(t("readOnly")); const id = likeId(pid); const has = S.data.likes.has(id); if (force && has) return;
+  try { if (has) await del("likes", id); else await put("likes", id, {postId:pid, uid:S.me, at:Date.now()}); } catch(e){ fail(e); } }
+
+/* ---------- dates ---------- */
+const monthKey = (d=new Date()) => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0");
+function monthLabel(key){ const [y,m] = key.split("-").map(Number); return new Intl.DateTimeFormat(LOC[lang], {month:"long", year:"numeric"}).format(new Date(y, m-1, 1)); }
+function monthEnd(key){ const [y,m] = key.split("-").map(Number); return new Date(y, m, 0); }
+function shiftMonth(key, n){ const [y,m] = key.split("-").map(Number); return monthKey(new Date(y, m-1+n, 1)); }
+function fmtDate(d, o={day:"numeric", month:"long"}){ return new Intl.DateTimeFormat(LOC[lang], o).format(d); }
+function ago(ts){ const s = (Date.now()-ts)/1000, rtf = new Intl.RelativeTimeFormat(LOC[lang], {numeric:"auto"});
+  if (s < 60) return rtf.format(0,"second"); if (s < 3600) return rtf.format(-Math.floor(s/60),"minute"); if (s < 86400) return rtf.format(-Math.floor(s/3600),"hour"); if (s < 604800) return rtf.format(-Math.floor(s/86400),"day");
+  return fmtDate(new Date(ts), {day:"numeric", month:"long", year: new Date(ts).getFullYear() === new Date().getFullYear() ? undefined : "numeric"}); }
+
+/* ---------- rendu ---------- */
+let tab = "fil", jMonth = monthKey(), jEdit = false, jSel = null;
+const overlays = [];
+let rq = false;
+function changed(){ if (rq) return; rq = true; requestAnimationFrame(() => { rq = false; render(); }); }
+function needsOnboarding(){ if (settings().family) return false; if (S.mode === "remote" && !S.ready.meta && !S.slow) return null; return S.canWrite; }
+function render(){
+  const app = $("#app");
+  if (S.mode === "cloud" && !S.session){ if (!$(".onb")) app.replaceChildren(S.joinToken ? joinScreen() : onboarding()); return; }
+  if (S.mode === "cloud" && !S.loaded){ if (S.netErr && !$(".neterr")) app.replaceChildren(h("div",{class:"onb neterr"}, h("div",{class:"logo"}, t("logo")), h("p",null, t("errNet")), h("div",{style:"padding:0 16px"}, h("button",{class:"btn wide", onclick:()=>{ S.netErr = false; render(); cloudLoad(); }}, "OK")))); else if (!S.netErr && !$(".splash")) app.replaceChildren(h("div",{class:"splash"}, t("logo"))); return; }
+  const ob = needsOnboarding();
+  if (ob === null){ if (!$(".splash")) app.replaceChildren(h("div",{class:"splash"}, t("logo"))); return; }
+  if (ob){ if (!$(".onb")) app.replaceChildren(onboarding()); return; }
+  const keep = {}; document.querySelectorAll("#main .car[data-pid]").forEach(c => keep[c.dataset.pid] = c.scrollLeft);
+  let shell = $(".shell");
+  if (!shell){ shell = h("div",{class:"shell"}, h("header",{class:"top"}), h("main",{id:"main"})); app.replaceChildren(shell, navBar()); }
+  else $(".nav").replaceWith(navBar());
+  $(".top").replaceWith(topBar());
+  const main = $("#main"); const view = tab === "fetes" ? viewFetes() : tab === "journal" ? viewJournal() : tab === "famille" ? viewFamily() : viewFil();
+  main.replaceChildren(view);
+  document.querySelectorAll("#main .car[data-pid]").forEach(c => { if (keep[c.dataset.pid]) c.scrollLeft = keep[c.dataset.pid]; });
+  overlays.forEach(o => o.refresh && o.refresh());
+}
+function topBar(){
+  const pub = S.canWrite ? h("button",{class:"ib", "aria-label":t("newPost"), onclick:()=>openPublish()}, ic("plusSq",26)) : null;
+  if (tab === "fil") return h("header",{class:"top"}, h("div",{class:"logo"}, t("logo")), h("div",{style:"display:flex"}, pub));
+  const title = tab === "fetes" ? t("fetesT") : tab === "journal" ? t("tabJournal") : famName();
+  const right = tab === "fetes" && S.canWrite ? h("button",{class:"lnk", onclick:openNewEvent}, t("create"))
+    : tab === "famille" && S.canWrite ? h("button",{class:"ib","aria-label":t("settings"), onclick:openSettings}, ic("gear",24)) : pub;
+  return h("header",{class:"top"}, h("div",{class:"ttl"}, title), right);
+}
+function navBar(){
+  const b = (id, icon, iconOn, label, fn) => h("button",{"aria-label":label, "aria-current": tab===id ? "page" : null, onclick: fn || (() => { tab = id; jEdit = false; jSel = null; window.scrollTo(0,0); render(); })}, ic(tab===id ? iconOn : icon, 26));
+  return h("nav",{class:"nav"},
+    b("fil","home","homeF",t("tabFil")),
+    b("fetes","party","partyF",t("tabFetes")),
+    S.canWrite ? h("button",{"aria-label":t("tabPublish"), onclick:()=>openPublish()}, ic("plusSq",27)) : null,
+    b("journal","book","bookF",t("tabJournal")),
+    h("button",{"aria-label":t("tabFamily"), "aria-current": tab==="famille" ? "page" : null, onclick:()=>{ tab = "famille"; window.scrollTo(0,0); render(); }},
+      h("div",{class:"av", style:`width:28px;height:28px;font-size:12px;${tab==="famille"?"outline:2px solid #0C0D0E;outline-offset:1px":""}`}, (famName().trim()[0]||"K").toUpperCase())));
+}
+
+/* ----- le fil ----- */
+function viewFil(){
+  const all = posts(); wantNames(all.map(p=>p.author));
+  const wrap = h("div");
+  if (S.mode === "local") wrap.append(h("div",{class:"note"}, t("localNote")));
+  if (S.mode === "cloud" && S.netErr) wrap.append(h("div",{class:"note"}, t("errNet")));
+  if (S.slow && S.mode === "remote" && !S.ready.posts) wrap.append(h("div",{class:"note"}, t("offline")));
+  // stories : chaque proche ayant publié ces 7 derniers jours
+  const since = Date.now() - 7*86400000, byAuthor = new Map();
+  for (const p of all) if ((p.at||0) > since){ if (!byAuthor.has(p.author)) byAuthor.set(p.author, []); byAuthor.get(p.author).push(p); }
+  const seen = JSON.parse(lsGet("kulam.seen")||"{}");
+  const row = h("div",{class:"stories"});
+  row.append(h("button",{class:"st", onclick:()=> S.canWrite ? openPublish() : null, "aria-label":t("newPost")},
+    h("div",{style:"position:relative;width:66px;height:66px"}, h("div",{class:"ring seen"}, avatar(S.me, 56)), S.canWrite ? h("span",{class:"plus"}, ic("plus",11)) : null),
+    h("span",{style:"color:#6B6F76"}, t("you"))));
+  for (const [a, list] of byAuthor){ if (a === S.me && S.mode === "local") continue;
+    const newest = Math.max(...list.map(p=>p.at||0)), isSeen = (seen[a]||0) >= newest;
+    row.append(h("button",{class:"st", onclick:()=>openStory(a, list.slice().reverse())}, h("div",{class:"ring"+(isSeen?" seen":"")}, avatar(a,56)), h("span",null, name(a)))); }
+  if (S.mode === "local" && byAuthor.has(S.me)){ const list = byAuthor.get(S.me); row.append(h("button",{class:"st", onclick:()=>openStory(S.me, list.slice().reverse())}, h("div",{class:"ring"}, avatar(S.me,56)), h("span",null, t("recent")))); }
+  wrap.append(row);
+  // bandeau du journal
+  const mk = monthKey(), inJ = all.filter(p => p.journal && p.month === mk), nPh = inJ.reduce((s,p)=>s+p.photos.length,0);
+  const days = Math.max(0, Math.ceil((monthEnd(mk).setHours(23,59) - Date.now())/86400000));
+  wrap.append(h("button",{class:"strip", onclick:()=>{ tab = "journal"; jMonth = mk; window.scrollTo(0,0); render(); }},
+    ic("book",19), h("b",null, t("journalOf",{m:new Intl.DateTimeFormat(LOC[lang],{month:"long"}).format(new Date())})), h("span",null, days ? t("stripInfo",{n:nPh, d:days}) : t("stripToday",{n:nPh})), h("span",{style:"margin-inline-start:auto;display:flex"}, ic("chev",14,"flip"))));
+  if (!all.length){
+    wrap.append(h("div",{class:"empty"}, h("div",{class:"circ"}, ic("camera",40)), h("h2",null, t("emptyFeedT")), h("p",null, t("emptyFeedD")), S.canWrite ? h("button",{class:"btn", style:"margin-top:8px", onclick:()=>openPublish()}, t("publishFirst")) : null));
+    return wrap;
+  }
+  for (const p of all) wrap.append(postEl(p));
+  return wrap;
+}
+function postEl(p){
+  const ev = p.eventId && S.data.events.get(p.eventId);
+  const sub = [ev && ev.name, p.place].filter(Boolean).join(" · ");
+  const canDel = S.canWrite && (p.author === S.me || S.canEdit || S.mode === "local");
+  const mine = iLike(p.id), likes = likesOf(p.id), cms = commentsOf(p.id);
+  wantNames(likes.map(l=>l.uid).concat(cms.map(c=>c.author)));
+  const ratio = Math.min(1.25, Math.max(.8, (p.photos[0].h||1)/(p.photos[0].w||1)));
+  const car = h("div",{class:"car", "data-pid":p.id});
+  const counter = p.photos.length > 1 ? h("div",{class:"cnt"}, "1/" + p.photos.length) : null;
+  const dots = p.photos.length > 1 ? h("div",{class:"dots","aria-hidden":"true"}, p.photos.map((_,i)=>h("i",{class: i?"":"on"}))) : null;
+  p.photos.forEach((ph, i) => car.append(h("div",{style:`aspect-ratio:1/${ratio}`}, img(ph.ref, {alt: p.caption ? p.caption.slice(0,80) : t("photos"), loading: i ? "lazy" : null}))));
+  car.addEventListener("scroll", () => { const i = Math.round(Math.abs(car.scrollLeft)/car.clientWidth); if (counter) counter.textContent = (i+1) + "/" + p.photos.length; if (dots) [...dots.children].forEach((d,j)=>d.className = j===i ? "on" : ""); }, {passive:true});
+  const burst = h("div",{class:"burst"}, ic("heartF",96));
+  let lastTap = 0;
+  car.addEventListener("pointerup", e => { const n = Date.now(); if (n - lastTap < 320){ burst.classList.remove("go"); void burst.offsetWidth; burst.classList.add("go"); toggleLike(p.id, true); lastTap = 0; } else lastTap = n; });
+  const likeLine = likes.length ? (likes.length === 1 ? t("likedBy",{a:name(likes[0].uid)}) : t("likedByMore",{a:name(likes[likes.length-1].uid), n:likes.length-1})) : null;
+  return h("article",{class:"post"},
+    h("div",{class:"ph"}, avatar(p.author, 34), h("div",{class:"who"}, h("b",null, name(p.author)), sub ? h("span",null, sub) : null),
+      canDel ? h("button",{class:"ib","aria-label":t("options"), onclick:()=>postMenu(p)}, ic("dots",20)) : null),
+    h("div",{class:"media"}, car, counter, burst),
+    h("div",{class:"acts"},
+      h("button",{class:"ib"+(mine?" liked":""), "aria-label":t("like"), "aria-pressed":String(mine), style: mine ? "color:#E5482F" : "", onclick:()=>toggleLike(p.id)}, ic(mine?"heartF":"heart",26,"heart")),
+      h("button",{class:"ib","aria-label":t("comment"), onclick:()=>openComments(p.id)}, ic("comment",25,"flip")),
+      dots,
+      h("button",{class:"jbtn", "aria-pressed":String(!!p.journal), onclick:()=>toggleJournal(p)}, ic(p.journal?"markF":"mark",22), p.journal ? t("inJournal") : t("addJournal"))),
+    h("div",{class:"pb"},
+      likeLine ? h("div",null, likeLine) : null,
+      p.caption ? h("div",{style:"white-space:pre-line"}, h("b",null, name(p.author)), " ", p.caption) : null,
+      cms.length ? h("button",{class:"lk", onclick:()=>openComments(p.id)}, cms.length === 1 ? t("seeComment") : t("seeComments",{n:cms.length}))
+        : S.canWrite ? h("button",{class:"lk", onclick:()=>openComments(p.id)}, t("addComment")) : null,
+      h("time",null, ago(p.at||Date.now()))));
+}
+async function toggleJournal(p){ if (!S.canWrite) return toast(t("readOnly")); try { await patch("posts", p.id, {journal: !p.journal}); } catch(e){ fail(e); } }
+function postMenu(p){
+  sheet(close => [
+    h("button",{class:"row", onclick:()=>{ close(); toggleJournal(p); }}, ic(p.journal?"markF":"mark",22), p.journal ? t("removeFromJournal") + " · " + t("tabJournal") : t("putJournal")),
+    h("button",{class:"row red", onclick:()=>{ close(); confirmSheet(t("delConfirm"), t("del"), async () => {
+      try { await del("posts", p.id); for (const l of likesOf(p.id)) await del("likes", l.id).catch(()=>{}); for (const c of commentsOf(p.id)) await del("comments", c.id).catch(()=>{}); if (S.mode === "local") p.photos.forEach(ph => ph.ref.startsWith("idb:") && idbDel(ph.ref.slice(4))); overlays.filter(o=>o.pid===p.id).forEach(o=>o.close()); } catch(e){ fail(e); } }); }}, t("del")),
+    h("button",{class:"row", onclick:close}, t("cancel"))]);
+}
+
+/* ----- feuilles ----- */
+function sheet(build){
+  const bd = h("div",{class:"bd", onclick:e => { if (e.target === bd) close(); }});
+  function close(){ bd.remove(); document.removeEventListener("keydown", esc); }
+  function esc(e){ if (e.key === "Escape") close(); }
+  bd.append(h("div",{class:"as", role:"dialog"}, h("div",{class:"grab"}), build(close)));
+  document.body.append(bd); document.addEventListener("keydown", esc);
+  setTimeout(() => { const b = bd.querySelector("button.row,button,input"); b && b.focus({preventScroll:true}); }, 30);
+  return close;
+}
+function confirmSheet(msg, label, fn){ sheet(close => [h("div",{class:"msg", style:"text-align:center"}, msg), h("button",{class:"row red", style:"justify-content:center", onclick:()=>{ close(); fn(); }}, label), h("button",{class:"row", style:"justify-content:center", onclick:close}, t("cancel"))]); }
+function overlay(opts){
+  const o = { ...opts };
+  const el = h("div",{class:"ov"+(opts.dark?" dark":""), role:"dialog", "aria-modal":"true"});
+  o.el = el;
+  o.close = () => { el.remove(); const i = overlays.indexOf(o); if (i >= 0) overlays.splice(i,1); opts.onClose && opts.onClose(); if (!overlays.length) document.body.style.overflow = ""; };
+  overlays.push(o); document.body.style.overflow = "hidden"; document.body.append(el);
+  o.refresh = opts.refresh ? () => opts.refresh(o) : null;
+  return o;
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape" && overlays.length && !$(".bd")) overlays[overlays.length-1].close(); });
+function bar(o, title, right){ return h("div",{class:"bar"}, h("button",{class:"ib","aria-label":t("back"), onclick:o.close}, ic("back",24,"flip")), h("h2",null, title), right || h("span",{style:"width:44px"})); }
+
+/* ----- commentaires ----- */
+function openComments(pid){
+  const list = h("div",{class:"body"});
+  const o = overlay({pid, refresh: () => fill()});
+  const input = h("input",{type:"text", maxlength:"500", placeholder:t("addComment"), "aria-label":t("addComment")});
+  const sendB = h("button",{class:"lnk", type:"submit"}, t("send"));
+  const form = h("form",{class:"cbar", onsubmit: async e => { e.preventDefault(); const v = input.value.trim(); if (!v) return; if (!S.canWrite) return toast(t("readOnly")); input.value = ""; try { await put("comments", uid("c"), {postId:pid, author:S.me, text:v, at:Date.now()}); } catch(err){ input.value = v; fail(err); } }}, avatar(S.me, 34), input, sendB);
+  function fill(){ const p = S.data.posts.get(pid); if (!p) return o.close(); const cms = commentsOf(pid); wantNames(cms.map(c=>c.author));
+    const items = [];
+    if (p.caption) items.push(h("div",{class:"cmt", style:"border-bottom:1px solid #EFEFEF"}, avatar(p.author,34), h("div",null, h("b",{style:"font-weight:600"}, name(p.author)), " ", p.caption, h("time",null, ago(p.at)))));
+    if (!cms.length) items.push(h("p",{style:"text-align:center;color:#6B6F76;padding:32px 24px;margin:0;font-size:14px"}, t("noComments")));
+    for (const c of cms){ const mineC = c.author === S.me || S.canEdit || S.mode === "local";
+      items.push(h("div",{class:"cmt"}, avatar(c.author,34), h("div",{style:"flex:1"}, h("b",{style:"font-weight:600"}, name(c.author)), " ", c.text, h("time",null, ago(c.at))),
+        mineC && S.canWrite ? h("button",{class:"ib","aria-label":t("del"), style:"color:#8E8E8E", onclick:()=>confirmSheet(t("del")+" ?", t("del"), ()=>del("comments", c.id).catch(fail))}, ic("x",16)) : null)); }
+    list.replaceChildren(...items); }
+  o.el.append(bar(o, t("comments")), list, S.canWrite ? form : null);
+  fill(); setTimeout(() => input.focus(), 250);
+}
+
+/* ----- publier ----- */
+function openPublish(preset={}){
+  if (!S.canWrite) return toast(t("readOnly"));
+  if (S.mode === "remote" && !S.assets) return toast(t("readOnly"));
+  const picks = [];
+  let journal = true, eventId = preset.eventId || "", busy = false;
+  const o = overlay({});
+  const pubB = h("button",{class:"lnk", disabled:true, onclick:submit}, t("publish"));
+  const strip = h("div",{class:"picks"});
+  const file = h("input",{type:"file", accept:"image/*", multiple:true, class:"sr", id:"pf"+Date.now()});
+  let reading = false;
+  async function onFiles(){
+    const fs = [...(file.files||[])]; if (!fs.length || reading) return; reading = true;
+    prog.textContent = "…"; let bad = 0;
+    for (const f of fs.slice(0, 10 - picks.length)){ try { const c = await compress(f); picks.push({...c, url:URL.createObjectURL(c.blob)}); drawPicks(); } catch { bad++; } }
+    prog.textContent = ""; if (bad) toast(t("errFormat")); try { file.value = ""; } catch {} reading = false; drawPicks(); }
+  file.addEventListener("change", onFiles); file.addEventListener("input", onFiles);
+  function drawPicks(){
+    strip.replaceChildren(...picks.map((p,i) => h("div",{class:"pk"}, h("img",{src:p.url, alt:""}), h("span",{class:"n"}, i+1), h("button",{class:"x","aria-label":t("removePhoto"), onclick:()=>{ picks.splice(i,1); drawPicks(); }}, h("span",{style:"display:flex"}, ic("x",14))))),
+      picks.length < 10 ? h("label",{class:"addpk", for:file.id}, ic("plus",22), t("addPhotos")) : null);
+    pubB.disabled = !picks.length || busy; }
+  const cap = h("textarea",{maxlength:"600", placeholder:t("captionPh"), "aria-label":t("caption")});
+  const sw = h("button",{class:"sw", role:"switch", "aria-checked":"true", "aria-label":t("putJournal"), onclick:()=>{ journal = !journal; sw.setAttribute("aria-checked", String(journal)); }});
+  const sel = h("select",{"aria-label":t("event"), onchange:()=>{ eventId = sel.value; }}, h("option",{value:""}, t("none")), events().map(e => h("option",{value:e.id, selected: e.id === eventId ? true : null}, e.name)));
+  const place = h("input",{type:"text", maxlength:"60", placeholder:t("placePh"), "aria-label":t("place")});
+  const prog = h("div",{class:"progress"});
+  async function submit(){
+    if (busy || !picks.length) return; busy = true; drawPicks();
+    try {
+      const photos = [];
+      for (let i = 0; i < picks.length; i++){ prog.textContent = t("sending",{i:i+1, n:picks.length}); photos.push({ref: await upload(picks[i].blob), w:picks[i].w, h:picks[i].h}); }
+      const at = Date.now();
+      await put("posts", uid("p"), {author:S.me, photos, caption:cap.value.trim(), place:place.value.trim(), eventId: eventId || null, journal, month:monthKey(new Date(at)), at});
+      o.close(); toast(t("published"));
+      if (!preset.eventId){ tab = "fil"; window.scrollTo(0,0); render(); }
+    } catch(e){ busy = false; prog.textContent = ""; drawPicks(); e && e.code ? fail(e) : toast(t("errUpload")); }
+  }
+  o.el.append(h("div",{class:"bar"}, h("button",{class:"ib","aria-label":t("close"), onclick:o.close}, ic("x",22)), h("h2",null, t("newPost")), pubB),
+    h("div",{class:"body"}, file, strip,
+      h("label",{class:"capt"}, h("span",{class:"sr"}, t("caption")), cap),
+      h("div",{class:"row2"}, ic("book",22), h("div",{class:"lab"}, h("span",null, t("putJournal")), h("small",null, t("putJournalD",{r:recip()}))), sw),
+      h("label",{class:"row2"}, ic("party",22), h("span",{class:"lab"}, t("event")), sel),
+      h("label",{class:"row2"}, ic("pin",22), h("span",{class:"lab"}, t("place")), place),
+      prog));
+  drawPicks();
+  try { file.click(); } catch {}
+}
+
+/* ----- stories ----- */
+function openStory(author, list){
+  const frames = []; list.forEach(p => p.photos.forEach(ph => frames.push({p, ph})));
+  const seen = JSON.parse(lsGet("kulam.seen")||"{}"); seen[author] = Math.max(...list.map(p=>p.at||0)); lsSet("kulam.seen", JSON.stringify(seen));
+  let i = 0, timer, start;
+  const o = overlay({dark:true, onClose:()=>{ clearInterval(timer); changed(); }});
+  const bars = h("div",{class:"stbars"}, frames.map(() => h("i",null, h("b"))));
+  const stage = h("div",{style:"position:absolute;inset:0"});
+  const head = h("div",{class:"sthead"}, avatar(author, 32), h("b",{style:"font-size:14px"}, name(author)), h("span",{class:"when", style:"font-size:13px;opacity:.8"}), h("button",{class:"ib","aria-label":t("close"), style:"margin-inline-start:auto;color:#fff", onclick:()=>o.close()}, ic("x",26)));
+  const cap = h("div",{class:"stcap"});
+  function show(){ if (i >= frames.length) return o.close(); if (i < 0) i = 0;
+    const f = frames[i]; stage.replaceChildren(img(f.ph.ref, {class:"stimg", alt: f.p.caption || ""}));
+    head.querySelector(".when").textContent = ago(f.p.at); cap.textContent = f.p.caption || ""; cap.style.display = f.p.caption ? "" : "none";
+    [...bars.children].forEach((b,j) => b.firstChild.style.width = j < i ? "100%" : "0");
+    start = Date.now(); clearInterval(timer);
+    timer = setInterval(() => { const k = (Date.now()-start)/5000; bars.children[i].firstChild.style.width = Math.min(100, k*100) + "%"; if (k >= 1){ i++; show(); } }, 50); }
+  const prev = h("button",{class:"sttap", style:"inset-inline-start:0", "aria-label":t("back"), onclick:()=>{ i--; show(); }});
+  const next = h("button",{class:"sttap", style:"inset-inline-end:0;width:60%", "aria-label":"›", onclick:()=>{ i++; show(); }});
+  o.el.style.background = "#000"; o.el.append(stage, bars, head, prev, next, cap); show();
+}
+
+/* ----- fêtes ----- */
+function evPosts(id){ return posts().filter(p => p.eventId === id); }
+function viewFetes(){
+  const evs = events();
+  if (!evs.length) return h("div",{class:"empty"}, h("div",{class:"circ"}, ic("party",40)), h("h2",null, t("emptyEventsT")), h("p",null, t("emptyEventsD")), S.canWrite ? h("button",{class:"btn", style:"margin-top:8px", onclick:openNewEvent}, t("newEvent")) : null);
+  return h("div",{class:"evs"}, evs.map(e => { const ps = evPosts(e.id), n = ps.reduce((s,p)=>s+p.photos.length,0), cov = ps.length ? ps[ps.length-1].photos[0].ref : null;
+    return h("button",{class:"ev", onclick:()=>openEvent(e.id)}, h("div",{class:"cov"}, cov ? img(cov) : ic("party",28)),
+      h("div",{class:"tx"}, h("b",null, e.name), h("span",null, [t("t_"+(e.type||"other")), e.date ? fmtDate(new Date(e.date+"T12:00")) : null].filter(Boolean).join(" · ")), h("span",null, n === 1 ? t("n1photo") : t("nPhotos",{n}))),
+      ic("chev",16,"flip")); }));
+}
+function openNewEvent(){
+  if (!S.canWrite) return toast(t("readOnly"));
+  let type = "birthday";
+  const o = overlay({});
+  const nm = h("input",{type:"text", maxlength:"60", placeholder:t("eventNamePh"), id:"evn"});
+  const dt = h("input",{type:"date", id:"evd", value:new Date().toISOString().slice(0,10)});
+  const chips = h("div",{class:"chips", role:"group", "aria-label":t("type")});
+  const drawChips = () => chips.replaceChildren(...TYPES.map(k => h("button",{class:"chip", "aria-pressed":String(k===type), onclick:()=>{ type = k; drawChips(); }}, t("t_"+k))));
+  drawChips();
+  const go = h("button",{class:"btn wide", onclick: async () => { const n = nm.value.trim(); if (!n){ nm.focus(); return; } go.disabled = true;
+    try { const id = uid("e"); await put("events", id, {name:n, type, date:dt.value || null, by:S.me, at:Date.now()}); o.close(); tab = "fetes"; render(); openEvent(id); } catch(e){ go.disabled = false; fail(e); } }}, t("createEvent"));
+  o.el.append(h("div",{class:"bar"}, h("button",{class:"ib","aria-label":t("close"), onclick:o.close}, ic("x",22)), h("h2",null, t("newEvent")), h("span",{style:"width:44px"})),
+    h("div",{class:"body"}, h("div",{class:"fld"}, h("label",{for:"evn"}, t("eventName")), nm), h("div",{class:"fld", style:"padding-bottom:4px"}, h("label",null, t("type"))), chips,
+      h("div",{class:"fld"}, h("label",{for:"evd"}, t("date")), dt), h("div",{style:"padding:16px"}, go)));
+  setTimeout(() => nm.focus(), 250);
+}
+function openEvent(id){
+  const o = overlay({refresh: () => fill()});
+  const body = h("div",{class:"body"}); const head = h("div");
+  o.el.append(head, body);
+  function fill(){
+    const e = S.data.events.get(id); if (!e) return o.close();
+    const ps = evPosts(id), n = ps.reduce((s,p)=>s+p.photos.length,0), who = new Set(ps.map(p=>p.author)); wantNames([...who]);
+    const recent = ps.filter(p => Date.now() - (p.at||0) < 3*3600000).length;
+    const canDel = S.canWrite && (e.by === S.me || S.canEdit || S.mode === "local");
+    head.replaceChildren(bar(o, e.name, canDel ? h("button",{class:"ib","aria-label":t("options"), onclick:()=>sheet(close=>[h("button",{class:"row red", onclick:()=>{ close(); confirmSheet(t("delEventConfirm"), t("del"), async()=>{ try { for (const p of ps) await patch("posts", p.id, {eventId:null}); await del("events", id); } catch(err){ fail(err); } }); }}, t("delEvent")), h("button",{class:"row", onclick:close}, t("cancel"))])}, ic("dots",20)) : null));
+    const cov = ps.length ? ps[ps.length-1].photos[0].ref : null;
+    body.replaceChildren(
+      h("div",{class:"prof"}, h("div",{class:"big", style: recent ? "border:2px solid #E5482F" : ""}, cov ? img(cov) : h("div",{class:"av"}, ic("party",34))),
+        h("div",{class:"stats"}, h("div",null, h("b",null, n), h("span",null, t("photos"))), h("div",null, h("b",null, ps.length), h("span",null, t("posts"))), h("div",null, h("b",null, who.size), h("span",null, t("people"))))),
+      h("div",{class:"bio"}, h("h2",null, e.name), h("div",{class:"m"}, [t("t_"+(e.type||"other")), e.date ? fmtDate(new Date(e.date+"T12:00"), {weekday:"long", day:"numeric", month:"long", year:"numeric"}) : null].filter(Boolean).join(" · ")),
+        recent ? h("div",{class:"live"}, h("i"), h("b",{style:"font-weight:600"}, ps.length ? ago(ps[0].at) : "")) : null),
+      h("div",{class:"btns"}, S.canWrite ? h("button",{class:"btn", onclick:()=>openPublish({eventId:id})}, t("addToEvent")) : null, n ? h("button",{class:"btn gr", onclick:()=>openWall(ps)}, t("slideshow")) : null),
+      h("div",{class:"tabs"}, h("div",null, ic("grid",22))),
+      ps.length ? grid(ps) : h("p",{style:"text-align:center;color:#6B6F76;padding:40px 24px;margin:0;font-size:14px"}, t("noPhotosYet")));
+  }
+  fill();
+}
+function grid(ps){ return h("div",{class:"grid3"}, ps.map(p => h("button",{"aria-label":p.caption || t("photos"), onclick:()=>openPost(p.id)}, img(p.photos[0].ref, {loading:"lazy"}), p.photos.length > 1 ? h("span",{class:"multi"}, ic("multi",18)) : null))); }
+function openPost(pid){
+  const o = overlay({pid, refresh: () => fill()}); const body = h("div",{class:"body"});
+  o.el.append(bar(o, ""), body);
+  function fill(){ const p = S.data.posts.get(pid); if (!p) return o.close(); body.replaceChildren(postEl({id:pid, ...p})); }
+  fill();
+}
+function openWall(ps){
+  const frames = []; ps.slice().reverse().forEach(p => p.photos.forEach(ph => frames.push({p, ph})));
+  let i = 0; const o = overlay({dark:true, onClose:()=>clearInterval(tm)});
+  const stage = h("div",{style:"position:absolute;inset:0"}); const cap = h("div",{class:"stcap"});
+  o.el.style.background = "#000";
+  o.el.append(stage, cap, h("button",{class:"ib","aria-label":t("close"), style:"position:absolute;top:12px;inset-inline-end:8px;color:#fff;z-index:4", onclick:()=>o.close()}, ic("x",28)));
+  function show(){ const f = frames[i % frames.length]; const el = img(f.ph.ref, {class:"wallimg"}); stage.append(el); requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add("on")));
+    while (stage.children.length > 2) stage.firstChild.remove();
+    cap.replaceChildren(h("b",null, name(f.p.author)), f.p.caption ? " " + f.p.caption : ""); i++; }
+  show(); const tm = setInterval(show, 4500);
+  try { o.el.requestFullscreen && o.el.requestFullscreen().catch(()=>{}); } catch {}
+}
+
+/* ----- le journal ----- */
+function jDoc(key){ return S.data.meta.get("journal-"+key) || {}; }
+function jPosts(key){
+  const list = posts().filter(p => p.journal && p.month === key).sort((a,b)=>(a.at||0)-(b.at||0));
+  const d = jDoc(key), order = Array.isArray(d.order) ? d.order : [];
+  const pos = id => { const i = order.indexOf(id); return i < 0 ? 1e9 : i; };
+  list.sort((a,b) => pos(a.id) - pos(b.id) || (a.at||0) - (b.at||0));
+  return list.map(p => { const po = d.photos && d.photos[p.id]; if (Array.isArray(po) && po.length === p.photos.length){ const map = new Map(p.photos.map(x=>[x.ref,x])); const ordered = po.map(r=>map.get(r)).filter(Boolean); if (ordered.length === p.photos.length) return {...p, photos:ordered}; } return p; });
+}
+function chunk(photos){ const n = photos.length; if (n <= 4) return [photos]; const k = Math.ceil(n/4), out = []; let i = 0; for (let c = 0; c < k; c++){ const size = Math.round((n - i)/(k - c)); out.push(photos.slice(i, i+size)); i += size; } return out; }
+function paginate(list){
+  const blocks = []; list.forEach(p => chunk(p.photos).forEach((ph, i) => blocks.push({p, photos:ph, first:i===0, key:p.id+":"+i})));
+  const pages = [];
+  for (let i = 0; i < blocks.length; i++){ const b = blocks[i], nx = blocks[i+1];
+    if (b.photos.length === 1 && nx && nx.photos.length === 1 && (b.p.caption||"").length < 260 && (nx.p.caption||"").length < 260){ pages.push([b, nx]); i++; } else pages.push([b]); }
+  return pages;
+}
+function viewJournal(){
+  const key = jMonth, list = jPosts(key), nPh = list.reduce((s,p)=>s+p.photos.length,0);
+  wantNames(list.map(p=>p.author));
+  const end = monthEnd(key);
+  const wrap = h("div");
+  const head = h("div",{class:"jhead"},
+    h("div",{class:"mon"}, h("button",{class:"ib","aria-label":t("prevMonth"), onclick:()=>{ jMonth = shiftMonth(jMonth,-1); jEdit = false; render(); }}, ic("back",22,"flip")), h("b",null, monthLabel(key)),
+      h("button",{class:"ib","aria-label":t("nextMonth"), disabled: key >= monthKey() ? true : null, onclick:()=>{ jMonth = shiftMonth(jMonth,1); jEdit = false; render(); }}, ic("chev",22,"flip"))),
+    h("div",{class:"jcard"}, h("b",{style:"font-size:15px"}, t("journalOf",{m:monthLabel(key)})), h("span",null, t("journalFor",{r:recip()}) + " · " + t("closing",{d:fmtDate(end)})),
+      h("span",{class:"m"}, t("inThisIssue",{a:list.length, b:nPh})), h("span",{class:"m"}, t("printSoon"))));
+  wrap.append(head);
+  if (!list.length){ wrap.append(h("div",{class:"empty", style:"padding-top:24px"}, h("div",{class:"circ"}, ic("book",40)), h("h2",null, t("emptyJournalT",{m:monthLabel(key)})), h("p",null, t("emptyJournalD")))); return wrap; }
+  const jd = jDoc(key);
+  if (S.canWrite){ const sw = h("button",{class:"sw", role:"switch", "aria-checked":String(!!jd.big), "aria-label":t("bigType"), onclick:()=>saveJ(key, d => { d.big = !d.big; })});
+    head.append(h("div",{class:"jopt"}, h("span",null, t("bigType"), h("br"), h("small",{style:"color:#6B6F76;font-size:12.5px"}, t("bigTypeD"))), sw)); }
+  if (S.canWrite) head.append(jEdit ? h("div",{style:"display:flex;flex-direction:column;gap:8px"}, h("div",{class:"hint"}, t("swapHint")), h("button",{class:"btn dark wide", onclick:()=>{ jEdit = false; jSel = null; render(); }}, t("done")))
+    : h("button",{class:"btn gr wide", onclick:()=>{ jEdit = true; render(); }}, t("editLayout")));
+  const pages = paginate(list), issue = issueNo(key);
+  const box = h("div",{class:"pages"+(jEdit?" edit":"")+(jd.big?" bigtype":"")});
+  box.append(coverPage(key, list, issue), h("div",{class:"pglab"}, t("cover")));
+  pages.forEach((pg, i) => box.append(contentPage(key, pg, i+2), h("div",{class:"pglab"}, t("pageN",{n:i+2}))));
+  wrap.append(box);
+  return wrap;
+}
+function issueNo(key){ const ms = posts().filter(p=>p.journal).map(p=>p.month).filter(Boolean).sort(); const first = ms[0] || key; const [y1,m1] = first.split("-").map(Number), [y2,m2] = key.split("-").map(Number); return Math.max(1, (y2-y1)*12 + (m2-m1) + 1); }
+function coverPage(key, list, issue){
+  const best = list.slice().sort((a,b) => likesOf(b.id).length - likesOf(a.id).length || (a.at||0)-(b.at||0))[0];
+  return h("div",{class:"page"}, h("div",{class:"pin"},
+    h("div",{class:"mast"}, h("div",{class:"fam"}, famName()), h("div",{class:"rule"}, h("span",null, t("issue",{n:issue})), h("span",null, monthLabel(key)), h("span",null, t("journalFor",{r:recip()})))),
+    h("div",{class:"phg n1 bleed"}, cell(best, best.photos[0], key)),
+    best.caption ? h("p",{class:"headline", dir:"auto"}, best.caption.length > 140 ? best.caption.slice(0,137) + "…" : best.caption) : null,
+    h("div",{class:"meta"}, t("by",{a:name(best.author)}) + " · " + fmtDate(new Date(best.at))),
+    h("div",{class:"foot"}, t("inThisIssue",{a:list.length, b:list.reduce((s,p)=>s+p.photos.length,0)}))));
+}
+function cell(p, ph, key){
+  const sel = jSel && jSel.pid === p.id && jSel.ref === ph.ref;
+  return h("div",{class:"cell"+(sel?" sel":""), role: jEdit ? "button" : null, tabindex: jEdit ? "0" : null, onclick: jEdit ? () => pick(p, ph, key) : null, onkeydown: jEdit ? e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); pick(p, ph, key); } } : null}, img(ph.ref, {loading:"lazy"}));
+}
+async function pick(p, ph, key){
+  if (!jSel){ jSel = {pid:p.id, ref:ph.ref}; return render(); }
+  const a = jSel; jSel = null;
+  if (a.pid === p.id && a.ref === ph.ref) return render();
+  const d = JSON.parse(JSON.stringify(jDoc(key))); const list = jPosts(key);
+  d.order = list.map(x => x.id); d.photos = d.photos || {};
+  if (a.pid === p.id){ const refs = list.find(x=>x.id===p.id).photos.map(x=>x.ref); const i = refs.indexOf(a.ref), j = refs.indexOf(ph.ref); [refs[i], refs[j]] = [refs[j], refs[i]]; d.photos[p.id] = refs; }
+  else { const i = d.order.indexOf(a.pid), j = d.order.indexOf(p.id); [d.order[i], d.order[j]] = [d.order[j], d.order[i]]; }
+  try { await put("meta", "journal-"+key, d); } catch(e){ fail(e); render(); }
+}
+function orient(ph){ const r = (ph.h||1)/(ph.w||1); return r > 1.12 ? "P" : r < .89 ? "L" : "S"; }
+function variants(b, pair){
+  const n = b.photos.length, o = b.photos.map(orient);
+  if (pair) return o[0] === "L" ? ["stack","side"] : ["side","stack"];
+  if (n === 1) return o[0] === "P" ? ["side","hero","framed"] : ["hero","framed","side"];
+  if (n === 2) return o.every(x=>x==="P") ? ["duo","side2","st2"] : o.every(x=>x==="L") ? ["st2","duo"] : ["side2","duo","st2"];
+  if (n === 3) return o[0] === "P" ? ["m3l","m3t"] : ["m3t","m3l"];
+  return ["m4","m4h"];
+}
+async function saveJ(key, fn){ const d = JSON.parse(JSON.stringify(jDoc(key))); if (!d.order) d.order = jPosts(key).map(x=>x.id); fn(d); try { await put("meta","journal-"+key, d); } catch(e){ fail(e); } }
+function txtBlock(b, quote){
+  const p = b.p, sub = [fmtDate(new Date(p.at)), p.place].filter(Boolean).join(" · ");
+  return h("div",{class:"txt"},
+    h("div",{class:"who2"}, h("div",{class:"av2"}, initial(p.author)), h("div",null, h("b",null, name(p.author)), h("span",null, sub))),
+    p.caption ? h("p",{class:"cap"+(quote?" q":""), dir:"auto"}, p.caption) : null);
+}
+function blockEl(key, b, ctx){
+  const vs = variants(b, ctx.pair), d = jDoc(key), idx = ((d.tpl && d.tpl[b.key]) || 0) % vs.length, v = vs[idx];
+  const cells = b.photos.map(ph => cell(b.p, ph, key));
+  const quote = ctx.single && (b.p.caption||"").length > 0 && (b.p.caption||"").length < 110;
+  const tx = b.first ? txtBlock(b, quote) : null;
+  let el;
+  if (v === "hero") el = h("div",{class:"blk"}, h("div",{class:"phg n1 bleed"+(ctx.top?" bleedT":"")}, cells), tx);
+  else if (v === "framed" || v === "stack") el = h("div",{class:"blk"}, h("div",{class:"phg n1"}, cells), tx);
+  else if (v === "side") el = h("div",{class:"blk row"+(ctx.alt?" rev":"")}, h("div",{class:"phg n1"}, cells), tx || h("div"));
+  else if (v === "duo") el = h("div",{class:"blk"}, h("div",{class:"phg duo"}, cells), tx);
+  else if (v === "st2") el = h("div",{class:"blk"}, h("div",{class:"phg st2"}, cells), tx);
+  else if (v === "side2"){ const pi = Math.max(0, b.photos.findIndex(x => orient(x) === "P")); const other = cells.filter((_,i)=>i!==pi);
+    el = h("div",{class:"blk row"}, h("div",{class:"phg n1"}, cells[pi]), h("div",{class:"col"}, h("div",{class:"phg n1"}, other), tx)); }
+  else if (v === "m3l") el = h("div",{class:"blk"}, h("div",{class:"phg m3l"}, cells), tx);
+  else if (v === "m3t") el = h("div",{class:"blk"}, h("div",{class:"phg n3"}, cells), tx);
+  else if (v === "m4h") el = h("div",{class:"blk"}, h("div",{class:"phg m4h"}, cells), tx);
+  else el = h("div",{class:"blk"}, h("div",{class:"phg n4"}, cells), tx);
+  el.style.position = "relative";
+  if (jEdit) el.append(h("div",{class:"tools"},
+    vs.length > 1 ? h("button",{onclick:()=>saveJ(key, dd => { dd.tpl = dd.tpl || {}; dd.tpl[b.key] = (idx + 1) % vs.length; })}, t("layout") + " " + (idx+1) + "/" + vs.length) : null,
+    b.first ? h("button",{onclick:()=>toggleJournal(b.p)}, t("removeFromJournal")) : null));
+  return el;
+}
+function contentPage(key, blocks, num){
+  const pair = blocks.length === 2;
+  return h("div",{class:"page"}, h("div",{class:"pin"},
+    blocks.map((b, i) => blockEl(key, b, {pair, single:!pair, top:i===0, alt: pair && i===1})),
+    h("div",{class:"pfoot"}, h("span",null, famName() + " · " + monthLabel(key)), h("b",null, num))));
+}
+
+/* ----- la famille ----- */
+function viewFamily(){
+  const all = posts(), authors = new Set(S.mode === "cloud" && S.members ? S.members.map(m=>m.id) : all.map(p=>p.author)); authors.add(S.me); wantNames([...authors]);
+  const nPh = all.reduce((s,p)=>s+p.photos.length,0);
+  const cov = all.length ? all[all.length-1].photos[0].ref : null;
+  const segB = (k, label) => h("button",{"aria-pressed":String(lang===k), onclick:()=>{ lang = k; lsSet("kulam.lang", k); applyLang(); render(); }}, label);
+  return h("div",null,
+    h("div",{class:"prof"}, h("div",{class:"big"}, cov ? img(cov) : h("div",{class:"av"}, (famName().trim()[0]||"K").toUpperCase())),
+      h("div",{class:"stats"}, h("div",null, h("b",null, all.length), h("span",null, t("posts"))), h("div",null, h("b",null, nPh), h("span",null, t("photos"))), h("div",null, h("b",null, authors.size), h("span",null, t("members"))))),
+    h("div",{class:"bio"}, h("h1",null, famName()), h("div",{class:"m"}, t("journalFor",{r:recip()}))),
+    h("div",{class:"btns"}, S.canWrite ? h("button",{class:"btn gr", onclick:openSettings}, t("edit")) : null, h("button",{class:"btn gr", onclick:openInvite}, t("invite"))),
+    h("div",{class:"mem"}, [...authors].map(a => h("div",null, avatar(a,56), h("span",{style:"overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:64px"}, name(a))))),
+    h("div",{style:"padding:0 16px 16px"}, h("div",{class:"seg", role:"group", "aria-label":t("language")}, segB("fr","Français"), segB("he","עברית"), segB("en","English"))),
+    h("div",{class:"tabs"}, h("div",null, ic("grid",22))),
+    all.length ? grid(all) : h("p",{style:"text-align:center;color:#6B6F76;padding:40px 24px;margin:0;font-size:14px"}, t("emptyFeedD")));
+}
+function openInvite(){
+  if (S.mode !== "cloud") return sheet(close => [h("h3",null, t("inviteT")), h("div",{class:"msg"}, S.mode === "remote" ? t("inviteRemote") : t("inviteLocal")), h("button",{class:"row", style:"justify-content:center;font-weight:600", onclick:close}, "OK")]);
+  const link = inviteLink(), msg = t("shareMsg",{f:famName()}) + link;
+  sheet(close => [h("h3",null, t("inviteT")), h("div",{class:"msg"}, t("inviteCloud")),
+    h("div",{style:"margin:0 20px 8px;padding:10px 12px;border-radius:10px;background:#F4F4F4;font-size:13px;direction:ltr;text-align:left;word-break:break-all;user-select:all"}, link),
+    navigator.share ? h("button",{class:"row", onclick:async()=>{ try { await navigator.share({title:"Kulam", text:t("shareMsg",{f:famName()}), url:link}); close(); } catch {} }}, ic("send",22), t("shareMore")) : null,
+    h("a",{class:"row", href:"https://wa.me/?text=" + encodeURIComponent(msg), target:"_blank", rel:"noopener", style:"display:flex;align-items:center;gap:12px;min-height:52px;padding:0 20px;font-size:15px;text-decoration:none", onclick:()=>close()}, ic("comment",22), t("shareWA")),
+    h("button",{class:"row", onclick:async()=>{ try { await navigator.clipboard.writeText(link); toast(t("copied")); } catch { toast(link); } close(); }}, ic("multi",22), t("copyLink")),
+    S.canEdit ? h("button",{class:"row", onclick:()=>{ close(); confirmSheet(t("newLinkD"), t("newLink"), async()=>{ try { await rpc("kulam_act",{p_member:S.session.member,p_secret:S.session.secret,p_action:"new_token",p_data:{}}); await cloudLoad(); openInvite(); } catch(e){ fail(e); } }); }}, ic("lock",22), t("newLink")) : null,
+    h("button",{class:"row", onclick:close}, t("cancel"))]);
+}
+function settingsForm(onDone, isOnb){
+  const s = settings();
+  const fam = h("input",{type:"text", id:"sf", maxlength:"40", placeholder:t("familyNamePh"), value:s.family||""});
+  const rec = h("input",{type:"text", id:"sr", maxlength:"40", placeholder:t("recipientPh"), value:s.recipient||""});
+  const me = S.mode === "local" || S.mode === "cloud" ? h("input",{type:"text", id:"sm", maxlength:"30", placeholder:t("myNamePh"), value:s.myName||""}) : null;
+  const btn = h("button",{class:"btn wide", onclick: async () => { const f = fam.value.trim(); if (!f){ fam.focus(); return; } if (me && !me.value.trim() && (isOnb || S.mode === "cloud")){ me.focus(); return; } btn.disabled = true;
+    if (S.mode === "cloud" && isOnb){ try { const r = await rpc("kulam_create_family", {p_name:f, p_recipient:rec.value.trim(), p_member_name:me.value.trim()}); setSession({member:r.member, secret:r.secret, family:r.family}); history.replaceState(null, "", location.pathname); S.joinToken = null; await cloudLoad(); startPolling(); onDone(); } catch(e){ btn.disabled = false; fail(e); } return; }
+    try { await put("meta","settings",{...s, family:f, recipient:rec.value.trim(), ...(me ? {myName:me.value.trim()} : {})}); onDone(); } catch(e){ btn.disabled = false; fail(e); } }}, isOnb ? t("start") : t("save"));
+  return [h("div",{class:"fld"}, h("label",{for:"sf"}, t("familyName")), fam), h("div",{class:"fld"}, h("label",{for:"sr"}, t("recipient")), rec), me ? h("div",{class:"fld"}, h("label",{for:"sm"}, t("myName")), me) : null, h("div",{style:"padding:16px"}, btn)];
+}
+function openSettings(){ const o = overlay({}); o.el.append(h("div",{class:"bar"}, h("button",{class:"ib","aria-label":t("close"), onclick:o.close}, ic("x",22)), h("h2",null, t("settings")), h("span",{style:"width:44px"})), h("div",{class:"body"}, settingsForm(() => { o.close(); toast(t("saved")); }),
+  S.mode === "cloud" ? h("div",{style:"padding:8px 16px 24px;border-top:1px solid #EFEFEF;margin-top:8px"}, h("button",{class:"lnk", style:"color:#ED4956;padding:0", onclick:()=>confirmSheet(t("logoutD"), t("logout"), () => { o.close(); setSession(null); S.loaded = false; S.joinToken = null; render(); })}, t("logout"))) : null)); }
+function onboarding(){
+  const segB = (k, label) => h("button",{"aria-pressed":String(lang===k), onclick:()=>{ lang = k; lsSet("kulam.lang", k); applyLang(); $("#app").replaceChildren(onboarding()); }}, label);
+  return h("div",{class:"onb"}, h("div",{class:"logo"}, t("logo")), h("h1",null, t("onbT")), h("p",null, t("onbD")),
+    h("div",{style:"padding:0 16px 8px"}, h("div",{class:"seg", role:"group", "aria-label":t("language")}, segB("fr","Français"), segB("he","עברית"), segB("en","English"))),
+    settingsForm(() => { render(); }, true));
+}
+
+function joinScreen(){
+  const box = h("div",{class:"onb"}, h("div",{class:"logo"}, t("logo")));
+  const segB = (k, label) => h("button",{"aria-pressed":String(lang===k), onclick:()=>{ lang = k; lsSet("kulam.lang", k); applyLang(); $("#app").replaceChildren(joinScreen()); }}, label);
+  const fill = info => {
+    if (!info){ box.append(h("h1",null, t("inviteT")), h("p",null, t("badLink")), h("div",{style:"padding:0 16px"}, h("button",{class:"btn wide", onclick:()=>{ S.joinToken = null; history.replaceState(null,"",location.pathname); render(); }}, t("createInstead")))); return; }
+    const nm = h("input",{type:"text", id:"jn", maxlength:"30", placeholder:t("myNamePh"), autocomplete:"given-name"});
+    const btn = h("button",{class:"btn wide", onclick: async () => { const n = nm.value.trim(); if (!n){ nm.focus(); return; } btn.disabled = true;
+      try { const r = await rpc("kulam_join", {p_token:S.joinToken, p_member_name:n}); setSession({member:r.member, secret:r.secret, family:r.family}); history.replaceState(null, "", location.pathname); S.joinToken = null; await cloudLoad(); startPolling(); render(); }
+      catch(e){ btn.disabled = false; fail(e); } }}, t("join"));
+    box.append(h("h1",null, t("joinT",{f:info.name})), h("p",null, t("joinD",{r:info.recipient || "…"})),
+      h("div",{style:"padding:0 16px 8px"}, h("div",{class:"seg", role:"group", "aria-label":t("language")}, segB("fr","Français"), segB("he","עברית"), segB("en","English"))),
+      h("div",{class:"fld"}, h("label",{for:"jn"}, t("myName")), nm), h("div",{style:"padding:16px"}, btn));
+  };
+  if (S.joinInfo !== undefined) fill(S.joinInfo);
+  else { box.append(h("p",{style:"color:#6B6F76"}, "…")); rpc("kulam_preview", {p_token:S.joinToken}).then(i => { S.joinInfo = i || null; render(); $("#app").replaceChildren(joinScreen()); }).catch(e => { if (e.code === "net"){ S.joinInfo = undefined; toast(t("errNet")); } else { S.joinInfo = null; $("#app").replaceChildren(joinScreen()); } }); }
+  return box;
+}
+
+/* ---------- démarrage ---------- */
+async function boot(){
+  applyLang();
+  let caps = null;
+  if (window.claude && typeof window.claude.use === "function"){
+    caps = await Promise.race([
+      Promise.all([claude.use("db"), claude.use("assets").catch(()=>null), claude.use("user").catch(()=>null)]).catch(()=>null),
+      new Promise(r => setTimeout(() => r(null), 8000))]);
+  }
+  if (caps && caps[0]){
+    const [db, assets, user] = caps; S.mode = "remote"; S.db = db; S.assets = assets; S.user = user;
+    try { S.me = (user && await user.id()) || "anon"; } catch { S.me = "anon"; }
+    try { const c = user ? await user.can("data.write") : null; S.canWrite = c !== false; } catch {}
+    try { S.canEdit = user ? !!(await user.canEdit()) : false; } catch {}
+    if (S.me === "anon") S.canWrite = false;
+    for (const c of COLLS){
+      db.collection(c).onSnapshot(snap => { const m = new Map(); for (const d of snap.docs) m.set(d.id, d.data()); S.data[c] = m; if (!snap.metadata.fromCache) S.ready[c] = true; changed(); },
+        err => { S.ready[c] = true; if (err && err.code === "invalid_argument") S.canWrite = false; changed(); });
+    }
+    setTimeout(() => { S.slow = true; changed(); }, 10000);
+  } else if (!CLOUD){ localLoad(); } else {
+    S.mode = "cloud";
+    const q = new URLSearchParams(location.search).get("f");
+    S.session = getSession();
+    if (q && !S.session) S.joinToken = q;
+    if (q && S.session) history.replaceState(null, "", location.pathname);
+    if (S.session){ cloudLoad(); startPolling(); }
+  }
+  render();
+}
+boot();
+</script>
+</body>
+</html>
