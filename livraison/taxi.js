@@ -199,7 +199,7 @@ function locate() {
       pt.from.city = r.cityId || Places.matchCity(r.city) || pt.from.city;
       if (acFrom) acFrom.setPicked(pt.from.label);
     }).catch(() => {});
-  }, () => { f.from.placeholder = t("fromPh"); err("gpsNo"); f.from.focus(); }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+  }, () => { f.from.placeholder = t("fromPh"); err("gpsNo"); }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
 }
 
 async function send(e) {
