@@ -4870,7 +4870,7 @@ function d6Fill() {
 function d6SupInfo(he) {
   return `<div class="d6-sup">
     <span class="d6-sup-p">${UI.esc(he ? "החל מ־25 ₪ בעיר" : "Dès 25 ₪ en ville")}</span>
-    <span class="d6-sup-l">${UI.esc(he ? "רמי לוי, קרפור, ויקטורי ועוד 6" : "Rami Lévy, Carrefour, Victory et 6 autres")}</span>
+    <span class="d6-sup-l">${UI.esc(he ? "רמי לוי, קרפור, אושר עד ועוד 6" : "Rami Lévy, Carrefour, Osher Ad et 6 autres")}</span>
     <span class="d6-sup-mx"><img src="img/maxstock/logo.webp" alt="" /><span><small>${UI.esc(he ? "חדש" : "Nouveau")}</small><b>${UI.esc(he ? "מקס סטוק" : "Max Stock")}</b></span></span>
   </div>`;
 }

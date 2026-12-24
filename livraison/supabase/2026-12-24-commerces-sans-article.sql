@@ -1,0 +1,4 @@
+-- 24/12 (demande du patron, appliqué en ligne) : un commerce sans aucun article en vente n'apparaît plus chez le client ;
+-- il revient tout seul dès qu'il a un article. shops_directory() et shops_showcase() : « and exists (article disponible) ».
+-- Victory Netanya (boutique suspendue) : bc_prices() et vic_find() ne donnent ses prix que si HOPVICTORY est « actif ».
+-- Panzer : les 145 articles cachés par l'import vide de la nuit du 24/12 remis en vente aux derniers prix connus.
