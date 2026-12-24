@@ -170,6 +170,7 @@ FR + HE partout · jamais « partenaire » côté client · aucun concurrent cit
 
 ### 06/12 : magasins de chaîne vidés la nuit
 - `shop_catalog` n'envoie plus les articles indisponibles pour HOPUNIVERSE, HOPSHUFERSAL, HOPYOHANANOF, HOPTIVTAAM, HOPOSHERAD : ils faisaient dépasser 140 Ko et l'import du soir cachait les promos valides (Universe 34 → 79 visibles, Shufersal 0 → 73).
+- **Boutiques jamais vides (24/12)** : `photos_connues` (photos Rami Lévy déjà vérifiées, complétée chaque soir à 20:05 UTC par `photos_connues_maj`) sert de secours dans `photo_by_barcode` ; `panzer_import` ne masque plus rien sous 40 articles (`too_few`) ; `shop_catalog` : HOPLAHAV dans la même liste. Le robot du matin ne note « sans photo » que sur une vraie absence. Le site de Panzer bloque les lectures automatiques depuis le 24/12.
 - Reste : les promos sans photo restent cachées (Universe : 262 sur 300, dont toutes les promos fruits et légumes) ; les vrais fruits et légumes du magasin (prix au kilo) sont dans `chain_items` (781 chez Universe) mais pas en rayon.
 
 ### 21/12 : numéro du client, journée sans livreur, alertes

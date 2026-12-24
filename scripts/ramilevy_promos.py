@@ -21,6 +21,7 @@ import gzip
 import json
 import re
 import sys
+import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -227,13 +228,27 @@ def make(c: dict, code: str, prices: dict) -> dict | None:
     return {"c": code, "p": round(c["lot"], 2), "d": d, "disc": disc}
 
 
+PHOTO_REP: dict[str, int] = {}  # réponses du site des photos (pour le journal)
+
+
 def photo_ok(sess: requests.Session, code: str) -> bool:
-    """La photo Rami Lévy du produit existe-t-elle ? (sinon le client voit une image cassée)"""
-    try:
-        r = sess.get(f"https://img.rami-levy.co.il/product/{code}/small.jpg", timeout=20)
-        return r.status_code == 200 and "image" in r.headers.get("content-type", "") and len(r.content) > 1500
-    except requests.RequestException:
-        return True  # site injoignable : on ne retire rien
+    """La photo Rami Lévy du produit existe-t-elle ? (sinon le client voit une image cassée)
+    Absente = le stockage répond « AccessDenied » ou 404. Toute autre réponse (site qui freine nos demandes, panne) ne prouve
+    rien : on réessaie, puis on ne retire rien (le 23/12, un site qui freinait avait vidé la boutique Mahsanei Lahav)."""
+    for k in range(3):
+        try:
+            r = sess.get(f"https://img.rami-levy.co.il/product/{code}/small.jpg", timeout=20)
+            absent = r.status_code == 404 or (r.status_code == 403 and "AccessDenied" in r.text[:600])
+            key = f"{r.status_code}{' absente' if absent else ''}"
+            PHOTO_REP[key] = PHOTO_REP.get(key, 0) + 1
+            if r.status_code == 200:
+                return "image" in r.headers.get("content-type", "") and len(r.content) > 1500
+            if absent:
+                return False
+        except requests.RequestException:
+            PHOTO_REP["injoignable"] = PHOTO_REP.get("injoignable", 0) + 1
+        time.sleep(1 + 2 * k)
+    return True  # pas de réponse claire : on ne retire rien
 
 
 # --- Shufersal (et Universe, qui lui appartient) : site prices.shufersal.co.il, sans compte, autre rangement des promos ---
@@ -399,7 +414,7 @@ def main() -> int:
     if not a.no_photo_check:
         import concurrent.futures
         ps = requests.Session()
-        with concurrent.futures.ThreadPoolExecutor(12) as ex:
+        with concurrent.futures.ThreadPoolExecutor(4) as ex:
             ok = dict(zip([i["c"] for i in items], ex.map(lambda c: photo_ok(ps, c), [i["c"] for i in items])))
         for i in items:
             if ok.get(i["c"], True):
@@ -412,7 +427,7 @@ def main() -> int:
                 i.update({"c": alt, "p": m["p"], "d": m["d"]})
             else:
                 i["noph"] = 1
-        log(f"photos : {sum(1 for i in items if i.get('noph'))} produits sans photo")
+        log(f"photos : {sum(1 for i in items if i.get('noph'))} produits sans photo ; réponses {PHOTO_REP}")
     items.sort(key=lambda i: (-i["_disc"], i["id"]))
     for pos, i in enumerate(items):
         i.pop("_disc")
