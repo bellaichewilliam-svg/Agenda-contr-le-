@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.40';
+const VERSION = '2.41';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -41,7 +41,7 @@ function dgSend() {
 const IN_APP = /MixoApp\//.test(navigator.userAgent) && !!window.MixoApp;
 let appLast = '';
 // dernière version publiée de l'appli Android (le fichier /mixo.apk) : à changer à chaque nouvel APK
-const APP_LATEST = '3.0';
+const APP_LATEST = '3.1';
 // appli 2.8 et plus : elle télécharge elle-même ; avant : on passe par Chrome (sinon le lien revient dans Mixo)
 const appUpdHref = () => { const v = appVer().split('.').map(Number); return (v[0] > 2 || (v[0] === 2 && (v[1] || 0) >= 8)) ? '/mixo.apk' : 'intent://mixo-app.vercel.app/mixo.apk#Intent;scheme=https;package=com.android.chrome;end'; };
 const appVer = () => (navigator.userAgent.match(/MixoApp\/([\d.]+)/) || [])[1] || '0';
@@ -582,7 +582,7 @@ const navStack = [];
 function routeTitle(a, b, c) {
   if (a === 'search') return t('search'); if (a === 'library') return t('library'); if (a === 'settings') return t('settings');
   if (a === 'new') return t('newTitle'); if (a === 'inbox') return t('inbox'); if (a === 'friends') return t('friendsTitle');
-  if (a === 'import') return t('impTitle'); if (a === 'carnet') return t('book'); if (a === 'work') return '';
+  if (a === 'import') return t('impTitle'); if (a === 'carnet') return t('book'); if (a === 'work' || a === 'studio') return '';
   if (a === 'u') return ((S.users || {})[b] || {}).name || t('friendsTitle'); if (a === 'artist') return c || '';
   if (a === 'pl') { const i = plInfo(b); return i.liked ? t('liked') : i.name || ''; }
   if (a === 't') return '';
@@ -647,6 +647,7 @@ function route(keep) {
   else if (a === 'friends') vFriends();
   else if (a === 'work') vWork(b);
   else if (a === 'carnet') vCarnet();
+  else if (a === 'studio') vStudio(b);
   else vHome();
   renderNav();
   window.scrollTo(0, keep ? y : 0);
@@ -654,7 +655,7 @@ function route(keep) {
 function refresh(views) { if (views.includes(curView)) route(true); }
 window.addEventListener('hashchange', () => route(false));
 function renderNav() {
-  const n = $('#nav'), cv = curView === 'pl' ? 'library' : curView === 'artist' ? 'search' : curView === 'new' || curView === 'inbox' || curView === 'u' || curView === 'friends' ? 'home' : curView === 'import' || curView === 'work' || curView === 'carnet' ? 'library' : curView;
+  const n = $('#nav'), cv = curView === 'pl' ? 'library' : curView === 'artist' ? 'search' : curView === 'new' || curView === 'inbox' || curView === 'u' || curView === 'friends' ? 'home' : curView === 'import' || curView === 'work' || curView === 'carnet' || curView === 'studio' ? 'library' : curView;
   n.innerHTML = [['home', '#/', 'home'], ['search', '#/search', 'search'], ['library', '#/library', 'library_music']]
     .map(([k, h, ic]) => `<a href="${h}" class="${cv === k ? 'on' : ''}">${icon(ic)}${esc(t(k))}</a>`).join('');
   // le menu du bas reste visible au-dessus du lecteur : le toucher ferme le lecteur et ouvre la page
@@ -3557,6 +3558,7 @@ function onYTState(e) {
   try { dg('st', st + ' i' + P.i + ' k' + P.yt.getPlaylistIndex() + ' ' + ((P.yt.getVideoData() || {}).video_id || '')); } catch (er) { dg('st', st); }
   if ((st === -1 || st === 5) && P.playing && !P.userPause) kickPlay();
   if (st === 1 && P.sleepStop) { try { P.yt.pauseVideo(); } catch (e) {} return; }
+  if (st === 1 && Band.S.on) Band.stop(); // une vidéo démarre : le groupe du studio se tait
   if (st === 1 && !P.userPause) keepAlive(true);
   if (st === 1) {
     // le titre en cours d'après la VRAIE vidéo jouée (la position dans le lecteur peut être fausse juste après un rechargement)

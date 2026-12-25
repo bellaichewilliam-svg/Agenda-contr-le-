@@ -6,6 +6,10 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+  <!-- studio : accordeur, recherche d'accords, enregistrement -->
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+  <uses-feature android:name="android.hardware.microphone" android:required="false" />
   <application android:label="Mixo" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
       android:allowBackup="true" android:supportsRtl="true" android:theme="@style/Mixo" android:hardwareAccelerated="true">
     <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"

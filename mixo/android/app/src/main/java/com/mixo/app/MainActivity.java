@@ -28,6 +28,8 @@ public class MainActivity extends Activity {
   FrameLayout root;
   View fullView;
   WebChromeClient.CustomViewCallback fullCb;
+  android.webkit.PermissionRequest micAsk;
+  android.webkit.ValueCallback<Uri[]> fileCb;
 
   @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
   @Override protected void onCreate(Bundle b) {
@@ -87,6 +89,24 @@ public class MainActivity extends Activity {
       }
     });
     web.setWebChromeClient(new WebChromeClient() {
+      // micro du studio : demandé au moment où on s'en sert, et seulement pour Mixo
+      @Override public void onPermissionRequest(android.webkit.PermissionRequest r) {
+        runOnUiThread(() -> {
+          boolean mic = java.util.Arrays.asList(r.getResources()).contains(android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE);
+          if (!mic || !"mixo-app.vercel.app".equals(r.getOrigin().getHost())) { r.deny(); return; }
+          if (checkSelfPermission("android.permission.RECORD_AUDIO") == android.content.pm.PackageManager.PERMISSION_GRANTED) { r.grant(new String[]{android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE}); return; }
+          if (micAsk != null) micAsk.deny();
+          micAsk = r; requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, 2);
+        });
+      }
+      // choisir une chanson du téléphone
+      @Override public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<Uri[]> cb, FileChooserParams p) {
+        if (fileCb != null) fileCb.onReceiveValue(null);
+        fileCb = cb;
+        String type = "*/*"; for (String a : p.getAcceptTypes()) if (a.startsWith("audio/") || a.startsWith("image/")) { type = a; break; }
+        try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type), 3); return true; }
+        catch (Exception e) { fileCb = null; return false; }
+      }
       // plein écran de la vidéo
       @Override public void onShowCustomView(View view, CustomViewCallback cb) {
         if (fullView != null) { cb.onCustomViewHidden(); return; }
@@ -110,6 +130,18 @@ public class MainActivity extends Activity {
   }
 
   // nouvelle version de l'appli : téléchargée par le téléphone, une notification « Téléchargement terminé » permet de l'installer
+  @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+    super.onRequestPermissionsResult(code, perms, res);
+    if (code != 2 || micAsk == null) return;
+    if (res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) micAsk.grant(new String[]{android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE}); else micAsk.deny();
+    micAsk = null;
+  }
+  @Override protected void onActivityResult(int code, int result, Intent data) {
+    super.onActivityResult(code, result, data);
+    if (code != 3 || fileCb == null) return;
+    fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data)); fileCb = null;
+  }
+
   void downloadApk(Uri u) {
     try {
       android.app.DownloadManager dm = (android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE);
@@ -203,6 +235,26 @@ public class MainActivity extends Activity {
       }
       try { Intent g = new Intent("com.google.android.googlequicksearchbox.MUSIC_SEARCH"); g.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(g); return "google"; } catch (Exception e) { }
       return "none";
+    }
+    // garde un accompagnement en fichier audio, dans Téléchargements (envoyé morceau par morceau)
+    @JavascriptInterface public boolean saveFile(String id, String name, String b64, boolean last) {
+      if (!id.matches("[0-9]{1,20}")) return false;
+      java.io.File f = new java.io.File(getCacheDir(), "x" + id + ".wav");
+      try {
+        if (f.length() > 200L * 1024 * 1024) { f.delete(); return false; }
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream(f, true)) { o.write(android.util.Base64.decode(b64, android.util.Base64.DEFAULT)); }
+        if (!last) return true;
+        String n = name.replaceAll("[\\\\/:*?\"<>|]", " ").trim(); if (!n.endsWith(".wav")) n += ".wav";
+        java.io.OutputStream out;
+        if (Build.VERSION.SDK_INT >= 29) {
+          android.content.ContentValues v = new android.content.ContentValues();
+          v.put("_display_name", n); v.put("mime_type", "audio/wav"); v.put("relative_path", "Download/Mixo");
+          Uri u = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+          if (u == null) return false; out = getContentResolver().openOutputStream(u);
+        } else out = new java.io.FileOutputStream(new java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS), n));
+        try (java.io.OutputStream o = out; java.io.FileInputStream i = new java.io.FileInputStream(f)) { byte[] b = new byte[65536]; int k; while ((k = i.read(b)) > 0) o.write(b, 0, k); }
+        f.delete(); return true;
+      } catch (Exception e) { f.delete(); return false; }
     }
     @JavascriptInterface public void pos(long pos, long dur, boolean playing) {
       PlayerService ps = PlayerService.instance;

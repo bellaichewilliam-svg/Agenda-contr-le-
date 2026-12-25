@@ -1,14 +1,14 @@
 // Mixo côté musicien : « Jouer ce morceau », boucle de travail et carnet du musicien.
 // Chargé avant app.js ; utilise ses fonctions (LS, P, yt, sheet, route…) seulement au moment où on s'en sert.
-/* global I18N, LS, S, P, t, esc, icon, fmt, norm, $, toast, route, playList, openPlayer, closePlayer, setRate, searchMus, musQuery, curInstr, isMusician, INSTR, INSTR_LOC, RATES, lyricsSheet, lyClean, sheet, closeSheet, afterNav, detailsOf, loadingBox, clean */
+/* global I18N, LS, S, P, t, esc, icon, fmt, norm, $, toast, route, playList, openPlayer, closePlayer, setRate, searchMus, musQuery, curInstr, isMusician, INSTR, INSTR_LOC, RATES, lyricsSheet, lyClean, sheet, closeSheet, afterNav, IDB, isOwn, studioCard, studioStart, newCard, stName, detailsOf, loadingBox, clean */
 Object.assign(I18N.fr, {
   wkGo: 'Jouer ce morceau', wkGoSub: 'Original, backing track, tuto, paroles', wkPlay: 'Jouer', wkOrig: 'Original', wkOrigS: 'La vraie version', wkBack: 'Backing track', wkTuto: 'Tuto', wkLyr: 'Paroles', wkLyrS: 'Elles suivent la chanson',
   wkFind: 'Chercher', wkOther: 'Autres versions', wkFindS: 'Pas encore choisi', wkPick: 'Choisissez une version : elle sera gardée pour ce morceau', wkNone: 'Rien trouvé pour ce morceau.', wkInstr: 'Mon instrument',
   wkParts: 'Passages à travailler', wkPartsE: 'Choisissez un passage difficile : il se répète lentement, puis accélère tout seul.', wkPartNew: 'Travailler un passage', wkPart: n => 'Passage ' + n,
   loop: 'Boucle', loopA: 'Début', loopB: 'Fin', loopSet: 'Toucher ici', loopHint: 'Touchez « Début », puis « Fin » au bon moment.', loopHint2: 'Maintenant, touchez « Fin » à la fin du passage.', loopFrom: 'Vitesse', loopUp: 'Accélère après', loopEvery: n => n + ' fois', loopNo: 'Jamais',
   loopOn: (r, k, n) => '× ' + r + ' · ' + k + ' / ' + n, loopFix: r => '× ' + r, loopSave: 'Garder', loopSaved: 'Passage gardé dans votre carnet', loopStop: 'Arrêter', loopShort: 'Le passage est trop court.', loopReady: 'Lancez d\'abord le morceau.',
-  book: 'Carnet du musicien', bookE: 'Votre carnet est vide. Ouvrez le menu ⋮ d\'un titre, puis « Jouer ce morceau ».', st_todo: 'À apprendre', st_doing: 'En cours', st_done: 'Je maîtrise', bookS: (a, b) => a + ' en cours · ' + b + ' à apprendre', bookS0: 'Vos morceaux, vos notes, vos réglages',
-  wkNotes: 'Mes notes', wkKey: 'Tonalité', wkKeyP: 'La mineur, capo 2…', wkCh: 'Accords', wkChP: 'Am  F  C  G', wkAmp: 'Réglages du son', wkAmpP: 'Gain 6, reverb, micro manche…', wkTxt: 'À retenir', wkTxtP: 'Le solo commence à 2:14…', wkRm: 'Retirer du carnet', wkRmQ: 'Retirer ce morceau du carnet ?', wkRmS: 'Vos notes et vos passages pour ce morceau seront effacés.', wkRmN: 'Garder', wkSaved: 'Ajouté à votre carnet'
+  book: 'Carnet du musicien', bookE: 'Votre carnet est vide. Ouvrez le menu ⋮ d\'un titre, puis « Jouer ce morceau », ou créez votre propre accompagnement.', st_todo: 'À apprendre', st_doing: 'En cours', st_done: 'Je maîtrise', bookS: (a, b) => a + ' en cours · ' + b + ' à apprendre', bookS0: 'Vos morceaux, vos notes, vos réglages',
+  wkNotes: 'Mes notes', wkKey: 'Tonalité', wkKeyP: 'La mineur, capo 2…', wkCh: 'Accords', wkChP: 'Am  F  C  G', wkAmp: 'Réglages du son', wkAmpP: 'Gain 6, reverb, micro manche…', wkTxt: 'À retenir', wkTxtP: 'Le solo commence à 2:14…', wkRm: 'Retirer du carnet', wkRmQ: 'Retirer ce morceau du carnet ?', wkRmS: 'Vos notes et vos passages, votre accompagnement et vos prises pour ce morceau seront effacés.', wkRmN: 'Garder', wkSaved: 'Ajouté à votre carnet'
 });
 Object.assign(I18N.he, {
   wkGo: 'לנגן את השיר', wkGoSub: 'מקור, פלייבק, מדריך, מילים', wkPlay: 'לנגן', wkOrig: 'המקור', wkOrigS: 'הגרסה המקורית', wkBack: 'פלייבק', wkTuto: 'מדריך', wkLyr: 'מילים', wkLyrS: 'המילים עוקבות אחרי השיר',
@@ -16,8 +16,8 @@ Object.assign(I18N.he, {
   wkParts: 'קטעים לתרגול', wkPartsE: 'בחרו קטע קשה: הוא חוזר לאט, ואז מאיץ לבד.', wkPartNew: 'לתרגל קטע', wkPart: n => 'קטע ' + n,
   loop: 'לופ', loopA: 'התחלה', loopB: 'סוף', loopSet: 'לגעת כאן', loopHint: 'געו ב"התחלה" ואז ב"סוף" ברגע הנכון.', loopHint2: 'עכשיו געו ב"סוף" בסיום הקטע.', loopFrom: 'מהירות', loopUp: 'להאיץ אחרי (פעמים)', loopEvery: n => String(n), loopNo: 'אף פעם',
   loopOn: (r, k, n) => '× ' + r + ' · ' + k + ' / ' + n, loopFix: r => '× ' + r, loopSave: 'לשמור', loopSaved: 'הקטע נשמר במחברת', loopStop: 'לעצור', loopShort: 'הקטע קצר מדי.', loopReady: 'קודם הפעילו את השיר.',
-  book: 'המחברת של המוזיקאי', bookE: 'המחברת ריקה. פתחו את התפריט ⋮ של שיר ואז "לנגן את השיר".', st_todo: 'ללמוד', st_doing: 'בתהליך', st_done: 'אני שולט', bookS: (a, b) => a + ' בתהליך · ' + b + ' ללמוד', bookS0: 'השירים, ההערות וההגדרות שלכם',
-  wkNotes: 'ההערות שלי', wkKey: 'סולם', wkKeyP: 'לה מינור, קאפו 2…', wkCh: 'אקורדים', wkChP: 'Am  F  C  G', wkAmp: 'הגדרות סאונד', wkAmpP: 'גיין 6, ריוורב…', wkTxt: 'לזכור', wkTxtP: 'הסולו מתחיל ב־2:14…', wkRm: 'להסיר מהמחברת', wkRmQ: 'להסיר את השיר מהמחברת?', wkRmS: 'ההערות והקטעים של השיר יימחקו.', wkRmN: 'להשאיר', wkSaved: 'נוסף למחברת'
+  book: 'המחברת של המוזיקאי', bookE: 'המחברת ריקה. פתחו את התפריט ⋮ של שיר ואז "לנגן את השיר", או צרו ליווי משלכם.', st_todo: 'ללמוד', st_doing: 'בתהליך', st_done: 'אני שולט', bookS: (a, b) => a + ' בתהליך · ' + b + ' ללמוד', bookS0: 'השירים, ההערות וההגדרות שלכם',
+  wkNotes: 'ההערות שלי', wkKey: 'סולם', wkKeyP: 'לה מינור, קאפו 2…', wkCh: 'אקורדים', wkChP: 'Am  F  C  G', wkAmp: 'הגדרות סאונד', wkAmpP: 'גיין 6, ריוורב…', wkTxt: 'לזכור', wkTxtP: 'הסולו מתחיל ב־2:14…', wkRm: 'להסיר מהמחברת', wkRmQ: 'להסיר את השיר מהמחברת?', wkRmS: 'ההערות, הקטעים, הליווי וההקלטות של השיר יימחקו.', wkRmN: 'להשאיר', wkSaved: 'נוסף למחברת'
 });
 Object.assign(I18N.ru, {
   wkGo: 'Играть этот трек', wkGoSub: 'Оригинал, минусовка, разбор, текст', wkPlay: 'Играть', wkOrig: 'Оригинал', wkOrigS: 'Настоящая версия', wkBack: 'Минусовка', wkTuto: 'Разбор', wkLyr: 'Текст', wkLyrS: 'Следует за песней',
@@ -25,8 +25,8 @@ Object.assign(I18N.ru, {
   wkParts: 'Фрагменты для работы', wkPartsE: 'Выберите трудный фрагмент: он повторяется медленно, затем сам ускоряется.', wkPartNew: 'Разучить фрагмент', wkPart: n => 'Фрагмент ' + n,
   loop: 'Повтор', loopA: 'Начало', loopB: 'Конец', loopSet: 'Нажмите здесь', loopHint: 'Нажмите «Начало», затем «Конец» в нужный момент.', loopHint2: 'Теперь нажмите «Конец» в конце фрагмента.', loopFrom: 'Скорость', loopUp: 'Ускорить после (раз)', loopEvery: n => String(n), loopNo: 'Никогда',
   loopOn: (r, k, n) => '× ' + r + ' · ' + k + ' / ' + n, loopFix: r => '× ' + r, loopSave: 'Сохранить', loopSaved: 'Фрагмент сохранён в тетради', loopStop: 'Стоп', loopShort: 'Фрагмент слишком короткий.', loopReady: 'Сначала включите трек.',
-  book: 'Тетрадь музыканта', bookE: 'Тетрадь пуста. Откройте меню ⋮ трека, затем «Играть этот трек».', st_todo: 'Выучить', st_doing: 'В работе', st_done: 'Умею', bookS: (a, b) => 'В работе: ' + a + ' · выучить: ' + b, bookS0: 'Ваши треки, заметки и настройки',
-  wkNotes: 'Мои заметки', wkKey: 'Тональность', wkKeyP: 'Ля минор, каподастр 2…', wkCh: 'Аккорды', wkChP: 'Am  F  C  G', wkAmp: 'Настройки звука', wkAmpP: 'Гейн 6, реверб…', wkTxt: 'Запомнить', wkTxtP: 'Соло начинается в 2:14…', wkRm: 'Убрать из тетради', wkRmQ: 'Убрать трек из тетради?', wkRmS: 'Заметки и фрагменты этого трека будут удалены.', wkRmN: 'Оставить', wkSaved: 'Добавлено в тетрадь'
+  book: 'Тетрадь музыканта', bookE: 'Тетрадь пуста. Откройте меню ⋮ трека, затем «Играть этот трек», или создайте свой аккомпанемент.', st_todo: 'Выучить', st_doing: 'В работе', st_done: 'Умею', bookS: (a, b) => 'В работе: ' + a + ' · выучить: ' + b, bookS0: 'Ваши треки, заметки и настройки',
+  wkNotes: 'Мои заметки', wkKey: 'Тональность', wkKeyP: 'Ля минор, каподастр 2…', wkCh: 'Аккорды', wkChP: 'Am  F  C  G', wkAmp: 'Настройки звука', wkAmpP: 'Гейн 6, реверб…', wkTxt: 'Запомнить', wkTxtP: 'Соло начинается в 2:14…', wkRm: 'Убрать из тетради', wkRmQ: 'Убрать трек из тетради?', wkRmS: 'Заметки, фрагменты, аккомпанемент и записи этого трека будут удалены.', wkRmN: 'Оставить', wkSaved: 'Добавлено в тетрадь'
 });
 
 /* ---------- Carnet : rangé sur le téléphone et sur le compte ---------- */
@@ -40,7 +40,7 @@ function workSet(song, patch, quiet) {
   if (!w.st && (w.key || w.ch || w.amp || w.txt || (w.loops || []).length)) { w.st = 'doing'; if (!quiet) toast(t('wkSaved')); }
   W[song.vid] = w; LS.set('works', W); return w;
 }
-function workRemove(vid) { const W = worksAll(); W[vid] = { del: 1, ts: Date.now() }; LS.set('works', W); }
+function workRemove(vid) { IDB.set('takes:' + vid, null); IDB.set('aud:' + vid, null); const W = worksAll(); W[vid] = { del: 1, ts: Date.now() }; LS.set('works', W); }
 // deux appareils : pour chaque morceau, la version la plus récente gagne
 function mergeWorks(remote) {
   const W = worksAll(); Object.entries(remote || {}).forEach(([k, r]) => { if (r && (!W[k] || (r.ts || 0) > (W[k].ts || 0))) W[k] = r; });
@@ -53,16 +53,17 @@ function bookCard() {
 }
 function vCarnet() {
   const L = booked();
-  let h = `<div class="pl-top art-top"><button class="ibtn" id="ck-b">${icon('arrow_back')}</button></div><h1 class="wk-h1">${esc(t('book'))}</h1>`;
+  let h = `<div class="pl-top art-top"><button class="ibtn" id="ck-b">${icon('arrow_back')}</button></div><h1 class="wk-h1">${esc(t('book'))}</h1>` + newCard();
   ['doing', 'todo', 'done'].forEach(s => {
     const l = L.filter(w => w.st === s); if (!l.length) return;
     h += `<h2 class="sec">${esc(t('st_' + s))} <small class="cnt">${l.length}</small></h2>` + l.map(w => {
-      const inf = [w.key, (w.loops || []).length ? t('wkParts') + ' : ' + w.loops.length : ''].filter(Boolean).join(' · ');
-      return `<a class="li" href="#/work/${encodeURIComponent(w.tr.vid)}"><img loading="lazy" src="${esc(w.tr.th)}" alt=""><div class="t"><b>${esc(w.tr.title)}</b><span>${esc(w.tr.artist)}${inf ? ' · ' + esc(inf) : ''}</span></div></a>`;
+      const inf = [w.band ? stName(w.band.st) : '', w.key, (w.loops || []).length ? t('wkParts') + ' : ' + w.loops.length : ''].filter(Boolean).join(' · ');
+      return `<a class="li" href="#/work/${encodeURIComponent(w.tr.vid)}"><img loading="lazy" src="${esc(w.tr.th)}" alt=""><div class="t"><b>${esc(w.tr.title)}</b><span>${esc([w.tr.artist, inf].filter(Boolean).join(' · '))}</span></div></a>`;
     }).join('');
   });
   if (!L.length) h += `<div class="soon">${icon('edit_note')}<span>${esc(t('bookE'))}</span></div>`;
   $('#view').innerHTML = h;
+  $('#sb-new').onclick = () => studioStart(null);
   $('#ck-b').onclick = () => { if (history.length > 1) history.back(); else location.hash = '#/library'; };
 }
 
@@ -91,6 +92,7 @@ async function vWork(vid) {
   song = slimTr(song); S.workTr = song;
   const mine = LS.get('instr', []), insL = mine.length ? mine : INSTR, W = () => workOf(vid) || {};
   const found = {}; // résultats de recherche affichés, par type
+  const own = isOwn(vid); // création : pas de vidéo YouTube derrière
   const draw = () => {
     const w = W(), cur = curInstr() || '', loc = INSTR_LOC[S.lang] || INSTR_LOC.fr;
     const kind = (m, ic, name) => {
@@ -103,15 +105,16 @@ async function vWork(vid) {
     v.innerHTML = `<div class="pl-top art-top"><button class="ibtn" id="wk-b">${icon('arrow_back')}</button></div>` +
       `<div class="wkh"><img src="${esc(song.th)}" alt=""><div><h1>${esc(song.title)}</h1><p>${esc(song.artist)}</p></div></div>` +
       `<div class="wks">${['todo', 'doing', 'done'].map(s => `<button data-st="${s}" class="${w.st === s ? 'on' : ''}">${esc(t('st_' + s))}</button>`).join('')}</div>` +
-      `<h2 class="sec">${esc(t('wkPlay'))}</h2>` +
+      `<h2 class="sec">${esc(t('wkPlay'))}</h2>` + studioCard(song) +
       `<div class="wki-l"><span>${esc(t('wkInstr'))}</span><div class="chips">${insL.map(i => `<button class="chip${i === cur ? ' on' : ''}" data-ins="${i}">${esc(t('ins_' + i) || loc[i])}</button>`).join('')}</div></div>` +
-      `<div class="wkr"><button class="wkm" data-play="orig"><img src="${esc(song.th)}" alt=""><span class="lb"><b>${esc(t('wkOrig'))}</b><small>${esc(t('wkOrigS'))}</small></span><span class="wkp">${icon('play_arrow', 1)}</span></button></div>` +
+      (own ? '' : `<div class="wkr"><button class="wkm" data-play="orig"><img src="${esc(song.th)}" alt=""><span class="lb"><b>${esc(t('wkOrig'))}</b><small>${esc(t('wkOrigS'))}</small></span><span class="wkp">${icon('play_arrow', 1)}</span></button></div>` +
       kind('backing', 'piano', 'wkBack') + kind('tuto', 'school', 'wkTuto') +
       `<div class="wkr"><button class="wkm" data-play="lyr"><span class="wki">${icon('lyrics')}</span><span class="lb"><b>${esc(t('wkLyr'))}</b><small>${esc(t('wkLyrS'))}</small></span><span class="wkp">${icon('chevron_right')}</span></button></div>` +
       `<h2 class="sec">${esc(t('wkParts'))}</h2>` +
       ((w.loops || []).length ? w.loops.map((l, i) => `<div class="wkr wkrow"><button class="wkm" data-loop="${i}"><span class="wki">${icon('repeat')}</span><span class="lb"><b>${esc(t('wkPart', i + 1))} · <span dir="ltr">${fmt(l.a)} – ${fmt(l.b)}</span></b><small>${esc(l.tr && l.tr.vid !== vid ? l.tr.title : t('wkOrig'))}</small></span><span class="wkp">${icon('play_arrow', 1)}</span></button><button class="ibtn" data-dl="${i}" aria-label="x">${icon('close')}</button></div>`).join('') : `<p class="wke">${esc(t('wkPartsE'))}</p>`) +
-      `<button class="wknew" data-play="part">${icon('repeat')}<span>${esc(t('wkPartNew'))}</span></button>` +
-      `<h2 class="sec">${esc(t('wkNotes'))}</h2>` + field('key', 'wkKey', 'wkKeyP') + field('ch', 'wkCh', 'wkChP', 1) + field('amp', 'wkAmp', 'wkAmpP') + field('txt', 'wkTxt', 'wkTxtP', 1) +
+      `<button class="wknew" data-play="part">${icon('repeat')}<span>${esc(t('wkPartNew'))}</span></button>`) +
+      ((w.mel || []).length ? `<h2 class="sec">${esc(t('sbMel'))}</h2>` + w.mel.map((m, i) => `<div class="wkr melr"><pre class="tab" dir="ltr">${esc(m)}</pre><button class="ibtn" data-dm="${i}" aria-label="x">${icon('close')}</button></div>`).join('') : '') +
+      `<h2 class="sec">${esc(t('wkNotes'))}</h2>` + (own ? field('ly', 'sbOwn', 'sbOwnP', 1) : '') + field('key', 'wkKey', 'wkKeyP') + field('ch', 'wkCh', 'wkChP', 1) + field('amp', 'wkAmp', 'wkAmpP') + field('txt', 'wkTxt', 'wkTxtP', 1) +
       (w.st ? `<button class="wkrm" id="wk-rm">${esc(t('wkRm'))}</button>` : '') + `<div class="wkend"></div>`;
     $('#wk-b').onclick = () => { if (history.length > 1) history.back(); else location.hash = '#/library'; };
     const rm = $('#wk-rm'); if (rm) rm.onclick = () => sheet(`<h4>${esc(t('wkRmQ'))}</h4><div class="sub">${esc(t('wkRmS'))}</div><button class="opt" data-k="y">${icon('delete')}<span class="lb">${esc(t('wkRm'))}</span></button><button class="opt" data-k="n">${icon('bookmark')}<span class="lb">${esc(t('wkRmN'))}</span></button>`,
@@ -138,7 +141,9 @@ async function vWork(vid) {
   draw();
   v.onclick = e => {
     if (!stillHere()) { v.onclick = null; return; }
-    const b = e.target.closest('[data-st],[data-ins],[data-play],[data-find],[data-c],[data-loop],[data-dl]'); if (!b) return; const d = b.dataset;
+    const b = e.target.closest('[data-dm],#wk-mk,[data-st],[data-ins],[data-play],[data-find],[data-c],[data-loop],[data-dl]'); if (!b) return; const d = b.dataset;
+    if (b.id === 'wk-mk') return studioStart(song);
+    if (d.dm) { const l = (W().mel || []).slice(); l.splice(+d.dm, 1); workSet(song, { mel: l }); return draw(); }
     if (d.st) { const was = W().st; workSet(song, { st: d.st }); if (!was) toast(t('wkSaved')); return was ? paintSt() : draw(); }
     if (d.ins) { const l = LS.get('instr', []); if (!l.includes(d.ins)) LS.set('instr', l.concat(d.ins)); LS.set('instrCur', d.ins); delete found.backing; delete found.tuto; return draw(); }
     if (d.find) return find(d.find);
