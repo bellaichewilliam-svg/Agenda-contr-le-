@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.39';
+const VERSION = '2.40';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -582,7 +582,7 @@ const navStack = [];
 function routeTitle(a, b, c) {
   if (a === 'search') return t('search'); if (a === 'library') return t('library'); if (a === 'settings') return t('settings');
   if (a === 'new') return t('newTitle'); if (a === 'inbox') return t('inbox'); if (a === 'friends') return t('friendsTitle');
-  if (a === 'import') return t('impTitle');
+  if (a === 'import') return t('impTitle'); if (a === 'carnet') return t('book'); if (a === 'work') return '';
   if (a === 'u') return ((S.users || {})[b] || {}).name || t('friendsTitle'); if (a === 'artist') return c || '';
   if (a === 'pl') { const i = plInfo(b); return i.liked ? t('liked') : i.name || ''; }
   if (a === 't') return '';
@@ -645,6 +645,8 @@ function route(keep) {
   else if (a === 'u') vUser(b);
   else if (a === 'import') vImport();
   else if (a === 'friends') vFriends();
+  else if (a === 'work') vWork(b);
+  else if (a === 'carnet') vCarnet();
   else vHome();
   renderNav();
   window.scrollTo(0, keep ? y : 0);
@@ -652,7 +654,7 @@ function route(keep) {
 function refresh(views) { if (views.includes(curView)) route(true); }
 window.addEventListener('hashchange', () => route(false));
 function renderNav() {
-  const n = $('#nav'), cv = curView === 'pl' ? 'library' : curView === 'artist' ? 'search' : curView === 'new' || curView === 'inbox' || curView === 'u' || curView === 'friends' ? 'home' : curView === 'import' ? 'library' : curView;
+  const n = $('#nav'), cv = curView === 'pl' ? 'library' : curView === 'artist' ? 'search' : curView === 'new' || curView === 'inbox' || curView === 'u' || curView === 'friends' ? 'home' : curView === 'import' || curView === 'work' || curView === 'carnet' ? 'library' : curView;
   n.innerHTML = [['home', '#/', 'home'], ['search', '#/search', 'search'], ['library', '#/library', 'library_music']]
     .map(([k, h, ic]) => `<a href="${h}" class="${cv === k ? 'on' : ''}">${icon(ic)}${esc(t(k))}</a>`).join('');
   // le menu du bas reste visible au-dessus du lecteur : le toucher ferme le lecteur et ouvre la page
@@ -1626,7 +1628,7 @@ function vHome() {
 }
 
 /* ---------- Vos goûts : titres passés, « ne plus proposer », synchronisation ---------- */
-var SYNC_KEYS = ['hist', 'plays', 'taste', 'ban', 'sort', 'order', 'plOrder', 'covers', 'libSort', 'flowMode', 'plPriv', 'flowOff', 'plUsed', 'avoidLive', 'lang', 'savedPl', 'searches', 'moods', 'follows', 'musician', 'instr', 'musLists', 'musDefault'];
+var SYNC_KEYS = ['hist', 'plays', 'taste', 'ban', 'sort', 'order', 'plOrder', 'covers', 'libSort', 'flowMode', 'plPriv', 'flowOff', 'plUsed', 'avoidLive', 'lang', 'savedPl', 'searches', 'moods', 'follows', 'musician', 'instr', 'musLists', 'musDefault', 'works'];
 var syncApplying = false, syncTimer = 0, syncDirty = false;
 function scheduleSync() { syncDirty = true; clearTimeout(syncTimer); syncTimer = setTimeout(pushTaste, 15000); }
 function pushTaste() {
@@ -1656,6 +1658,7 @@ async function pullTaste() {
     const bl = LS.get('ban', { v: [], a: [] }), br = R.ban || { v: [], a: [] };
     (br.v || []).forEach(x => { if (!bl.v.some(y => y.vid === x.vid)) bl.v.push(x); }); (br.a || []).forEach(x => { if (!bl.a.some(y => y.k === x.k)) bl.a.push(x); });
     LS.set('ban', bl);
+    mergeWorks(R.works); // carnet du musicien
     if (remoteNewer) ['sort', 'order', 'plOrder', 'covers', 'libSort', 'flowMode', 'plPriv', 'flowOff', 'avoidLive', 'lang', 'savedPl', 'searches', 'moods', 'follows', 'musician', 'instr', 'musLists', 'musDefault'].forEach(k => { if (R[k] != null) LS.set(k, R[k]); });
   } finally { syncApplying = false; }
   try { localStorage.setItem('mixo.syncTs', JSON.stringify(Math.max(R.ts, localTs))); } catch (e) {}
@@ -1880,7 +1883,7 @@ async function listNext(n = 25) {
   return out;
 }
 function prepareAhead() {
-  if (!P.ready || P.cued || !P.q.length) return;
+  if (!P.ready || P.cued || !P.q.length || (P.q[P.i] || {}).wk) return;
   // longue liste : le lecteur ne connaît qu'une partie des titres, on avance la fenêtre avant d'en atteindre le bout
   const k = kOf(P.i);
   if (k >= 0 && k >= P.clen - 3 && qAt(P.clen - 1) < P.q.length - 1) growChunk();
@@ -2060,6 +2063,7 @@ function vLibrary() {
   h += `<button class="musq lib${isMusician() ? ' on' : ''}" id="lib-musq">${icon('music_note')}<span>${esc(t('musQuick'))}</span><span class="sw${isMusician() ? ' on' : ''}"></span></button>`;
   if (isMusician()) {
     const ML = LS.get('musLists', {});
+    h += bookCard();
     h += `<div class="chips musl">` + ['backing', 'tuto', 'lesson', 'karaoke', 'sheet'].map(m => {
       const e = ML[m] || {}, p = e.id && (S.playlists || []).find(x => x.id === e.id);
       return `<button class="chip${p ? '' : ' off'}" data-musl="${m}">${icon(MUS_ICON[m] || 'queue_music')}<span>${esc(e.name || t('musList_' + m))}</span>${p ? `<small>${p.count || 0}</small>` : ''}</button>`;
@@ -2612,6 +2616,7 @@ function trackSheet(tr, from) {
     `<button class="opt" data-k="add">${icon('playlist_add')}<span class="lb">${esc(t('addTo'))}</span></button>` +
     (P.q.length && tr.vid ? `<button class="opt" data-k="next">${icon('queue_play_next')}<span class="lb">${esc(t('playNext'))}</span></button>` : '') +
     (inOwn ? `<button class="opt" data-k="rm">${icon('playlist_remove')}<span class="lb">${esc(t('removeFrom'))}</span></button>` : '') +
+    (tr.vid ? `<button class="opt" data-k="work">${icon('music_note')}<span class="lb">${esc(t('wkGo'))}<small>${esc(t('wkGoSub'))}</small></span></button>` : '') +
     `<button class="opt" data-k="artist">${icon('person')}<span class="lb">${esc(t('artistGo'))}</span></button>` +
     `<button class="opt" data-k="mix">${icon('all_inclusive')}<span class="lb">${esc(t('mixGo'))}</span></button>` +
     `<button class="opt" data-k="banv">${icon('block')}<span class="lb">${esc(t('banT'))}</span></button>` +
@@ -2626,6 +2631,7 @@ function trackSheet(tr, from) {
       else if (b.dataset.k === 'add') afterNav(() => addToSheet(tr));
       else if (b.dataset.k === 'rm') removeFrom(tr, from.id);
       else if (b.dataset.k === 'next') playNext(tr);
+      else if (b.dataset.k === 'work') afterNav(() => goWork(tr));
       else if (b.dataset.k === 'artist') afterNav(() => goArtist(tr));
       else if (b.dataset.k === 'album') afterNav(() => goAlbum(tr));
       else if (b.dataset.k === 'mix') startMix(tr);
@@ -3439,7 +3445,7 @@ async function fallbackMix(seed, from) {
 // Reprise : la lecture en cours (titre, position, suite de la liste) est gardée sur le téléphone
 function saveNow(pos) {
   if (!P.q.length || P.i < 0) return;
-  const a = Math.max(0, P.i - 20), q = P.q.slice(a, P.i + 180).map(x => ({ vid: x.vid, title: x.title, artist: x.artist, th: x.th, ch: x.ch, chName: x.chName, dur: x.dur, raw: x.raw }));
+  const a = Math.max(0, P.i - 20), q = P.q.slice(a, P.i + 180).map(x => ({ vid: x.vid, title: x.title, artist: x.artist, th: x.th, ch: x.ch, chName: x.chName, dur: x.dur, raw: x.raw, wk: x.wk, wkT: x.wkT }));
   LS.set('now', { q, i: P.i - a, from: P.from, t: pos != null ? pos : (P.ready && !P.cued && P.yt.getCurrentTime ? P.yt.getCurrentTime() : P.cued ? P.restoreT : ((LS.get('now', {}) || {}).t || 0)), shuf: P.shuf });
 }
 function restoreNow() {
@@ -3573,10 +3579,12 @@ function onYTState(e) {
     if ((P.rate || 1) !== 1) { try { if (P.yt.getPlaybackRate() !== P.rate) P.yt.setPlaybackRate(P.rate); } catch (e) {} }
     if (P.q[P.i + 1] && !P.q[P.i + 1].vid) findAhead(P.i + 1);
     prepareAhead();
-    if (tr && P.counted !== P.i + tr.vid) { P.counted = P.i + tr.vid; noteListen(P.cur); P.cur = { tr, max: 0, dur: tr.dur || 0 }; countPlay(tr); }
+    if (tr && P.counted !== P.i + tr.vid) { P.counted = P.i + tr.vid; noteListen(P.cur); const aid = tr.wk && tr.wk !== tr.vid; P.cur = aid ? null : { tr, max: 0, dur: tr.dur || 0 }; if (!aid) countPlay(tr); } // les backing tracks et tutos ne comptent pas dans vos goûts
     updateNow(); markRows(); saveNow();
   } else if (st === 2) { if (autoResume()) return; P.playing = false; updatePlayBtns(); markRows(); saveNow(); }
   else if (st === 0 && P.sleepEnd) { sleepNow(); }
+  else if (st === 0 && loopEnded()) { /* boucle de travail : on repart au début du passage */ }
+  else if (st === 0 && P.q[P.i] && P.q[P.i].wk) { P.yt.seekTo(0); P.yt.playVideo(); } // backing track, tuto… : on rejoue le même
   else if (st === 0) {
     const last = P.yt.getPlaylistIndex() === P.clen - 1;
     if (P.rep === 'one') { P.yt.seekTo(0); P.yt.playVideo(); return; }
@@ -3850,6 +3858,7 @@ function updateNow() {
   $('#p-art2').style.visibility = '';
   nl.innerHTML = `<h5>${esc(t('upNext'))}</h5>` + nx.map((x, k) => trackRow(x, P.i + 1 + k).replace(/<button class="ibtn lkb[\s\S]*?<\/button><button class="ibtn" data-act="more">[\s\S]*?<\/button>/, '')).join('');
   nl.onclick = e => { const r = e.target.closest('.tr'); if (!r) return; const j = +r.dataset.i; P.skip = true; const kc = P.ready ? kOf(j) : -1; P.i = j; updateNow(); if (kc >= 0) P.yt.playVideoAt(kc); else loadChunk(j, 0); };
+  paintMusRow();
   appState();
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({ title: tr.title, artist: tr.artist, album: 'Mixo', artwork: [{ src: `https://i.ytimg.com/vi/${tr.vid}/hqdefault.jpg`, sizes: '480x360', type: 'image/jpeg' }] });
@@ -3960,6 +3969,10 @@ function bindPlayer() {
 // Paroles dans Mixo (lrclib.net, gratuit) : elles défilent avec la chanson, un toucher sur une ligne y va
 const lyClean = x => String(x || '').replace(/[\(\[][^\)\]]*[\)\]]/g, ' ').replace(/\b(official|video|audio|lyrics?|clip|hd|4k|remaster(ed)?|visuali[sz]er)\b/gi, ' ').replace(/\s*[-–|].*$/, '').replace(/\s+/g, ' ').trim();
 async function lyFetch(tr) {
+  if (tr.wk && tr.wk !== tr.vid) { // backing track ou tuto : paroles du morceau d'origine, sans défilement (le minutage n'est pas le même)
+    const o = await lyFetch(Object.assign({ vid: tr.wk }, tr.wkT));
+    return o.s && !o.p ? Object.assign({}, o, { s: '', p: o.s.replace(/^\[[^\]]*\]\s*/gm, '') }) : Object.assign({}, o, { s: '' });
+  }
   const c = memGet('lyrics', tr.vid, 30 * 864e5); if (c) return c;
   const a = lyClean(tr.artist).split(/,| feat\.? | ft\.? | & | x /i)[0].trim(), ti = lyClean(tr.title);
   let j = null;
