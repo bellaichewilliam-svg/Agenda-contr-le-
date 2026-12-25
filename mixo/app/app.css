@@ -429,7 +429,7 @@ h2.sec.hs button .ms{font-size:22px}
 .nwhead div{flex:1;min-width:0}
 .nwhead h2{font-size:24px;font-weight:800;letter-spacing:-.5px}
 .nwhead span{display:block;font-size:13px;color:var(--tx2);margin-top:3px;line-height:1.35}
-.sec.hs .seeall{font-size:13px;font-weight:600;color:var(--tx2)}
+h2.sec.hs .seeall{width:auto;height:auto;min-height:40px;border-radius:0;padding:0 0 0 14px;font-size:13px;font-weight:600;white-space:nowrap;color:var(--tx2)}
 .card.nwc{position:relative}
 .card.nwc .nwb{position:absolute;top:8px;inset-inline-start:8px;z-index:2;background:var(--ac);color:#0B0B0E!important;font-size:11px!important;font-weight:700;padding:3px 8px;border-radius:9px;margin:0!important}
 .card.sk{height:180px;border-radius:10px;background:var(--s1)}

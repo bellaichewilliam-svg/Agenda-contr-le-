@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.38';
+const VERSION = '2.39';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2909,7 +2909,7 @@ async function goAlbum(tr) {
     if (!a) {
       const tp = await resolveTopic(tr).catch(() => null); if (tp && tp.ch) ch = tp.ch;
       if (!album && tp && tp.vid) { const j = await yt('videos', { part: 'snippet', id: tp.vid }); album = albumOf(j.items && j.items[0] && j.items[0].snippet.description); }
-      if (album && ch) hit = albumAmong(artistCache[ch] || memGet('artist8', ch, 3 * 864e5) || await loadArtist(ch, tr.artist), album);
+      if (album && ch) hit = albumAmong(artistCache[ch] || memGet('artist9', ch, 3 * 864e5) || await loadArtist(ch, tr.artist), album);
       if (hit) return open(hit.id);
     }
     if (!a) return toast(t('albumNone'));
@@ -2964,6 +2964,18 @@ function albumOf(desc) {
   const k = L.findIndex(x => / · /.test(x)); if (k < 0) return '';
   for (let j = k + 1; j < Math.min(L.length, k + 4); j++) { const x = L[j]; if (!x) continue; if (/^(℗|©|Released on|Auto-generated|Producer|Composer)/i.test(x)) return ''; return x.slice(0, 120); }
   return '';
+}
+// les autres artistes du titre, écrits par YouTube Music sous la forme « Titre · Artiste · Invité »
+function featOf(desc, chName) {
+  const l = String(desc || '').startsWith('Provided to YouTube') ? String(desc).split('\n').map(x => x.trim()).find(x => / · /.test(x)) : ''; if (!l) return '';
+  const me = norm(String(chName || '').replace(/\s*-\s*Topic$/i, ''));
+  return l.split(' · ').slice(1).map(x => x.trim()).filter(x => x && norm(x) !== me).slice(0, 4).join(', ');
+}
+// le nom de l'artiste en entier dans un texte (« H.E.R » = « H.E.R. », mais pas « her » dans « others »)
+function nameIn(name) {
+  const na = norm(name).trim().replace(/\.$/, '');
+  const re = new RegExp('(^|[^\\p{L}\\p{N}])' + na.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^\\p{L}\\p{N}])', 'u');
+  return str => !!na && re.test(norm(str));
 }
 // albums reconstitués à partir des titres de l'artiste (mêmes pochettes = même album) quand YouTube ne les donne pas
 const albKey = (name, artist) => { let k = norm(name).replace(/[(\[][^)\]]*(album|deluxe|playlist)[^)\]]*[)\]]/g, '').replace(/\b(full )?album\b/g, '').trim(); const na = norm(artist); if (k.startsWith(na + ' - ')) k = k.slice(na.length + 3); return k.replace(/^['"‘’“”\s]+|['"‘’“”\s]+$/g, '') || norm(name); };
@@ -3022,7 +3034,7 @@ const artistCache = {};
 // car la recherche coupe la description, là où sont écrits l'album et l'année.
 async function channelTracks(ch, uploads, pages, base) {
   const u = await uploadsOf(uploads, pages);
-  const out = (u.items || []).filter(x => x.snippet.videoOwnerChannelTitle).map((x, i) => mkTrack(x.contentDetails.videoId, x.snippet.title, x.snippet.videoOwnerChannelTitle, thumb(x.snippet), { added: Date.parse(x.snippet.publishedAt) || 0, pos: base + i, ch, album: albumOf(x.snippet.description), year: yearOf(x.snippet.description, x.snippet.publishedAt) }));
+  const out = (u.items || []).filter(x => x.snippet.videoOwnerChannelTitle).map((x, i) => mkTrack(x.contentDetails.videoId, x.snippet.title, x.snippet.videoOwnerChannelTitle, thumb(x.snippet), { added: Date.parse(x.snippet.publishedAt) || 0, pos: base + i, ch, album: albumOf(x.snippet.description), feat: featOf(x.snippet.description, x.snippet.videoOwnerChannelTitle), year: yearOf(x.snippet.description, x.snippet.publishedAt) }));
   if (out.length) return out;
   let raw = [];
   const lf = await yt('playlistItems', { part: 'snippet,contentDetails', playlistId: 'UULF' + ch.slice(2), maxResults: 50 }).catch(() => ({ items: [] }));
@@ -3046,7 +3058,7 @@ async function channelTracks(ch, uploads, pages, base) {
   const res = ids.map((id, i) => {
     const f = full.get(id), s = f ? f.snippet : raw.find(x => x.id === id).s;
     if (f && f.status && f.status.embeddable === false) return null;
-    return mkTrack(id, decodeHTML(s.title), s.videoOwnerChannelTitle || s.channelTitle, thumb(s), Object.assign({ added: Date.parse(s.publishedAt) || 0, pos: base + i, ch, album: f ? albumOf(s.description) : '', year: yearOf(s.description, s.publishedAt) }, f && f.contentDetails ? { dur: iso(f.contentDetails.duration) } : {}));
+    return mkTrack(id, decodeHTML(s.title), s.videoOwnerChannelTitle || s.channelTitle, thumb(s), Object.assign({ added: Date.parse(s.publishedAt) || 0, pos: base + i, ch, album: f ? albumOf(s.description) : '', feat: f ? featOf(s.description, s.channelTitle) : '', year: yearOf(s.description, s.publishedAt) }, f && f.contentDetails ? { dur: iso(f.contentDetails.duration) } : {}));
   }).filter(Boolean);
   res.partial = partial; return res;
 }
@@ -3089,6 +3101,12 @@ async function loadArtist(ch, name) {
     const oc = (sr.items || []).find(x => x.snippet.channelId !== ch && norm(decodeHTML(x.snippet.channelTitle || '')).replace(/\s*vevo$/, '').trim() === na);
     if (oc) {
       const oj = await yt('playlists', { part: 'snippet,contentDetails', channelId: oc.snippet.channelId, maxResults: 50 }).catch(() => ({ items: [] }));
+      // ses clips et titres sortis seulement là (sans ceux qu'on a déjà ; il faut « Artiste - Titre » pour écarter les vidéos sans musique)
+      const ou = await uploadsOf('UU' + oc.snippet.channelId.slice(2), 3), ks = new Set(a.tracks.map(dupKey2)), inA = nameIn(a.name);
+      (ou.items || []).filter(x => x.snippet.videoOwnerChannelTitle && / [-–] /.test(x.snippet.title) && inA(x.snippet.title)).forEach((x, i) => {
+        const tr = mkTrack(x.contentDetails.videoId, x.snippet.title, x.snippet.videoOwnerChannelTitle, thumb(x.snippet), { added: Date.parse(x.snippet.publishedAt) || 0, pos: 2000 + i, ch: oc.snippet.channelId, album: '', year: yearOf(x.snippet.description, x.snippet.publishedAt) }), k = dupKey2(tr);
+        if (junk(tr) || ks.has(k)) return; ks.add(k); a.tracks.push(tr);
+      });
       (oj.items || []).forEach(p => { if (!a.albums.some(q => q.id === p.id)) a.albums.push({ id: p.id, name: decodeHTML(p.snippet.title).replace(/^Album\s*[-·:]\s*/i, ''), th: thumb(p.snippet), count: p.contentDetails.itemCount, chName: a.name, own: false }); });
     }
   }
@@ -3109,7 +3127,7 @@ async function loadArtist(ch, name) {
   // listes toujours sans nom ni image (supprimées, privées ou vides chez YouTube) : on ne les montre pas
   a.albums = a.albums.filter(p => p.name && p.name.trim() && (p.album || p.count !== 0)).map(p => (!p.th || /no_thumbnail/.test(p.th)) ? Object.assign(p, { th: a.av || '' }) : p);
   a.albums.forEach(p => S.plMeta[p.id] = p);
-  artistCache[ch] = a; if (!partial && (a.tracks.length || a.albums.length)) memSet('artist8', ch, a, 25);
+  artistCache[ch] = a; if (!partial && (a.tracks.length || a.albums.length)) memSet('artist9', ch, a, 25);
   return a;
 }
 async function vArtist(ch, name) {
@@ -3117,8 +3135,10 @@ async function vArtist(ch, name) {
   const back = `<div class="pl-top art-top"><button class="ibtn" onclick="history.length>1?history.back():location.hash='#/'">${icon('arrow_back')}</button></div>`;
   // « Dans votre bibliothèque » : seulement vos titres likés et VOS listes (pas les albums, listes d'amis ou la file de lecture)
   const myIds = new Set(myListIds());
-  const mine = [].concat(S.liked || [], ...Object.entries(S.items).filter(([id]) => myIds.has(id)).map(([, l]) => l)).filter((x, i, a) => x && (x.ch === ch || norm(x.artist) === norm(name)) && a.findIndex(y => y.vid === x.vid) === i);
-  if (!artistCache[ch]) { const mc = memGet('artist8', ch, 3 * 864e5); if (mc && ((mc.tracks || []).length || (mc.albums || []).length)) { mc.albums = (mc.albums || []).filter(p => p.name && p.name.trim() && !/no_thumbnail/.test(p.th || '')); artistCache[ch] = mc; mc.albums.forEach(p => S.plMeta[p.id] = p); } }
+  const inName = nameIn(name); // aussi les duos et les invités (« Daniel Caesar feat. H.E.R. »)
+  const mine = [].concat(S.liked || [], ...Object.entries(S.items).filter(([id]) => myIds.has(id)).map(([, l]) => l)).filter((x, i, a) => x && (x.ch === ch || inName(x.artist) || inName(x.chName) || (!/^[\p{L}]{1,4}$/u.test(name) && inName(x.title))) && a.findIndex(y => y.vid === x.vid) === i)
+    .filter((x, i, l) => l.findIndex(y => dupKey2(y) === dupKey2(x)) === i);
+  if (!artistCache[ch]) { const mc = memGet('artist9', ch, 3 * 864e5); if (mc && ((mc.tracks || []).length || (mc.albums || []).length)) { mc.albums = (mc.albums || []).filter(p => p.name && p.name.trim() && !/no_thumbnail/.test(p.th || '')); artistCache[ch] = mc; mc.albums.forEach(p => S.plMeta[p.id] = p); } }
   if (!artistCache[ch]) {
     v.innerHTML = back + `<div class="ahead"><h1>${esc(name)}</h1></div>` + loadingBox();
     try { await loadArtist(ch, name); }
@@ -3130,33 +3150,36 @@ async function vArtist(ch, name) {
   const from = { type: 'artist', name: a.name };
   let h = back + `<div class="ahead">${a.av ? `<img src="${esc(a.av)}" alt="">` : ''}<h1>${esc(a.name)}</h1>${a.subs ? `<span>${esc(t('subs', fmtN(a.subs)))}</span>` : ''}</div>` +
     `<div class="pact"><button class="follow${isFollowed(ch) ? ' on' : ''}" id="ar-fol">${esc(isFollowed(ch) ? t('following') : t('follow'))}</button><span class="sp"></span><button class="ibtn" id="ar-shuf">${icon('shuffle')}</button><button class="btnplay" id="ar-play">${PLAY_SVG}</button></div>`;
-  if (mine.length) h += `<h2 class="sec">${esc(t('inYourLib'))}</h2><div id="ar-mine"></div>`;
+  const open = S.artAll && S.artAll.ch === ch ? S.artAll : (S.artAll = { ch }); // rubriques dépliées par « Tout voir »
+  if (mine.length) h += `<h2 class="sec hs"><span>${esc(t('inYourLib'))} <small class="cnt">${mine.length}</small></span>${mine.length > 5 && !open.mine ? `<button class="seeall" id="ar-mine-all">${esc(t('seeAll'))}</button>` : ''}</h2><div id="ar-mine"></div>`;
   // titres classés par année (le plus récent d'abord) ; les sorties de l'année et de l'an dernier en « Nouveautés »
   const yNow = new Date().getFullYear();
   const byYear = a.tracks.slice().sort((x, y) => (y.year || 0) - (x.year || 0) || (y.added || 0) - (x.added || 0));
   const fresh = byYear.filter(x => x.year && x.year >= yNow - 1).slice(0, 10);
   if (fresh.length) h += `<h2 class="sec">${esc(t('newTitle'))}</h2><div id="ar-new"></div>`;
-  { const va = virtualAlbums(a), real = (a.albums || []).filter(p => !p.virtual); // les vrais albums d'abord (le plus récent en tête), puis les autres listes
-    a.albums = real.concat(va).map((p, i) => [p, i]).sort(([x, i], [y, j]) => (y.album ? 1 : 0) - (x.album ? 1 : 0) || (x.album ? (y.year || 0) - (x.year || 0) : 0) || i - j).map(z => z[0]); a.albums.forEach(p => S.plMeta[p.id] = p); }
-  if (a.albums.length) {
-    const showAll = S.artAll === ch, alb = showAll ? a.albums : a.albums.slice(0, 6);
-    h += `<h2 class="sec hs">${esc(t('albums'))} <small class="cnt">${a.albums.length}</small>${a.albums.length > 6 && !showAll ? `<a class="seeall" id="ar-all">${esc(t('seeAll'))}</a>` : ''}</h2><div class="agrid">` +
-      alb.map(p => `<a class="acard" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><b>${esc(p.name)}</b><span>${esc((p.year ? p.year + ' · ' : '') + (p.count ? t('tracks', p.count) : t('qAlb')))}</span></a>`).join('') + `</div>`;
-  }
+  // trois rubriques : les vrais albums, les singles et participations (1 à 4 titres), puis les listes de l'artiste
+  const va = virtualAlbums(a, 1), real = (a.albums || []).filter(p => !p.virtual), byY = (x, y) => (y.year || 0) - (x.year || 0) || (y.count || 0) - (x.count || 0);
+  const big = p => /^OLAK5uy_/.test(p.id) && !p.count ? true : p.count > 4;
+  va.concat(real).forEach(p => S.plMeta[p.id] = p);
+  const albs = real.filter(p => p.album && big(p)).concat(va.filter(big)).sort(byY), sing = real.filter(p => p.album && !big(p)).concat(va.filter(p => !big(p))).sort(byY), lists = real.filter(p => !p.album);
+  const card = p => `<a class="acard" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><b>${esc(p.name)}</b><span>${esc((p.year ? p.year + ' · ' : '') + (p.count ? t('tracks', p.count) : t('qAlb')))}</span></a>`;
+  const secs = { alb: [t('albOnly'), albs, 6], sing: [t('albSing'), sing, 4], list: [t('albLists'), lists, 4] };
+  const secHtml = k => { const [ti, l, n] = secs[k]; return !l.length ? '' : `<h2 class="sec hs"><span>${esc(ti)} <small class="cnt">${l.length}</small></span>${l.length > n && !open[k] ? `<button class="seeall" data-all="${k}">${esc(t('seeAll'))}</button>` : ''}</h2><div class="agrid" id="ar-g-${k}">${(open[k] ? l : l.slice(0, n)).map(card).join('')}</div>`; };
+  h += secHtml('alb');
   if (a.tracks.length) h += `<h2 class="sec">${esc(t('artistTitles'))}</h2><div id="ar-tr"></div>`;
-  h += `<div id="ar-feat"></div>`;
+  h += `<div id="ar-feat"></div>` + secHtml('sing') + secHtml('list');
   if (!mine.length && !a.tracks.length && !a.albums.length) h += `<div class="center">${esc(t('noResult'))}</div>`;
   v.innerHTML = h;
   fillFeats(ch, a, from);
-  const aa = $('#ar-all'); if (aa) aa.onclick = () => { S.artAll = ch; route(true); };
+  v.querySelectorAll('[data-all]').forEach(b => b.onclick = () => { const k = b.dataset.all; open[k] = 1; $('#ar-g-' + k).innerHTML = secs[k][1].map(card).join(''); b.outerHTML = ''; });
   $('#ar-fol').onclick = () => { toggleFollow({ ch, name: a.name, th: a.av }); const on = isFollowed(ch); const b = $('#ar-fol'); b.classList.toggle('on', on); b.textContent = on ? t('following') : t('follow'); };
-  const bm = $('#ar-mine'); if (bm) { bm.innerHTML = mine.map((x, i) => trackRow(x, i)).join(''); bindRows(bm, mine, from); }
+  const bm = $('#ar-mine'); if (bm) { const mx = 5, dm = all => { bm.innerHTML = (all ? mine : mine.slice(0, mx)).map((x, i) => trackRow(x, i)).join(''); bindRows(bm, mine, from); };
+    dm(open.mine); const mb = $('#ar-mine-all'); if (mb) mb.onclick = () => { open.mine = 1; dm(true); mb.outerHTML = ''; }; }
   const bn = $('#ar-new'); if (bn) { bn.innerHTML = fresh.map((x, i) => trackRow(x, i)).join(''); bindRows(bn, fresh, from); }
   const bt = $('#ar-tr'); if (bt) {
-    const shown = S.artAllT === ch ? byYear : byYear.slice(0, 40); let last = -1;
-    bt.innerHTML = shown.map((x, i) => { const y = x.year || 0, head = y && y !== last ? `<h3 class="yr">${y}</h3>` : ''; last = y; return head + trackRow(x, i); }).join('');
-    bindRows(bt, byYear, from); // la lecture continue sur tous les titres de l'artiste
-    if (shown.length < byYear.length) { bt.insertAdjacentHTML('afterend', `<button class="opt allt" id="ar-allt">${icon('expand_more')}<span class="lb">${esc(t('allTitles', byYear.length))}</span></button>`); $('#ar-allt').onclick = () => { S.artAllT = ch; route(true); }; }
+    const drawT = shown => { let last = -1; bt.innerHTML = shown.map((x, i) => { const y = x.year || 0, head = y && y !== last ? `<h3 class="yr">${y}</h3>` : ''; last = y; return head + trackRow(x, i); }).join('');
+    bindRows(bt, byYear, from); }; const shown = open.tr ? byYear : byYear.slice(0, 15); drawT(shown); // la lecture continue sur tous les titres de l'artiste
+    if (shown.length < byYear.length) { bt.insertAdjacentHTML('afterend', `<button class="opt allt" id="ar-allt">${icon('expand_more')}<span class="lb">${esc(t('allTitles', byYear.length))}</span></button>`); $('#ar-allt').onclick = e => { open.tr = 1; drawT(byYear); e.currentTarget.outerHTML = ''; }; }
   }
   const playable = mine.concat(a.tracks.filter(x => !mine.some(y => y.vid === x.vid)));
   $('#ar-play').onclick = () => playList(playable, 0, from);
@@ -3165,32 +3188,35 @@ async function vArtist(ch, name) {
 // Featurings : les titres où l'artiste chante avec d'autres (dans vos listes d'abord, puis sur YouTube, mémoire partagée)
 async function fillFeats(ch, a, from) {
   const box = $('#ar-feat'); if (!box) return;
-  const na = norm(a.name), has = str => norm(str || '').includes(na);
+  const has = nameIn(a.name);
   // featuring : l'artiste avec quelqu'un d'autre, quelle que soit l'écriture (feat., ft., with, &, x, duet, « , »)
   const sep = /(\bfeat\.?|\bft\.?|\bfeaturing\b|\bwith\b|\bduet\b|\bavec\b|&|\bx\b|,|\band\b|\bet\b)/i;
   const isFeat = x => {
     const ar = norm(x.artist || ''), ti = norm(x.title || ''), all = ar + ' ' + ti;
-    if (!all.includes(na)) return false;
-    if (ar && !ar.includes(na)) return true; // titre d'un autre artiste où il apparaît
+    if (x.feat) return true;
+    if (!has(all)) return false;
+    if (ar && !has(ar)) return true; // titre d'un autre artiste où il apparaît
     return sep.test(String(x.artist || '')) || /[(\[]\s*(feat|ft|featuring|with|avec)\b/i.test(String(x.title || '')) || /\b(feat\.?|ft\.?|featuring|duet with|with)\s/i.test(String(x.title || ''));
   };
   const seen = new Set((a.tracks || []).filter(x => !isFeat(x)).map(x => x.vid));
   const myIds = new Set(myListIds());
   const lib = [].concat(S.liked || [], ...Object.entries(S.items).filter(([id]) => myIds.has(id)).map(([, l]) => l)).filter(x => x && x.vid && isFeat(x) && !seen.has(x.vid) && seen.add(x.vid));
-  const own = (a.tracks || []).filter(x => isFeat(x) && !lib.some(y => y.vid === x.vid));
+  const own = (a.tracks || []).filter(x => isFeat(x) && !lib.some(y => y.vid === x.vid)).map(x => x.feat ? Object.assign({}, x, { artist: [a.name, ...x.feat.split(', ')].filter((n, i, l) => l.indexOf(n) === i).join(', ') }) : x);
   let yt0 = [];
   try {
-    // deux recherches (gardées pour tout le monde) : « feat » et « duo / avec »
-    const rs = await Promise.all([a.name + ' feat', a.name + ' duet with'].map(q => yt('search', { part: 'snippet', type: 'video', videoCategoryId: '10', maxResults: 50, q }).catch(() => ({ items: [] }))));
+    // deux recherches (gardées pour tout le monde), le nom entre guillemets
+    const rs = await Promise.all(['"feat. ' + a.name + '"', '"' + a.name + '" feat ft'].map(q => yt('search', { part: 'snippet', type: 'video', videoCategoryId: '10', maxResults: 50, q }).catch(() => ({ items: [] }))));
     const sr = { items: [].concat(...rs.map(r => r.items || [])) };
     yt0 = (sr.items || []).map(p => mkTrack(p.id.videoId, decodeHTML(p.snippet.title), p.snippet.channelTitle, thumb(p.snippet), { ch: p.snippet.channelId }))
       .filter(x => x.vid && isFeat(x) && !isLive(x) && !isBanned(x) && !seen.has(x.vid) && seen.add(x.vid));
   } catch (e) {}
-  const keys = new Set(), list = lib.concat(own, yt0).filter(x => { const k = dupKey(x); if (keys.has(k)) return false; keys.add(k); return true; }).slice(0, 30);
+  const keys = new Set(), list = lib.concat(own, yt0).filter(x => { const k = dupKey2(x); if (keys.has(k)) return false; keys.add(k); return true; }).slice(0, 80);
   if (!list.length || !$('#ar-feat')) return;
-  box.innerHTML = `<h2 class="sec">${esc(t('feats'))} <small class="cnt">${list.length}</small></h2><div id="ar-feat-l"></div>`;
-  const l = $('#ar-feat-l'); l.innerHTML = list.slice(0, 12).map((x, i) => trackRow(x, i)).join('');
-  bindRows(l, list, Object.assign({}, from, { name: from.name + ' · ' + t('feats') }));
+  const open = S.artAll && S.artAll.ch === ch ? S.artAll : {}, max = 10;
+  box.innerHTML = `<h2 class="sec hs"><span>${esc(t('feats'))} <small class="cnt">${list.length}</small></span>${list.length > max && !open.feat ? `<button class="seeall" id="ar-feat-all">${esc(t('seeAll'))}</button>` : ''}</h2><div id="ar-feat-l"></div>`;
+  const l = $('#ar-feat-l'), draw = all => { l.innerHTML = (all ? list : list.slice(0, max)).map((x, i) => trackRow(x, i)).join(''); bindRows(l, list, Object.assign({}, from, { name: from.name + ' · ' + t('feats') })); };
+  draw(open.feat);
+  const fb = $('#ar-feat-all'); if (fb) fb.onclick = () => { open.feat = 1; draw(true); fb.outerHTML = ''; };
 }
 const fmtN = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.', ',') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(n);
 

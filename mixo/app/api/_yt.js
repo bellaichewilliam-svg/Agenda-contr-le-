@@ -31,7 +31,7 @@ module.exports = async (req, res) => {
   if (path === 'playlistItems' && (!params.playlistId || /^(LL|WL|LM)$/.test(params.playlistId))) return S.json(res, 400, { error: 'private' });
   if (path === 'playlists' && params.id && !String(params.id).split(',').every(x => /^OLAK5uy_/.test(x))) return S.json(res, 400, { error: 'private' });
 
-  const clean = {}; Object.keys(params).sort().forEach(k => { const v = params[k]; if (v !== undefined && v !== null && v !== '') clean[k] = String(v).slice(0, 300); });
+  const clean = {}; Object.keys(params).sort().forEach(k => { const v = params[k]; if (v !== undefined && v !== null && v !== '') clean[k] = String(v).slice(0, k === 'id' ? 2500 : 300); });
   const key = 'yt:' + crypto.createHash('sha1').update(path + '?' + JSON.stringify(clean)).digest('base64url');
   try {
     const c = await DB.rpc('mixo_cache_get', { p_k: key });
