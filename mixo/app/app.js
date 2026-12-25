@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.37';
+const VERSION = '2.38';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -2900,7 +2900,18 @@ async function findAlbum(tr) {
 async function goAlbum(tr) {
   toast(t('albumSearch'));
   try {
+    const open = id => { closePlayer(true); location.hash = '#/pl/' + encodeURIComponent(id); };
+    // 1. l'artiste est déjà chargé : son album y est sûrement
+    let ch = tr.ch, album = tr.album || '';
+    let hit = albumAmong(artistCache[ch], album); if (hit) return open(hit.id);
+    // 2. la liste officielle de YouTube ; 3. sinon on reconstitue l'album avec les titres de l'artiste
     const a = await findAlbum(tr);
+    if (!a) {
+      const tp = await resolveTopic(tr).catch(() => null); if (tp && tp.ch) ch = tp.ch;
+      if (!album && tp && tp.vid) { const j = await yt('videos', { part: 'snippet', id: tp.vid }); album = albumOf(j.items && j.items[0] && j.items[0].snippet.description); }
+      if (album && ch) hit = albumAmong(artistCache[ch] || memGet('artist8', ch, 3 * 864e5) || await loadArtist(ch, tr.artist), album);
+      if (hit) return open(hit.id);
+    }
     if (!a) return toast(t('albumNone'));
     closePlayer(true); location.hash = '#/pl/' + encodeURIComponent(a.id);
   } catch (e) { if (e.message !== 'auth' && e.message !== 'quota') toast(t('albumNone')); }
@@ -2955,17 +2966,29 @@ function albumOf(desc) {
   return '';
 }
 // albums reconstitués à partir des titres de l'artiste (mêmes pochettes = même album) quand YouTube ne les donne pas
-function virtualAlbums(a) {
+const albKey = (name, artist) => { let k = norm(name).replace(/[(\[][^)\]]*(album|deluxe|playlist)[^)\]]*[)\]]/g, '').replace(/\b(full )?album\b/g, '').trim(); const na = norm(artist); if (k.startsWith(na + ' - ')) k = k.slice(na.length + 3); return k.replace(/^['"‘’“”\s]+|['"‘’“”\s]+$/g, '') || norm(name); };
+function virtualAlbums(a, min = 2) {
   const g = new Map();
-  (a.tracks || []).forEach(x => { if (!x.album) return; const k = norm(x.album); if (!g.has(k)) g.set(k, { name: x.album, tracks: [] }); g.get(k).tracks.push(x); });
-  const have = new Set((a.albums || []).map(p => norm(p.name)));
-  return [...g.entries()].filter(([k, v]) => v.tracks.length >= 2 && !have.has(k)).map(([k, v]) => {
-    const id = 'VA' + a.name.replace(/\W/g, '').slice(0, 12) + '_' + k.replace(/\W/g, '').slice(0, 30);
+  (a.tracks || []).forEach(x => { if (!x.album) return; const k = albKey(x.album, a.name); if (!g.has(k)) g.set(k, { name: x.album, tracks: [] }); g.get(k).tracks.push(x); });
+  const out = [];
+  g.forEach((v, k) => {
+    const year = Math.max(0, ...v.tracks.map(x => x.year || 0));
+    // la liste officielle du même album est gardée si elle est au moins aussi complète (elle a le bon ordre)
+    const off = (a.albums || []).find(p => !p.virtual && albKey(p.name, a.name) === k);
+    if (off && (/^OLAK5uy_/.test(off.id) || (off.count || 0) >= v.tracks.length)) { off.album = true; off.year = off.year || year; return; }
+    if (v.tracks.length < min) return;
+    const id = 'VA' + a.name.replace(/\W/g, '').slice(0, 12) + '_' + k.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 30);
     const list = v.tracks.slice().sort((x, y) => (x.pos || 0) - (y.pos || 0)).map((x, i) => Object.assign({}, x, { added: v.tracks.length - i, pos: i }));
-    const year = Math.max(0, ...list.map(x => x.year || 0));
     S.items[id] = list; S.plMeta[id] = { id, name: v.name, th: list[0].th, count: list.length, chName: a.name, own: false, album: true, virtual: true, year };
-    return S.plMeta[id];
-  }).sort((x, y) => (y.year || 0) - (x.year || 0) || y.count - x.count);
+    out.push(S.plMeta[id]);
+  });
+  return out.sort((x, y) => (y.year || 0) - (x.year || 0) || y.count - x.count);
+}
+// l'album de ce titre parmi ceux de son artiste (officiel ou reconstitué, même s'il n'a qu'un titre)
+function albumAmong(a, album) {
+  if (!a || !album) return null;
+  const k = albKey(album, a.name), v = virtualAlbums(a, 1);
+  return v.find(p => albKey(p.name, a.name) === k) || (a.albums || []).find(p => p.album && albKey(p.name, a.name) === k) || null;
 }
 // toutes les mises en ligne d'une chaîne (jusqu'à n pages de 50 ; 1 point par page, gardé pour tous)
 async function uploadsOf(pl, n) {
@@ -2994,72 +3017,112 @@ function artistName(chTitle, hint) {
   return n || h;
 }
 const artistCache = {};
+// titres d'une chaîne avec leur album et leur année. Beaucoup de chaînes « Topic » renvoient une liste vide :
+// on passe alors par la recherche (gardée pour tout le monde), puis on relit la fiche complète de chaque titre (1 point pour 50),
+// car la recherche coupe la description, là où sont écrits l'album et l'année.
+async function channelTracks(ch, uploads, pages, base) {
+  const u = await uploadsOf(uploads, pages);
+  const out = (u.items || []).filter(x => x.snippet.videoOwnerChannelTitle).map((x, i) => mkTrack(x.contentDetails.videoId, x.snippet.title, x.snippet.videoOwnerChannelTitle, thumb(x.snippet), { added: Date.parse(x.snippet.publishedAt) || 0, pos: base + i, ch, album: albumOf(x.snippet.description), year: yearOf(x.snippet.description, x.snippet.publishedAt) }));
+  if (out.length) return out;
+  let raw = [];
+  const lf = await yt('playlistItems', { part: 'snippet,contentDetails', playlistId: 'UULF' + ch.slice(2), maxResults: 50 }).catch(() => ({ items: [] }));
+  raw = (lf.items || []).filter(x => x.snippet.title !== 'Private video' && x.snippet.title !== 'Deleted video').map(x => ({ id: x.contentDetails.videoId, s: x.snippet }));
+  if (!raw.length) {
+    let tok;
+    for (let k = 0; k < 3; k++) {
+      const sv = await yt('search', Object.assign({ part: 'snippet', type: 'video', channelId: ch, order: 'date', maxResults: 50 }, tok ? { pageToken: tok } : {})).catch(() => null);
+      if (!sv) break;
+      raw = raw.concat((sv.items || []).map(x => ({ id: x.id.videoId, s: x.snippet })));
+      tok = sv.nextPageToken; if (!tok) break;
+    }
+  }
+  let partial = false; // fiches pas toutes lues (limite du jour) : on n'enregistre pas, pour réessayer plus tard
+  const full = new Map(), ids = [...new Set(raw.map(x => x.id))];
+  for (let k = 0; k < ids.length; k += 50) {
+    const j = await yt('videos', { part: 'snippet,contentDetails,status', id: ids.slice(k, k + 50).join(',') }).catch(() => null);
+    if (!j) partial = true;
+    ((j && j.items) || []).forEach(x => full.set(x.id, x));
+  }
+  const res = ids.map((id, i) => {
+    const f = full.get(id), s = f ? f.snippet : raw.find(x => x.id === id).s;
+    if (f && f.status && f.status.embeddable === false) return null;
+    return mkTrack(id, decodeHTML(s.title), s.videoOwnerChannelTitle || s.channelTitle, thumb(s), Object.assign({ added: Date.parse(s.publishedAt) || 0, pos: base + i, ch, album: f ? albumOf(s.description) : '', year: yearOf(s.description, s.publishedAt) }, f && f.contentDetails ? { dur: iso(f.contentDetails.duration) } : {}));
+  }).filter(Boolean);
+  res.partial = partial; return res;
+}
+// tout ce qu'on sait d'un artiste : infos, titres, albums (gardé en mémoire)
+async function loadArtist(ch, name) {
+  const j = await yt('channels', { part: 'snippet,contentDetails,statistics', id: ch });
+  const c = j.items && j.items[0]; if (!c) throw new Error('none');
+  const a = { name: artistName(c.snippet.title, name), av: (c.snippet.thumbnails.high || c.snippet.thumbnails.medium || {}).url, subs: +c.statistics.subscriberCount || 0, uploads: c.contentDetails.relatedPlaylists.uploads, tracks: [], albums: [] };
+  const isTopic = / - Topic$/i.test(c.snippet.title);
+  const [u, pl] = await Promise.all([
+    channelTracks(ch, a.uploads, 3, 0),
+    yt('playlists', { part: 'snippet,contentDetails', channelId: ch, maxResults: 50 }).then(async j => {
+      if (j.nextPageToken) { const j2 = await yt('playlists', { part: 'snippet,contentDetails', channelId: ch, maxResults: 50, pageToken: j.nextPageToken }).catch(() => ({ items: [] })); j.items = (j.items || []).concat(j2.items || []); }
+      return j;
+    }).catch(() => ({ items: [] }))
+  ]);
+  a.tracks = u; let partial = !!u.partial;
+  // pas de faux titres : directs terminés (« Live Stream »), premières, bandes-annonces, nom de chaîne en guise de titre
+  const junk = x => /\blive ?stream|\bdirect\b|\bpremi[eè]re\b|\btrailer\b|\bteaser\b|\bvevo\b|^#shorts/i.test(x.raw || x.title || '') || (!isTopic && norm(x.title).replace(/\W/g, '') === norm(c.snippet.title).replace(/\W/g, ''));
+  // chaîne des clips (VEVO, chaîne perso…) : on ajoute la chaîne officielle « Topic » de YouTube Music (tous les titres, avec leurs albums et années)
+  if (!isTopic) {
+    try {
+      const tch = await topicChannelOf(a.name);
+      if (tch && tch !== ch) {
+        const tt = await channelTracks(tch, 'UU' + tch.slice(2), 4, 1000); partial = partial || !!tt.partial;
+        const ks = new Set(tt.map(dupKey2));
+        a.tracks = tt.concat(a.tracks.filter(x => !ks.has(dupKey2(x)))); // la version « album » d'abord, les clips en plus
+      }
+    } catch (e) {}
+  }
+  // un même titre d'un même album n'est montré qu'une fois (YouTube donne la version normale et la version « clean »)
+  const once = new Set();
+  a.tracks = a.tracks.filter(x => { if (junk(x)) return false; if (!x.album) return true; const k = norm(x.title) + '|' + norm(x.album); return !once.has(k) && once.add(k); });
+  a.albums = (pl.items || []).map(p => ({ id: p.id, name: decodeHTML(p.snippet.title).replace(/^Album\s*[-·:]\s*/i, ''), th: thumb(p.snippet), count: p.contentDetails.itemCount, chName: a.name, own: false }));
+  // les albums officiels (listes « OLAK5uy_ » de YouTube Music) : la chaîne ne les liste pas toujours
+  const na = norm(a.name);
+  const sr = await yt('search', { part: 'snippet', type: 'playlist', maxResults: 50, q: a.name + ' album' }).catch(() => ({ items: [] }));
+  // page « Topic » : les albums sont souvent rangés sur la chaîne officielle du même nom (« H.E.R. » pour « H.E.R. - Topic »)
+  if (isTopic) {
+    const oc = (sr.items || []).find(x => x.snippet.channelId !== ch && norm(decodeHTML(x.snippet.channelTitle || '')).replace(/\s*vevo$/, '').trim() === na);
+    if (oc) {
+      const oj = await yt('playlists', { part: 'snippet,contentDetails', channelId: oc.snippet.channelId, maxResults: 50 }).catch(() => ({ items: [] }));
+      (oj.items || []).forEach(p => { if (!a.albums.some(q => q.id === p.id)) a.albums.push({ id: p.id, name: decodeHTML(p.snippet.title).replace(/^Album\s*[-·:]\s*/i, ''), th: thumb(p.snippet), count: p.contentDetails.itemCount, chName: a.name, own: false }); });
+    }
+  }
+  const found = (sr.items || []).filter(x => x.snippet.channelId === ch || (/^OLAK5uy_/.test(x.id.playlistId) && (norm(x.snippet.channelTitle || '').includes(na) || norm(x.snippet.title || '').includes(na) || / - Topic$/.test(x.snippet.channelTitle || ''))))
+    .map(x => ({ id: x.id.playlistId, name: decodeHTML(x.snippet.title).replace(/^Album\s*[-·:]\s*/i, ''), th: thumb(x.snippet), count: 0, chName: a.name, own: false, album: /^OLAK5uy_/.test(x.id.playlistId) }));
+  const names = new Set(a.albums.map(p => norm(p.name)));
+  found.forEach(p => { if (!names.has(norm(p.name)) && !a.albums.some(q => q.id === p.id)) { names.add(norm(p.name)); a.albums.push(p); } });
+  // les vrais albums d'abord, puis les autres listes de l'artiste
+  a.albums.sort((x, y) => (/^OLAK5uy_/.test(y.id) ? 1 : 0) - (/^OLAK5uy_/.test(x.id) ? 1 : 0));
+  // albums arrivés sans nom ou sans pochette : on redemande leurs infos à YouTube (1 point pour 50)
+  const holes = a.albums.filter(p => !(p.name && p.name.trim()) || !p.th || /no_thumbnail/.test(p.th));
+  if (holes.length) {
+    try {
+      const pj = await yt('playlists', { part: 'snippet,contentDetails', id: holes.slice(0, 50).map(p => p.id).join(','), maxResults: 50 });
+      (pj.items || []).forEach(x => { const p = holes.find(h => h.id === x.id); if (!p) return; p.name = decodeHTML(x.snippet.title || '').replace(/^Album\s*[-·:]\s*/i, ''); const th = thumb(x.snippet); if (th && !/no_thumbnail/.test(th)) p.th = th; p.count = (x.contentDetails || {}).itemCount || p.count; });
+    } catch (e) {}
+  }
+  // listes toujours sans nom ni image (supprimées, privées ou vides chez YouTube) : on ne les montre pas
+  a.albums = a.albums.filter(p => p.name && p.name.trim() && (p.album || p.count !== 0)).map(p => (!p.th || /no_thumbnail/.test(p.th)) ? Object.assign(p, { th: a.av || '' }) : p);
+  a.albums.forEach(p => S.plMeta[p.id] = p);
+  artistCache[ch] = a; if (!partial && (a.tracks.length || a.albums.length)) memSet('artist8', ch, a, 25);
+  return a;
+}
 async function vArtist(ch, name) {
   const v = $('#view');
   const back = `<div class="pl-top art-top"><button class="ibtn" onclick="history.length>1?history.back():location.hash='#/'">${icon('arrow_back')}</button></div>`;
   // « Dans votre bibliothèque » : seulement vos titres likés et VOS listes (pas les albums, listes d'amis ou la file de lecture)
   const myIds = new Set(myListIds());
   const mine = [].concat(S.liked || [], ...Object.entries(S.items).filter(([id]) => myIds.has(id)).map(([, l]) => l)).filter((x, i, a) => x && (x.ch === ch || norm(x.artist) === norm(name)) && a.findIndex(y => y.vid === x.vid) === i);
-  if (!artistCache[ch]) { const mc = memGet('artist7', ch, 3 * 864e5); if (mc && ((mc.tracks || []).length || (mc.albums || []).length)) { mc.albums = (mc.albums || []).filter(p => p.name && p.name.trim() && !/no_thumbnail/.test(p.th || '')); artistCache[ch] = mc; mc.albums.forEach(p => S.plMeta[p.id] = p); } }
+  if (!artistCache[ch]) { const mc = memGet('artist8', ch, 3 * 864e5); if (mc && ((mc.tracks || []).length || (mc.albums || []).length)) { mc.albums = (mc.albums || []).filter(p => p.name && p.name.trim() && !/no_thumbnail/.test(p.th || '')); artistCache[ch] = mc; mc.albums.forEach(p => S.plMeta[p.id] = p); } }
   if (!artistCache[ch]) {
     v.innerHTML = back + `<div class="ahead"><h1>${esc(name)}</h1></div>` + loadingBox();
-    try {
-      const j = await yt('channels', { part: 'snippet,contentDetails,statistics', id: ch });
-      const c = j.items && j.items[0]; if (!c) throw new Error('none');
-      const a = { name: artistName(c.snippet.title, name), av: (c.snippet.thumbnails.high || c.snippet.thumbnails.medium || {}).url, subs: +c.statistics.subscriberCount || 0, uploads: c.contentDetails.relatedPlaylists.uploads, tracks: [], albums: [] };
-      const [u, pl] = await Promise.all([
-        uploadsOf(a.uploads, 3),
-        yt('playlists', { part: 'snippet,contentDetails', channelId: ch, maxResults: 50 }).then(async j => {
-          if (j.nextPageToken) { const j2 = await yt('playlists', { part: 'snippet,contentDetails', channelId: ch, maxResults: 50, pageToken: j.nextPageToken }).catch(() => ({ items: [] })); j.items = (j.items || []).concat(j2.items || []); }
-          return j;
-        }).catch(() => ({ items: [] }))
-      ]);
-      a.tracks = (u.items || []).filter(x => x.snippet.videoOwnerChannelTitle).map((x, i) => mkTrack(x.contentDetails.videoId, x.snippet.title, x.snippet.videoOwnerChannelTitle, thumb(x.snippet), { added: Date.parse(x.snippet.publishedAt) || 0, pos: i, ch, album: albumOf(x.snippet.description), year: yearOf(x.snippet.description, x.snippet.publishedAt) }));
-      // pas de faux titres : directs terminés (« Live Stream »), premières, bandes-annonces, nom de chaîne en guise de titre
-      const junk = x => /\blive ?stream|\bdirect\b|\bpremi[eè]re\b|\btrailer\b|\bteaser\b|\bvevo\b|^#shorts/i.test(x.raw || x.title || '') || norm(x.title).replace(/\W/g, '') === norm(c.snippet.title).replace(/\W/g, '');
-      a.tracks = a.tracks.filter(x => !junk(x));
-      // chaîne des clips (VEVO, chaîne perso…) : on ajoute la chaîne officielle « Topic » de YouTube Music (tous les titres, avec leurs albums et années)
-      if (!/ - Topic$/i.test(c.snippet.title)) {
-        try {
-          const tch = await topicChannelOf(a.name);
-          if (tch && tch !== ch) {
-            const tu = await uploadsOf('UU' + tch.slice(2), 4);
-            const tt = (tu.items || []).filter(x => x.snippet.videoOwnerChannelTitle).map((x, i) => mkTrack(x.contentDetails.videoId, x.snippet.title, x.snippet.videoOwnerChannelTitle, thumb(x.snippet), { added: Date.parse(x.snippet.publishedAt) || 0, pos: 1000 + i, ch: tch, album: albumOf(x.snippet.description), year: yearOf(x.snippet.description, x.snippet.publishedAt) }));
-            const ks = new Set(tt.map(dupKey2));
-            a.tracks = tt.concat(a.tracks.filter(x => !ks.has(dupKey2(x)))); // la version « album » d'abord, les clips en plus
-          }
-        } catch (e) {}
-      }
-      // chaîne dont la liste « mises en ligne » revient vide : on essaie ses vidéos publiques, puis une recherche sur la chaîne
-      if (!a.tracks.length) {
-        const mk = (items, vidOf) => (items || []).map((x, i) => mkTrack(vidOf(x), decodeHTML(x.snippet.title), x.snippet.videoOwnerChannelTitle || x.snippet.channelTitle || a.name, thumb(x.snippet), { added: Date.parse(x.snippet.publishedAt) || i, ch }));
-        const lf = await yt('playlistItems', { part: 'snippet,contentDetails', playlistId: 'UULF' + ch.slice(2), maxResults: 50 }).catch(() => ({ items: [] }));
-        a.tracks = mk((lf.items || []).filter(x => x.snippet.title !== 'Private video' && x.snippet.title !== 'Deleted video'), x => x.contentDetails.videoId);
-        if (!a.tracks.length) { const sv = await yt('search', { part: 'snippet', type: 'video', channelId: ch, order: 'date', maxResults: 50 }).catch(() => ({ items: [] })); a.tracks = mk(sv.items, x => x.id.videoId); }
-      }
-      a.albums = (pl.items || []).map(p => ({ id: p.id, name: decodeHTML(p.snippet.title).replace(/^Album\s*[-·:]\s*/i, ''), th: thumb(p.snippet), count: p.contentDetails.itemCount, chName: a.name, own: false }));
-      // les albums officiels (listes « OLAK5uy_ » de YouTube Music) : la chaîne ne les liste pas toujours
-      const na = norm(a.name);
-      const sr = await yt('search', { part: 'snippet', type: 'playlist', maxResults: 50, q: a.name + ' album' }).catch(() => ({ items: [] }));
-      const found = (sr.items || []).filter(x => x.snippet.channelId === ch || (/^OLAK5uy_/.test(x.id.playlistId) && (norm(x.snippet.channelTitle || '').includes(na) || norm(x.snippet.title || '').includes(na) || / - Topic$/.test(x.snippet.channelTitle || ''))))
-        .map(x => ({ id: x.id.playlistId, name: decodeHTML(x.snippet.title).replace(/^Album\s*[-·:]\s*/i, ''), th: thumb(x.snippet), count: 0, chName: a.name, own: false, album: /^OLAK5uy_/.test(x.id.playlistId) }));
-      const names = new Set(a.albums.map(p => norm(p.name)));
-      found.forEach(p => { if (!names.has(norm(p.name)) && !a.albums.some(q => q.id === p.id)) { names.add(norm(p.name)); a.albums.push(p); } });
-      // les vrais albums d'abord, puis les autres listes de l'artiste
-      a.albums.sort((x, y) => (/^OLAK5uy_/.test(y.id) ? 1 : 0) - (/^OLAK5uy_/.test(x.id) ? 1 : 0));
-      // albums arrivés sans nom ou sans pochette : on redemande leurs infos à YouTube (1 point pour 50)
-      const holes = a.albums.filter(p => !(p.name && p.name.trim()) || !p.th || /no_thumbnail/.test(p.th));
-      if (holes.length) {
-        try {
-          const pj = await yt('playlists', { part: 'snippet,contentDetails', id: holes.slice(0, 50).map(p => p.id).join(','), maxResults: 50 });
-          (pj.items || []).forEach(x => { const p = holes.find(h => h.id === x.id); if (!p) return; p.name = decodeHTML(x.snippet.title || '').replace(/^Album\s*[-·:]\s*/i, ''); const th = thumb(x.snippet); if (th && !/no_thumbnail/.test(th)) p.th = th; p.count = (x.contentDetails || {}).itemCount || p.count; });
-        } catch (e) {}
-      }
-      // listes toujours sans nom ni image (supprimées, privées ou vides chez YouTube) : on ne les montre pas
-      a.albums = a.albums.filter(p => p.name && p.name.trim() && (p.album || p.count !== 0)).map(p => (!p.th || /no_thumbnail/.test(p.th)) ? Object.assign(p, { th: a.av || '' }) : p);
-      a.albums.forEach(p => S.plMeta[p.id] = p);
-      artistCache[ch] = a; if (a.tracks.length || a.albums.length) memSet('artist7', ch, a, 25);
-    } catch (e) { if (e.message === 'auth') return; artistCache[ch] = { name, av: '', subs: 0, tracks: [], albums: [] }; }
+    try { await loadArtist(ch, name); }
+    catch (e) { if (e.message === 'auth') return; artistCache[ch] = { name, av: '', subs: 0, tracks: [], albums: [] }; }
     if (!location.hash.startsWith('#/artist/' + encodeURIComponent(ch))) return;
   }
   const a = artistCache[ch];
@@ -3073,13 +3136,14 @@ async function vArtist(ch, name) {
   const byYear = a.tracks.slice().sort((x, y) => (y.year || 0) - (x.year || 0) || (y.added || 0) - (x.added || 0));
   const fresh = byYear.filter(x => x.year && x.year >= yNow - 1).slice(0, 10);
   if (fresh.length) h += `<h2 class="sec">${esc(t('newTitle'))}</h2><div id="ar-new"></div>`;
-  if (a.tracks.length) h += `<h2 class="sec">${esc(t('artistTitles'))}</h2><div id="ar-tr"></div>`;
-  const allAlb = (a.albums || []).concat(virtualAlbums(a)); a.albums = allAlb;
+  { const va = virtualAlbums(a), real = (a.albums || []).filter(p => !p.virtual); // les vrais albums d'abord (le plus récent en tête), puis les autres listes
+    a.albums = real.concat(va).map((p, i) => [p, i]).sort(([x, i], [y, j]) => (y.album ? 1 : 0) - (x.album ? 1 : 0) || (x.album ? (y.year || 0) - (x.year || 0) : 0) || i - j).map(z => z[0]); a.albums.forEach(p => S.plMeta[p.id] = p); }
   if (a.albums.length) {
     const showAll = S.artAll === ch, alb = showAll ? a.albums : a.albums.slice(0, 6);
     h += `<h2 class="sec hs">${esc(t('albums'))} <small class="cnt">${a.albums.length}</small>${a.albums.length > 6 && !showAll ? `<a class="seeall" id="ar-all">${esc(t('seeAll'))}</a>` : ''}</h2><div class="agrid">` +
       alb.map(p => `<a class="acard" href="#/pl/${encodeURIComponent(p.id)}"><img loading="lazy" src="${esc(p.th)}" alt=""><b>${esc(p.name)}</b><span>${esc((p.year ? p.year + ' · ' : '') + (p.count ? t('tracks', p.count) : t('qAlb')))}</span></a>`).join('') + `</div>`;
   }
+  if (a.tracks.length) h += `<h2 class="sec">${esc(t('artistTitles'))}</h2><div id="ar-tr"></div>`;
   h += `<div id="ar-feat"></div>`;
   if (!mine.length && !a.tracks.length && !a.albums.length) h += `<div class="center">${esc(t('noResult'))}</div>`;
   v.innerHTML = h;
@@ -3090,7 +3154,7 @@ async function vArtist(ch, name) {
   const bn = $('#ar-new'); if (bn) { bn.innerHTML = fresh.map((x, i) => trackRow(x, i)).join(''); bindRows(bn, fresh, from); }
   const bt = $('#ar-tr'); if (bt) {
     const shown = S.artAllT === ch ? byYear : byYear.slice(0, 40); let last = -1;
-    bt.innerHTML = shown.map((x, i) => { const y = x.year || 0, head = y !== last ? `<h3 class="yr">${y || '—'}</h3>` : ''; last = y; return head + trackRow(x, i); }).join('');
+    bt.innerHTML = shown.map((x, i) => { const y = x.year || 0, head = y && y !== last ? `<h3 class="yr">${y}</h3>` : ''; last = y; return head + trackRow(x, i); }).join('');
     bindRows(bt, byYear, from); // la lecture continue sur tous les titres de l'artiste
     if (shown.length < byYear.length) { bt.insertAdjacentHTML('afterend', `<button class="opt allt" id="ar-allt">${icon('expand_more')}<span class="lb">${esc(t('allTitles', byYear.length))}</span></button>`); $('#ar-allt').onclick = () => { S.artAllT = ch; route(true); }; }
   }
