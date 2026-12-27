@@ -4,7 +4,7 @@
 
 const CLIENT_ID = '776961111180-9bbhkc8f168emtoqb53p0ej9jq0r8u5f.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
-const VERSION = '2.41';
+const VERSION = '2.42';
 const DEMO = /[?&]demo=1/.test(location.search);
 
 /* ---------- petits outils ---------- */
@@ -1251,9 +1251,9 @@ function musicianSettingsHTML() {
 }
 function bindMusicianSettings() {
   const sm = $('#set-mus'); if (!sm) return;
-  sm.onclick = () => { LS.set('musician', !isMusician()); if (!isMusician()) LS.set('searchMode', 'music'); vSettings(); };
+  sm.onclick = () => { LS.set('musician', !isMusician()); musDefDone = false; if (!isMusician()) LS.set('searchMode', 'music'); vSettings(); };
   const si = $('#set-ins'); if (si) si.onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; let l = LS.get('instr', []); l = l.includes(b.dataset.i) ? l.filter(x => x !== b.dataset.i) : l.concat(b.dataset.i); LS.set('instr', l); b.classList.toggle('on'); };
-  const sd = $('#set-mdef'); if (sd) sd.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; LS.set('musDefault', b.dataset.m); sd.querySelectorAll('.word').forEach(x => x.classList.toggle('on', x === b)); };
+  const sd = $('#set-mdef'); if (sd) sd.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; LS.set('musDefault', b.dataset.m); LS.set('searchMode', b.dataset.m || 'music'); sd.querySelectorAll('.word').forEach(x => x.classList.toggle('on', x === b)); };
   $('#view').querySelectorAll('[data-ml]').forEach(b => b.onclick = ev => {
     const m = b.dataset.ml;
     if (!ev.target.closest('.ren')) return openMusList(m); // toucher la liste = l'ouvrir ; le crayon = la renommer
@@ -2082,7 +2082,7 @@ function vLibrary() {
   }
   $('#view').innerHTML = h;
   $('#view').querySelectorAll('[data-musl]').forEach(b => b.onclick = () => openMusList(b.dataset.musl));
-  const lmq = $('#lib-musq'); if (lmq) lmq.onclick = () => { const on = !isMusician(); LS.set('musician', on); if (!on) LS.set('searchMode', 'music'); toast(t(on ? 'musOnT' : 'musOffT')); route(true); };
+  const lmq = $('#lib-musq'); if (lmq) lmq.onclick = () => { const on = !isMusician(); LS.set('musician', on); musDefDone = false; if (!on) LS.set('searchMode', 'music'); toast(t(on ? 'musOnT' : 'musOffT')); route(true); };
   const la = $('#lib-art'); if (la) la.onclick = e => { const b = e.target.closest('[data-ta]'); if (b) goArtist(tops[+b.dataset.ta].tr); };
   if (bslItems.length >= 3) mountBSL(bslItems);
   $('#lib-add').onclick = addMenu;
@@ -2323,7 +2323,7 @@ const MUS_ICON = { backing: 'piano', tuto: 'school', lesson: 'menu_book', karaok
 function openMusList(m) {
   const e = LS.get('musLists', {})[m] || {}, p = e.id && (S.playlists || []).find(x => x.id === e.id);
   if (p) { location.hash = '#/pl/' + encodeURIComponent(p.id); return; }
-  LS.set('searchMode', m); toast(t('musEmpty', e.name || t('musList_' + m))); location.hash = '#/search';
+  musDefDone = true; LS.set('searchMode', m); toast(t('musEmpty', e.name || t('musList_' + m))); location.hash = '#/search';
 }
 // le « + » rapide : dans la playlist de ce type (créée au premier ajout, nommée par le musicien)
 async function musAdd(mode, tr) {
@@ -2371,9 +2371,10 @@ async function searchYT(s, page) {
   if (names.size) { const k2 = new Set(); tracks = tracks.filter(x => { const k = dupKey(x); if (k2.has(k)) return false; k2.add(k); return true; }); }
   return { tracks, best, artists: chans.filter(c => !best || c.base !== best.base).filter((c, i, a) => a.findIndex(d => d.base === c.base) === i).slice(0, 8), albums: pls.filter(p => p.album), pls: pls.filter(p => !p.album).slice(0, 4), next: j.nextPageToken || null };
 }
+let musDefDone = false; // le type par défaut ne sert qu'à l'ouverture : ensuite, c'est le bouton touché qui compte
 function vSearch() {
   const v = $('#view');
-  if (isMusician() && !lastSearch.q && LS.get('musDefault', '')) LS.set('searchMode', LS.get('musDefault', ''));
+  if (!musDefDone && isMusician()) { musDefDone = true; if (!lastSearch.q && LS.get('musDefault', '')) LS.set('searchMode', LS.get('musDefault', '')); }
   const mode0 = isMusician() ? LS.get('searchMode', 'music') : 'music', ins = LS.get('instr', []);
   v.innerHTML = `<form class="sfield" id="s-form">${icon('search')}<input id="s-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(mode0 !== 'music' ? t('musPh') : t('searchPh'))}" value="${esc(lastSearch.q)}"><button type="button" id="s-x">${icon('close')}</button>${canRecognize() ? `<button type="button" id="s-rec" class="srec" aria-label="${esc(t('recBtn'))}">${icon('graphic_eq')}</button>` : ''}</form>` +
     // interrupteur rapide du mode musicien (sans passer par les Réglages)
@@ -2382,7 +2383,7 @@ function vSearch() {
       (ins.length > 1 && mode0 !== 'music' && mode0 !== 'karaoke' ? `<div class="chips sinstr" id="s-ins">${ins.map(i => `<button class="chip sm${i === curInstr() ? ' on' : ''}" data-i="${i}">${esc(t('ins_' + i))}</button>`).join('')}</div>` : '') : '') +
     `<div id="s-res"></div>`;
   const curMode = () => isMusician() ? LS.get('searchMode', 'music') : 'music';
-  $('#s-musq').onclick = () => { const on = !isMusician(); LS.set('musician', on); if (!on) LS.set('searchMode', 'music'); toast(t(on ? 'musOnT' : 'musOffT')); route(true); };
+  $('#s-musq').onclick = () => { const on = !isMusician(); LS.set('musician', on); musDefDone = false; if (!on) LS.set('searchMode', 'music'); toast(t(on ? 'musOnT' : 'musOffT')); route(true); };
   const sm0 = $('#s-mode'); if (sm0) sm0.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; LS.set('searchMode', b.dataset.m); const keep = $('#s-q').value; lastSearch = { q: '', yt: null }; vSearch(); $('#s-q').value = keep; if (keep.trim()) $('#s-form').requestSubmit ? $('#s-form').requestSubmit() : $('#s-form').dispatchEvent(new Event('submit')); };
   const si0 = $('#s-ins'); if (si0) si0.onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; LS.set('instrCur', b.dataset.i); const keep = $('#s-q').value; lastSearch = { q: '', yt: null }; vSearch(); $('#s-q').value = keep; if (keep.trim()) $('#s-form').requestSubmit ? $('#s-form').requestSubmit() : $('#s-form').dispatchEvent(new Event('submit')); };
   const q = $('#s-q'), res = $('#s-res');
@@ -2438,7 +2439,7 @@ function vSearch() {
     const sm = $('#s-more'); if (sm) sm.onclick = async () => {
       sm.disabled = true; sm.innerHTML = '<span class="spin sm"></span>';
       try {
-        const r = await searchYT(s, lastSearch.next);
+        const md = lastSearch.mode || 'music', r = md !== 'music' ? await searchMus(musQuery(s, md), md, lastSearch.next) : await searchYT(s, lastSearch.next);
         const have = new Set(lastSearch.yt.map(dupKey));
         lastSearch.yt = lastSearch.yt.concat(r.tracks.filter(x => !have.has(dupKey(x))));
         lastSearch.albums = lastSearch.albums.concat(r.albums.filter(p => !lastSearch.albums.some(a => a.id === p.id)));
