@@ -22,7 +22,7 @@ const parties = L.filter(l => l.id !== 'a10').flatMap(l => {
 const Phrase: React.FC<{ p: (typeof parties)[number] }> = ({ p }) => {
   const f = useCurrentFrame(), t = f / 30; if (t < p.de || t >= p.a) return null;
   const s = lerp(t, p.a - 0.2, p.a, 0, 1, E.in), n = p.mots.map(m => m.w).join(' ').length, jour = t >= JOUR, taille = n < 28 ? 124 : n < 50 ? 104 : 88;
-  return <div style={{ position: 'absolute', left: 56, right: 56, top: 140, height: 350, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 1 - s, transform: `translateY(${-30 * s}px)` }}>
+  return <div style={{ position: 'absolute', left: 56, right: 56, top: p.id === 'a09' ? 76 : 140, height: 350, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 1 - s, transform: `translateY(${-30 * s}px)` }}>
     <div dir={HE ? 'rtl' : 'ltr'} style={{ textAlign: 'center', textWrap: 'balance' as never, fontFamily: TIT, fontWeight: 800, fontSize: taille, lineHeight: 1.06, letterSpacing: '-0.03em', color: p.rep ? (jour ? C.cobalt : C.soleil) : jour ? C.encre : '#fff' }}>
       {p.mots.map((m, i) => { const q = spring({ frame: f - Math.round((m.t - 0.1) * 30), fps: 30, config: { damping: 17, stiffness: 190 } }); return <React.Fragment key={i}>{i > 0 && ' '}<span style={{ display: 'inline-block', opacity: Math.min(1, q * 1.6), transform: `translateY(${(1 - q) * 46}px) scale(${0.86 + 0.14 * q})` }}>{m.w}</span></React.Fragment>; })}
     </div></div>;
@@ -42,6 +42,7 @@ export const Film: React.FC = () => {
     {images ? <Img src={staticFile(`${images}/${String(f).padStart(4, '0')}.jpg`)} style={plein} /> : <OffthreadVideo muted src={staticFile(HE ? 'ville/plan_he.mp4' : 'ville/plan.mp4')} style={plein} />}
     <AbsoluteFill style={{ opacity: nuit, background: 'linear-gradient(180deg, rgba(8,12,40,.78) 0%, rgba(8,12,40,.5) 20%, rgba(8,12,40,0) 34%)' }} />
     <AbsoluteFill style={{ opacity: 1 - nuit, background: 'linear-gradient(180deg, rgba(240,246,255,.86) 0%, rgba(240,246,255,.6) 20%, rgba(240,246,255,0) 33%)' }} />
+    <AbsoluteFill style={{ opacity: lerp(t, T.lignes.a06.de + 3, T.lignes.a06.de + 4) * (1 - lerp(t, T.lignes.a06.de + T.lignes.a06.dur + 0.1, T.lignes.a06.de + T.lignes.a06.dur + 0.7)), background: 'linear-gradient(180deg, rgba(8,12,40,.72) 0%, rgba(8,12,40,.62) 22%, rgba(8,12,40,0) 36%)' }} />
     {parties.map((p, i) => <Phrase key={i} p={p} />)}
     <Fin />
     <Audio src={staticFile(HE ? 'ville/mix_he.mp3' : 'ville/mix.mp3')} />
