@@ -77,7 +77,7 @@ const Cta: React.FC = () => { const f = useCurrentFrame(), a = T0.cta, e = dit('
 
 // Trois pubs produit en rendu 3D (Blender Cycles), plein écran
 const PUBS = ['parfum', 'canette', 'bague'], LP = 55;
-const Pubs: React.FC<{ at: number; a: number }> = ({ at, a }) => { const f = useCurrentFrame(); if (f < at || f >= a) return null; return <AbsoluteFill>
+const Pubs: React.FC<{ at: number; a: number }> = ({ at, a }) => { const f = useCurrentFrame(); if (f < at || f >= a) return null; return <AbsoluteFill style={{ isolation: 'isolate' }}>
   {PUBS.map((p, i) => { const de = at + i * LP; if (f < de || (i < 2 && f >= de + LP + 6)) return null; const e = i ? lerp(f, de, de + 6, 0, 1, E.inOut) : lerp(f, de, de + 8);
     return <AbsoluteFill key={p} style={{ zIndex: i, clipPath: i ? `inset(0 0 0 ${(1 - e) * 100}%)` : undefined, opacity: i ? 1 : e }}><Sequence from={de}><OffthreadVideo muted src={staticFile(`aiprod/${p}.mp4`)} style={{ width: 1080, height: 1920, objectFit: 'cover', transform: `scale(${1.05 - 0.05 * e})` }} /></Sequence></AbsoluteFill>; })}
   <AbsoluteFill style={{ zIndex: 5, background: 'linear-gradient(180deg, rgba(6,9,24,.62) 0%, rgba(6,9,24,0) 24%)' }} /></AbsoluteFill>; };
@@ -104,7 +104,7 @@ export const Film: React.FC = () => {
     <Service de={T0.dash} a={T0.auto} r={rDash} titre={['Vos chiffres,', 'en un coup d’œil']} taille={112}><Tableau at={T0.dash + P} /></Service>
     <Service de={T0.auto} a={T0.vid} r={rAuto} titre={['Tout part', 'tout seul']}><Auto temps={[dit('v07', 'devis'), dit('v07', 'factures'), dit('v07', 'rappels'), dit('v07', 'seul') - 6]} /></Service>
     <Pubs at={T0.vid + P - 6} a={T0.form} />
-    <Plan de={T0.vid} a={T0.form}><Titre at={T0.vid + 5} lignes={['Vidéos', 'marketing 3D']} c="#fff" taille={132} y={160} /></Plan>
+    <Plan de={T0.vid} a={T0.form}><Titre at={T0.vid + 5} lignes={['Vidéos', 'marketing 3D']} c="#fff" taille={104} y={136} /></Plan>
     <Service de={T0.form} a={T0.resto} r={rForm} titre={['Une équipe', 'formée à l’IA']}><Formation at={T0.form + P} ok={fin('v09') - 14} /></Service>
     <Service de={T0.resto} a={T0.art} r={rCas} titre={['Restaurant']} c="#fff" taille={150} y={270}><Resto at={T0.resto + P} fin={fin('v10a') - 22} /></Service>
     <Service de={T0.art} a={T0.immo} r={rCas} titre={['Artisan']} c="#fff" taille={150} y={270}><Artisan at={T0.art + P} fin={fin('v10b') - 14} /></Service>
