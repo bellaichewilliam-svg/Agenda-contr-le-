@@ -323,6 +323,7 @@ cam = camera(35, 0); cam.data.sensor_fit = 'VERTICAL'; cam.data.sensor_height = 
 def scene(i):
     t = i / FPS; lumiere(t); [f(t) for f in ANIM]
     for o, x, y0, v in CARS: o.location = (x, -30 + (y0 + 30 + v * t) % 400, -.04)
+    for o in tour.children: o.visible_camera = t < 5.25   # la caméra frôle le coin arrière de la tour : on la retire de la vue, ombres et reflets gardés
     c = camera_a(t); viser(cam, c[:3], c[3:6]); cam.data.lens = 12 / math.tan(math.radians(c[6]) / 2); pf = A['plafond']; pf.hide_render = bool(c[2] > g6.location.z + 2.6 or not (D['a06'] < t < D['a07'] + 1))
     for n, g in STA.items():   # une station loin derrière ou pas encore visible ne coûte rien
         cache = not (n - 2.3 < c[1] / ESP + 1 < n + 1.4) and c[2] < 18
