@@ -76,7 +76,7 @@ function newRef() {
 }
 
 // --- Supabase REST ------------------------------------------------------------
-async function rest(path, { method = "GET", body, token, prefer } = {}) {
+async function rest(path, { method = "GET", body, token, prefer, timeout } = {}) {
   const headers = {
     apikey: sb.anonKey,
     Authorization: "Bearer " + (token || sb.anonKey),
@@ -84,7 +84,8 @@ async function rest(path, { method = "GET", body, token, prefer } = {}) {
   };
   if (prefer) headers.Prefer = prefer;
   const res = await fetch(sb.url.replace(/\/$/, "") + path, {
-    method, headers, body: body ? JSON.stringify(body) : undefined
+    method, headers, body: body ? JSON.stringify(body) : undefined,
+    signal: timeout && window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(timeout) : undefined
   });
   // Une page web à la place de la réponse de la base : une connexion filtrée (internet « casher », Wi-Fi d'hôtel…)
   // a bloqué l'envoi (vu le 15/11 : un client au Beit Habad). On le signale pour essayer le 2e chemin.
@@ -115,7 +116,10 @@ async function refreshSession(failedToken) {
     // Un autre onglet vient de le renouveler : on prend le nouveau, sans rien redemander
     if (failedToken && s.access_token !== failedToken) return;
     try {
-      const data = await rest("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: s.refresh_token } });
+      const data = await rest("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: s.refresh_token }, timeout: 12000 });
+      // Page restée figée pendant l'attente : une autre a déjà renouvelé, on n'écrase pas sa connexion
+      const cur = session();
+      if (!cur || cur.refresh_token !== s.refresh_token) return;
       writeJSON(sessionKey, Object.assign({}, s, { access_token: data.access_token, refresh_token: data.refresh_token }));
     } catch (e) {
       const now = session();
@@ -124,9 +128,23 @@ async function refreshSession(failedToken) {
       throw e;
     }
   };
-  refreshing = (navigator.locks && navigator.locks.request ? navigator.locks.request("hop-auth-refresh", run) : run())
+  refreshing = (navigator.locks && navigator.locks.request ? oneAtATime(run) : run())
     .finally(() => { refreshing = null; });
   return refreshing;
+}
+// Chacun son tour, mais jamais plus de 4 s d'attente (patron, 27/12 : « La connexion est lente… » sans fin) : une autre page HOP!
+// mise en veille par le téléphone au milieu de son renouvellement gardait son tour pour toujours. On prend alors sa place.
+function oneAtATime(run) {
+  const name = "hop-auth-refresh", ctl = new AbortController();
+  let mine = null;
+  const go = () => { clearTimeout(timer); return (mine = run()); };
+  const timer = setTimeout(() => ctl.abort(), 4000);
+  return navigator.locks.request(name, { signal: ctl.signal }, go).catch(e => {
+    clearTimeout(timer);
+    if (mine) return mine;                       // notre tour a été repris par une autre page : on garde notre résultat
+    if (!ctl.signal.aborted) throw e;
+    return navigator.locks.request(name, { steal: true }, go).catch(e2 => { if (mine) return mine; throw e2; });
+  });
 }
 // Connexion vraiment perdue : on l'oublie et on recharge une fois (l'écran de connexion s'affiche), au lieu de boucler
 function sessionDead() {
