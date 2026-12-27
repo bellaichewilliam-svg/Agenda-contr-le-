@@ -4,6 +4,7 @@
   "a01": {
    "de": 0.5,
    "dur": 3.33,
+   "vitesse": 1,
    "mots": [
     {
      "w": "Petit",
@@ -45,11 +46,13 @@
      "w": "cherchez.",
      "t": 3.36
     }
-   ]
+   ],
+   "reperes": {}
   },
   "a02": {
    "de": 5.0,
    "dur": 4.38,
+   "vitesse": 1,
    "mots": [
     {
      "w": "Vous",
@@ -119,11 +122,13 @@
      "w": "rater.",
      "t": 9.0
     }
-   ]
+   ],
+   "reperes": {}
   },
   "a03": {
    "de": 10.5,
    "dur": 4.48,
+   "vitesse": 1,
    "mots": [
     {
      "w": "Vous",
@@ -181,11 +186,13 @@
      "w": "mesure.",
      "t": 14.42
     }
-   ]
+   ],
+   "reperes": {}
   },
   "a04": {
    "de": 16.0,
    "dur": 4.18,
+   "vitesse": 1,
    "mots": [
     {
      "w": "Marre",
@@ -227,11 +234,13 @@
      "w": "tout.",
      "t": 19.92
     }
-   ]
+   ],
+   "reperes": {}
   },
   "a05": {
    "de": 21.2,
    "dur": 3.35,
+   "vitesse": 1,
    "mots": [
     {
      "w": "Vous",
@@ -285,11 +294,13 @@
      "w": "application.",
      "t": 23.86
     }
-   ]
+   ],
+   "reperes": {}
   },
   "a06": {
    "de": 25.8,
    "dur": 5.16,
+   "vitesse": 1,
    "mots": [
     {
      "w": "Vous",
@@ -359,11 +370,13 @@
      "w": "téléphone.",
      "t": 30.36
     }
-   ]
+   ],
+   "reperes": {}
   },
   "a07": {
    "de": 32.8,
    "dur": 3.15,
+   "vitesse": 1,
    "mots": [
     {
      "w": "Vous",
@@ -417,11 +430,13 @@
      "w": "bord.",
      "t": 35.56
     }
-   ]
+   ],
+   "reperes": {}
   },
   "a08": {
    "de": 37.4,
    "dur": 2.84,
+   "vitesse": 1,
    "mots": [
     {
      "w": "Et",
@@ -459,11 +474,13 @@
      "w": "artificielle.",
      "t": 39.46
     }
-   ]
+   ],
+   "reperes": {}
   },
   "a09": {
    "de": 41.4,
    "dur": 5.21,
+   "vitesse": 1,
    "mots": [
     {
      "w": "Moins",
@@ -533,11 +550,13 @@
      "w": "métiers.",
      "t": 46.16
     }
-   ]
+   ],
+   "reperes": {}
   },
   "a10": {
    "de": 47.6,
    "dur": 2.86,
+   "vitesse": 1,
    "mots": [
     {
      "w": "Vous",
@@ -571,7 +590,8 @@
      "w": "fabrique.",
      "t": 49.88
     }
-   ]
+   ],
+   "reperes": {}
   }
  }
 }

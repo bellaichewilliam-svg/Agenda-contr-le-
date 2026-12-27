@@ -1,18 +1,18 @@
-"""Découpe le lot Sulafat sur ses plus longues pauses, puis repère chaque mot avec whisper -> <dossier>/<id>.wav + mots.json. python voix_decoupe.py lignes.json dossier"""
+"""Découpe le lot Sulafat sur ses plus longues pauses, puis repère chaque mot avec whisper -> <dossier>/<id>.wav + mots.json. python voix_decoupe.py lignes.json dossier [fr|he]"""
 import json, sys, re, unicodedata
 import numpy as np
 from scipy.io import wavfile
 from difflib import SequenceMatcher
 from faster_whisper import WhisperModel
 L = json.load(open(sys.argv[1], encoding='utf-8')); D = sys.argv[2]; sr, a = wavfile.read(f'{D}/_lot.wav'); a = a.astype(np.float32) / 32768
-n = lambda t: re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFD', t.lower()).encode('ascii', 'ignore').decode())
+LG = sys.argv[3] if len(sys.argv) > 3 else 'fr'; n = lambda t: re.sub(r'[^a-z0-9א-ת]', '', unicodedata.normalize('NFD', t.lower()))
 hop = sr // 100; env = np.array([np.abs(a[i:i + hop]).max() for i in range(0, len(a), hop)]); on = np.where(env > .012)[0]
 gaps = sorted(((on[i + 1] - on[i], on[i], on[i + 1]) for i in range(len(on) - 1)), reverse=True); print('pauses', [round(g[0] / 100, 2) for g in gaps[:14]])
 g = sorted(gaps[:len(L) - 1], key=lambda x: x[1]); segs = list(zip([on[0]] + [x[2] for x in g], [x[1] for x in g] + [on[-1]]))
 M = WhisperModel('small', device='cpu', compute_type='int8'); sortie = {}
 for l, (b, e) in zip(L, segs):
     x = a[max(0, b - 4) * hop:(e + 12) * hop]; f = f'{D}/{l[0]}.wav'; wavfile.write(f, sr, (x * 32767).astype(np.int16)); dur = len(x) / sr
-    W = [w for s in M.transcribe(f, language='fr', word_timestamps=True)[0] for w in s.words]; pos, c = [], 0
+    W = [w for s in M.transcribe(f, language=LG, word_timestamps=True)[0] for w in s.words]; pos, c = [], 0
     for w in W: pos.append(c); c += len(n(w.word))
     lu, dit = ''.join(n(m) for m in l[2].split()), ''.join(n(w.word) for w in W); xs, ys = [], []
     for k in SequenceMatcher(None, lu, dit, autojunk=False).get_matching_blocks():

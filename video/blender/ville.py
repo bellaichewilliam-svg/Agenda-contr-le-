@@ -5,11 +5,13 @@ from commun import *
 import json, time, numpy as np
 T00 = time.time()
 out = sys.argv[1]; fr = [int(x) for x in sys.argv[2].split(',')]; LG = int(sys.argv[3]) if len(sys.argv) > 3 else 720; SPP = int(os.environ.get('SPP', 12)); os.makedirs(out, exist_ok=True)
-TL = json.load(open(f'{ICI}/../src/ville/timeline.json')); D = {k: v['de'] for k, v in TL['lignes'].items()}; FIN = TL['fin']; FPS = 30
-mot = lambda l, m: next(x['t'] for x in TL['lignes'][l]['mots'] if m in x['w'].lower())
+HE = os.environ.get('LANGUE') == 'he'; TL = json.load(open(f'{ICI}/../src/ville/timeline{"_he" if HE else ""}.json')); D = {k: v['de'] for k, v in TL['lignes'].items()}; FIN = TL['fin']; FPS = 30
+mot = lambda l, m: TL['lignes'][l].get('reperes', {}).get(m) or next(x['t'] for x in TL['lignes'][l]['mots'] if m in x['w'].lower())
 s = neuf(LG, LG * 16 // 9, SPP, 0, 'None'); s.view_settings.view_transform = 'Khronos PBR Neutral'; s.cycles.adaptive_threshold = .05; s.cycles.max_bounces = 5; s.cycles.diffuse_bounces = 2; s.cycles.glossy_bounces = 3; s.cycles.transmission_bounces = 3; s.cycles.seed = 1; s.cycles.use_light_tree = False; s.cycles.denoising_quality = 'BALANCED'; s.cycles.denoising_prefilter = 'NONE'
 if os.environ.get('FILS'): s.render.threads_mode = 'FIXED'; s.render.threads = int(os.environ['FILS'])
 rnd = random.Random(7)
+ENS = {'Fleurs': 'פרחים', 'ATELIER': 'סדנה', 'Restaurants': 'מסעדות', 'Immobilier': 'נדל״ן', 'Artisans': 'שיפוצים', 'Boutiques': 'חנויות', 'Hôtels': 'מלונות', 'Cabinets': 'משרדים', 'Agences': 'סוכנויות', 'Industrie': 'תעשייה'}
+def texte(t, *a, _t=texte, **k): return _t(ENS[t][::-1], *a, police='he', **k) if HE and t in ENS else _t(t, *a, **k)   # l'hébreu s'écrit retourné dans Blender
 def lien(o): bpy.context.collection.objects.link(o); return o
 def vide(p=(0, 0, 0), parent=None): e = lien(bpy.data.objects.new('g', None)); e.location = p; e.parent = parent; return e
 def sous(p, o): o.parent = p; return o
@@ -46,7 +48,7 @@ IMG = {}
 def image(ch, f=1.0, nom=None):
     m = mat(nom or os.path.basename(ch), '#000000', .35); N = m.node_tree.nodes; b = N['Principled BSDF']; t = N.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(ch, check_existing=True); t.extension = 'EXTEND'; uv = N.new('ShaderNodeTexCoord'); mp = N.new('ShaderNodeMapping'); m.node_tree.links.new(uv.outputs['UV'], mp.inputs[0]); m.node_tree.links.new(mp.outputs[0], t.inputs[0])
     m.node_tree.links.new(t.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = f; b.inputs['Specular IOR Level'].default_value = .1; m.cycles.emission_sampling = 'NONE'; m['f'] = f; IMG[m.name] = (t, mp, b); return m
-UI = lambda n, f=1.0: image(f'{ICI}/ville_ui/png/{n}.png', f * 1.12)
+UI = lambda n, f=1.0: image(f'{ICI}/ville_ui/png{"_he" if HE else ""}/{n}.png', f * 1.12)
 def plaque(w, h, e, r, tranche, face=None, parent=None, p=(0, 0, 0)):
     """panneau arrondi debout, face vers -y, origine au centre ; la face porte l'image"""
     pts = []; r = min(r, w / 2 - .001, h / 2 - .001)
@@ -142,7 +144,7 @@ toitG, toitD = vide((-W / 2, 3, 2.68), g3), vide((W / 2, 3, 2.68), g3); bx((W / 
 crm = vide((0, 2.2, 0), g3); plaque(7.0, 7.58, .24, .3, ENCRE, None, crm, (0, .06, 3.8)); plaque(6.84, 7.41, .02, .24, ENCRE, UI('crmfond', .95), crm, (0, -.08, 3.8))
 CARTES = []; COLS = {0: [0, 1, 2], 1: [3, 4], 2: [5, 6, 7]}
 for c, ids in COLS.items():
-    for r, i in enumerate(ids): o = plaque(2.02, .893, .1, .11, BLANC, UI(f'c{i}', 1.0), g3); CARTES.append((o, Vector((-2.13 + c * 2.13, 2.02, 3.8 + 1.42 - r * 1.04)), i, c))
+    for r, i in enumerate(ids): o = plaque(2.02, .893, .1, .11, BLANC, UI(f'c{i}', 1.0), g3); CARTES.append((o, Vector(((c - 1) * (-2.13 if HE else 2.13), 2.02, 3.8 + 1.42 - r * 1.04)), i, c))
 BUL = []
 for i in range(8): b = vide((0, 0, 0), g3); plaque(1.15, .8, .22, .3, (SOLEIL, CORAIL, BLANC, COBALT)[i % 4], None, b); [sous(b, boule((x, -.14, 0), .08, ENCRE if i % 4 != 3 else BLANC, seg=14)) for x in (-.26, 0, .26)]; BUL.append(b)
 @anim

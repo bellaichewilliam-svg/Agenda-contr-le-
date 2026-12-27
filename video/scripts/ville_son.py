@@ -1,14 +1,14 @@
 """Bande-son du film « ville » : voix Sulafat + musique et bruitages synthétisés (aucun droit d'auteur), calés sur src/ville/timeline.json
--> public/ville/mix.mp3. Usage : /root/cbx/bin/python scripts/ville_son.py"""
-import json, os, subprocess, tempfile
+-> public/ville/mix.mp3 (ou mix_he.mp3). Usage : /root/cbx/bin/python scripts/ville_son.py [he]"""
+import sys, json, os, subprocess, tempfile
 import numpy as np
 from scipy.io import wavfile
 from scipy.signal import butter, sosfilt, fftconvolve
-R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SR = 48000; TL = json.load(open(f'{R}/src/ville/timeline.json')); L, DUR = TL['lignes'], TL['fin']; N = int(DUR * SR); rng = np.random.default_rng(5)
-D = {k: v['de'] for k, v in L.items()}; mot = lambda l, m: next(x['t'] for x in L[l]['mots'] if m in x['w'].lower())
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SR = 48000; SUF = '_he' if sys.argv[1:] == ['he'] else ''; TL = json.load(open(f'{R}/src/ville/timeline{SUF}.json')); L, DUR = TL['lignes'], TL['fin']; N = int(DUR * SR); rng = np.random.default_rng(5)
+D = {k: v['de'] for k, v in L.items()}; mot = lambda l, m: L[l].get('reperes', {}).get(m) or next(x['t'] for x in L[l]['mots'] if m in x['w'].lower())
 V = np.zeros(N)
 for k in L:
-    t = tempfile.mktemp('.wav'); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{R}/aiprod2/voix/{k}.wav', '-af', 'highpass=f=70,equalizer=f=3400:t=q:w=1.2:g=2,equalizer=f=220:t=q:w=1:g=1,acompressor=threshold=-20dB:ratio=2.6:attack=6:release=120,loudnorm=I=-16:TP=-2:LRA=7', '-ar', str(SR), '-ac', '1', t], check=True)
+    t = tempfile.mktemp('.wav'); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{R}/aiprod2/voix{SUF}/{k}.wav', '-af', f'atempo={L[k].get("vitesse", 1)},highpass=f=70,equalizer=f=3400:t=q:w=1.2:g=2,equalizer=f=220:t=q:w=1:g=1,acompressor=threshold=-20dB:ratio=2.6:attack=6:release=120,loudnorm=I=-16:TP=-2:LRA=7', '-ar', str(SR), '-ac', '1', t], check=True)
     a = wavfile.read(t)[1] / 32768; i = int(D[k] * SR); a = a[:N - i]; V[i:i + len(a)] += a
 M = np.zeros((N, 2)); F = np.zeros((N, 2))   # musique, bruitages
 flt = lambda x, k, f: sosfilt(butter(2, f, btype=k, fs=SR, output='sos'), x); hz = lambda m: 440 * 2 ** ((m - 69) / 12); ts = lambda d: np.arange(int(SR * d)) / SR
@@ -66,4 +66,4 @@ M += .16 * wet(M); F += .22 * wet(F); M /= np.percentile(np.abs(M), 99.8); M = n
 e = np.convolve(np.abs(V), np.ones(4800) / 4800, 'same'); e = np.convolve(np.clip(e / .035, 0, 1), np.ones(7200) / 7200, 'same')
 mix = M * (1 - .66 * e)[:, None] + F * (1 - .45 * e)[:, None] + V[:, None]; mix *= np.minimum(1, np.arange(N)[::-1] / SR / .8)[:, None]
 os.makedirs(f'{R}/public/ville', exist_ok=True); t = tempfile.mktemp('.wav'); wavfile.write(t, SR, (np.clip(mix / max(1, np.abs(mix).max()), -1, 1) * 32767).astype(np.int16))
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', t, '-af', 'loudnorm=I=-14:TP=-1.2:LRA=9', '-ar', str(SR), '-b:a', '256k', f'{R}/public/ville/mix.mp3'], check=True); print('ok', DUR)
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', t, '-af', 'loudnorm=I=-14:TP=-1.2:LRA=9', '-ar', str(SR), '-b:a', '256k', f'{R}/public/ville/mix{SUF}.mp3'], check=True); print('ok', DUR)
