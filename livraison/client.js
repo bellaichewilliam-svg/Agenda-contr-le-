@@ -480,7 +480,8 @@ form.addEventListener("change", e => { if (e.target.name === "phone_paid") { con
 // Colis : « Qu'est-ce qu'on transporte ? » (clés, documents, sac…), écrit en tête du mot pour le livreur
 const WHAT = [["🔑", "whatKeys"], ["✉️", "whatDocs"], ["🛍️", "whatBag"], ["📦", "whatBox"], ["👕", "whatClothes"], ["🎁", "whatGift"]];
 const whatOn = () => val("service") === "colis" && !state.shop;
-const whatTxt = () => (whatOn() ? val("what_item").trim() : "");
+// (29/12, accord du patron) facultatif : rien écrit = « à voir avec le client » pour le livreur, on ne bloque plus personne
+const whatTxt = () => (whatOn() ? val("what_item").trim() || t("whatAny") : "");
 function renderWhat() {
   const box = $("#whatBox");
   if (!box) return;
@@ -3350,8 +3351,6 @@ function validateOrder() {
   if (brandHintShown() && !state.nearPick && !state.bhAsked) { state.bhAsked = true; $("#brandHint").scrollIntoView({ block: "center" }); return showErrorFalse(t("bhAsk")); }
   const near = nearMode();
   const fromCity = near ? cityOf("to") : cityOf("from"), toCity = cityOf("to");
-  // Colis : on doit savoir ce qu'on transporte (des clés, des documents…)
-  if (whatOn() && val("what_item").trim().length < 2) { form.what_item.focus(); return showErrorFalse(t("errWhat")); }
   const required = [near ? null : "pickup_address", "dropoff_address"].filter(Boolean);
   const missing = required.find(k => !val(k).trim());
   if (missing || !fromCity || !toCity) {
@@ -3490,6 +3489,31 @@ document.addEventListener("click", e => {
   showError(""); const box = $("#wizToast"); if (box) box.classList.add("hidden");
   form.requestSubmit ? form.requestSubmit() : submit(new Event("submit"));
 });
+// Personne en ligne au moment d'envoyer (29/12, accord du patron : le 27/12 un nouveau client a attendu 57 min, puis annulé) :
+// on le dit AVANT, et on propose une heure ; il peut quand même envoyer. Renvoie true = on continue l'envoi.
+async function noRiderAsk() {
+  if (val("urgency") === "programmee" || state.noRiderOk || addonOn()) return true;
+  try { home.nearby = (await Promise.race([Store.couriersNearby(), new Promise((_, no) => setTimeout(no, 3000))])) || []; } catch (e) { return true; }
+  if (home.nearby.length) return true;
+  const opts = whenOptions().filter(o => o.d), box = document.createElement("div");
+  const name = o => t({ in1h: "hmIn1h", tonight: "hmTonight", tomorrow: "hmTomorrow", opens: "hmOpens" }[o.id], { h: o.h || hhmm(o.d) }).replace(/^[^\p{L}\p{N}]+/u, "");
+  box.className = "modal nr-modal"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
+  box.innerHTML = `<div class="modal-box"><b class="nr-t">${UI.esc(t("nrT"))}</b><p class="nr-s">${UI.esc(t("nrS"))}</p>
+    <div class="nr-o">${opts.map(o => `<button type="button" data-nr="${o.id}">${UI.esc(name(o))}</button>`).join("")}</div>
+    <button type="button" class="nr-go" data-nr="go"><b>${UI.esc(t("nrGo"))}</b><small>${UI.esc(t("nrGoS"))}</small></button>
+    <button type="button" class="nr-x" data-nr="x">${UI.esc(t("nrX"))}</button></div>`;
+  document.body.appendChild(box);
+  const id = await new Promise(ok => box.addEventListener("click", e => { const b = e.target.closest("[data-nr]"); if (b) ok(b.dataset.nr); else if (e.target === box) ok("x"); }));
+  box.remove();
+  UI.track("order_block", { page: "soft:norider-" + id });
+  if (id === "x") return false;
+  if (id === "go") { state.noRiderOk = true; return true; }
+  const before = currentQuote().total;
+  applyWhen(id);
+  // L'heure peut changer le prix (soirée…) : dans ce cas le client voit le nouveau prix avant d'envoyer
+  if (currentQuote().total !== before) { toastCart(t("nrPrice", { price: money(currentQuote().total) })); return false; }
+  return validateOrder();
+}
 async function submit(e) {
   e.preventDefault();
   await autoPickAll();
@@ -3512,6 +3536,7 @@ async function submit(e) {
     if (state.welcomeUsed) { refuseWelcome(); return; }
   }
 
+  if (!(await noRiderAsk())) return;
   const btn = $("#submitBtn");
   // (gardée pour le secours WhatsApp si l'envoi échoue ; dates vérifiées : une date invalide ne doit jamais bloquer une commande)
   let sentOrder = null;
@@ -7784,13 +7809,6 @@ function homeGo() {
     return;
   }
   // Tout est prêt pour les adresses : on continue là où il manque quelque chose
-  // Course libre (2 adresses) sans « ce qu'on transporte » : on montre tout de suite la case à remplir, sans message rouge
-  // (patron, 11/11 : un client arrivait sur une erreur, la case cachée en haut de la page)
-  if (wiz.on && whatOn() && val("what_item").trim().length < 2) {
-    setView("order", true); wizGo(1, true); renderWhat();
-    setTimeout(() => { const b = $("#whatBox"); if (b) { b.scrollIntoView({ behavior: "smooth", block: "center" }); b.classList.add("pulse-once"); setTimeout(() => b.classList.remove("pulse-once"), 1600); } }, 250);
-    return;
-  }
   if (wiz.on) { setView("order", true); wizGo(1, true); wizNext(); return; }
   const missing = stepStates().find(([fs, ok]) => fs && !ok);
   (missing ? missing[0] : $("#summary")).scrollIntoView({ behavior: "smooth", block: missing ? "start" : "center" });

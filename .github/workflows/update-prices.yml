@@ -17,7 +17,7 @@ permissions:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
 
     steps:
       - name: Checkout
@@ -37,57 +37,69 @@ jobs:
         working-directory: scripts
         run: python fetch_prices.py --out ../data --verbose
         continue-on-error: true
+        timeout-minutes: 8
 
       # Boutique « HOP! chez Rami Lévy » : promos du jour (et tout le magasin une fois par semaine)
       - name: Promos Rami Lévy (HOP!)
         run: python scripts/ramilevy_promos.py
         continue-on-error: true
+        timeout-minutes: 5
 
       # Boutique « HOP! chez Mahsanei Lahav » (Netanya, magasin 022 de Freshmarket) : promos du jour, tout le magasin une fois par semaine
       - name: Promos Mahsanei Lahav (HOP!)
         run: python scripts/ramilevy_promos.py --user freshmarket --chain 7290876100000 --store 022 --prefix lahav
         continue-on-error: true
+        timeout-minutes: 5
 
       # Boutiques HOP! chez Yohananof (Netanya 030) et chez Osher Ad (Netanya 023) : même robot
       - name: Promos Yohananof (HOP!)
         run: python scripts/ramilevy_promos.py --user yohananof --chain 7290803800003 --store 030 --prefix yohananof
         continue-on-error: true
+        timeout-minutes: 5
 
       - name: Promos Osher Ad (HOP!)
         run: python scripts/ramilevy_promos.py --user osherad --chain 7290103152017 --store 023 --prefix osherad --min-rows 3000
         continue-on-error: true
+        timeout-minutes: 5
 
       - name: Promos Tiv Taam (HOP!)
         run: python scripts/ramilevy_promos.py --user TivTaam --chain 7290873255550 --store 002 --prefix tivtaam --min-rows 3000
         continue-on-error: true
+        timeout-minutes: 5
 
       # Boutiques HOP! chez Universe (Netanya, המלאכה 32, magasin 129) et chez Shufersal Deal (האורזים 2, magasin 396)
       - name: Promos Universe (HOP!)
         run: python scripts/ramilevy_promos.py --source shufersal --store 129 --prefix universe --min-rows 3000
         continue-on-error: true
+        timeout-minutes: 5
 
       - name: Promos Shufersal Deal (HOP!)
         run: python scripts/ramilevy_promos.py --source shufersal --store 396 --prefix shufersal --min-rows 3000
         continue-on-error: true
+        timeout-minutes: 5
 
       # Essai Shufersal / Universe (site des prix bloqué depuis les sessions Claude, pas depuis GitHub)
       - name: Essai Shufersal / Universe
         run: python scripts/shufersal_probe.py
         continue-on-error: true
+        timeout-minutes: 3
 
       - name: Rebuild prixmalin.html
         run: bash build.sh
+        continue-on-error: true
 
+      # (29/12) toujours : une boutique trop lente ne fait plus perdre le travail des autres
       - name: Commit if changed
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p data/raw-prices
           git add data/live-prices.json data/live-promotions.json data/raw-prices/ prixmalin.html 2>/dev/null || true
-          git add livraison/data/ramilevy-promos.json livraison/data/ramilevy-prix.json livraison/data/lahav-prix.json livraison/data/lahav-promos.json livraison/data/yohananof-*.json livraison/data/osherad-*.json livraison/data/tivtaam-*.json livraison/data/shufersal-probe.json livraison/data/universe-*.json livraison/data/shufersal-p*.json 2>/dev/null || true
+          git add livraison/data/ramilevy-promos.json livraison/data/ramilevy-prix.json livraison/data/lahav-prix.json livraison/data/lahav-promos.json livraison/data/yohananof-*.json livraison/data/osherad-*.json livraison/data/tivtaam-*.json livraison/data/shufersal-probe.json livraison/data/universe-*.json livraison/data/shufersal-p*.json livraison/data/photos-robot.json 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "Pas de changement de prix."
           else
             git commit -m "chore(prices): mise à jour quotidienne $(date +%F)"
-            git push
+            git pull --rebase --autostash && git push
           fi
