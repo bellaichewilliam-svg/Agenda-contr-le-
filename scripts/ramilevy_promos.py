@@ -221,10 +221,14 @@ def make(c: dict, code: str, prices: dict) -> dict | None:
     if disc < 0.12 or disc > 0.75:
         return None
     end = c["end"].strftime("%d/%m")
-    d = (f"{c['qty']} pour {fr_price(c['lot'])} ₪" if c["qty"] > 1 else f"{fr_price(c['lot'])} ₪") + f" au lieu de {fr_price(normal)} ₪ · jusqu'au {end}"
+    # Fin dans plus de 6 mois (« 28/12 » de l'année d'après) : sans date, sinon la promo a l'air finie
+    long = (c["end"] - dt.date.today()).days > 180
+    fin_fr = "" if long else f" · jusqu'au {end}"
+    d = (f"{c['qty']} pour {fr_price(c['lot'])} ₪" if c["qty"] > 1 else f"{fr_price(c['lot'])} ₪") + f" au lieu de {fr_price(normal)} ₪{fin_fr}"
     if c["max"]:
         d += f" · max {c['max']} par client"
-    d += f" · מבצע עד {end}"
+    if not long:
+        d += f" · מבצע עד {end}"
     return {"c": code, "p": round(c["lot"], 2), "d": d, "disc": disc}
 
 
@@ -262,17 +266,19 @@ def photo_known(sess: requests.Session, code: str, today: dt.date) -> bool:
         return bool(PHOTO_MEM[code][0])
     if time.monotonic() > PHOTO_END[0]:
         PHOTO_REP["remise à demain"] = PHOTO_REP.get("remise à demain", 0) + 1
-        return True  # pas eu le temps : on ne retire rien
+        return False  # pas eu le temps : jamais vue, donc sans photo pour aujourd'hui (non retenu, revérifiée demain)
     ok = photo_ok(sess, code)
     if ok is not None:
         PHOTO_MEM[code] = [int(ok), today.isoformat()]
-    return ok is not False
+    # Pas de réponse claire : les photos déjà vues sont en mémoire, donc une boutique ne peut plus se vider (24/12) ;
+    # une photo jamais confirmée est absente dans 98 % des cas (29/12), l'article attend demain
+    return bool(ok)
 
 
 def photo_ok(sess: requests.Session, code: str) -> bool | None:
     """La photo Rami Lévy du produit existe-t-elle ? (sinon le client voit une image cassée)
     Absente = le stockage répond « AccessDenied » ou 404. Toute autre réponse (site qui freine nos demandes, panne) ne prouve
-    rien : on réessaie, puis on ne retire rien (le 23/12, un site qui freinait avait vidé la boutique Mahsanei Lahav)."""
+    rien : on réessaie, puis on rend None (le 23/12, un site qui freinait avait vidé la boutique Mahsanei Lahav)."""
     for k in range(3):
         try:
             r = sess.get(f"https://img.rami-levy.co.il/product/{code}/small.jpg", timeout=20)
@@ -286,7 +292,7 @@ def photo_ok(sess: requests.Session, code: str) -> bool | None:
         except requests.RequestException:
             PHOTO_REP["injoignable"] = PHOTO_REP.get("injoignable", 0) + 1
         time.sleep(1 + 2 * k)
-    return None  # pas de réponse claire : on ne retire rien, et on ne le retient pas
+    return None  # pas de réponse claire : on ne le retient pas
 
 
 # --- Shufersal (et Universe, qui lui appartient) : site prices.shufersal.co.il, sans compte, autre rangement des promos ---
