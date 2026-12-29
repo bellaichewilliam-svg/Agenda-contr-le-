@@ -1461,3 +1461,16 @@ html.d3 body.trk-v2 .trk-status .trk-card-in { background: #fff !important; bord
 html.d3 body.trk-v2 .trk-status .trk-card-in .trk-txt b { color: #111418 !important; }
 html.d3 body.trk-v2 .trk-status .trk-card-in .trk-txt small { color: #5A6270 !important; }
 html.d3 body.trk-v2 .trk-status .trk-card-in .trk-btn:not(.wa) { background: #EAF1FB; border-color: #EAF1FB; color: #0F1F3D; }
+
+/* 29/12 : « Qu'est-ce qu'on transporte ? » facultatif : contour discret, lien lisible sur le vert */
+html.d3 body .what-box { border: 0 !important; background: rgba(255,255,255,.35) !important; }
+html.d3 body .what-pick b { color: #0F1F3D !important; text-decoration: underline; }
+/* 29/12 : personne en ligne au moment d'envoyer */
+html.d3 body .modal.nr-modal > .modal-box { border-radius: 24px !important; padding-bottom: 16px !important; margin: auto !important; display: grid; gap: 12px; text-align: start; background: #fff !important; color: #111418; }
+.nr-t { font: 800 21px/1.25 Heebo, sans-serif; color: #111418; }
+.nr-s { margin: 0; font: 500 15.5px/1.4 Heebo, sans-serif; color: #5A6270; }
+.nr-o { display: grid; gap: 8px; }
+.nr-modal .nr-o button { min-height: 50px; padding: 10px 14px; border: 0; border-radius: 16px; background: #0F1F3D; color: #fff; font: 700 16.5px/1.25 Heebo, sans-serif; cursor: pointer; }
+.nr-modal .nr-go { padding: 12px 14px; border: 1.5px solid #0F1F3D; border-radius: 16px; background: #fff; color: #0F1F3D; display: grid; gap: 3px; cursor: pointer; font-family: Heebo, sans-serif; }
+.nr-go b { font-size: 16px; } .nr-go small { font-size: 13.5px; color: #5A6270; }
+.nr-modal .nr-x { border: 0; background: none; padding: 10px; font: 600 15px/1.2 Heebo, sans-serif; color: #5A6270; cursor: pointer; }

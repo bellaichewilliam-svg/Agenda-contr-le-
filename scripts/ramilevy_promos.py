@@ -229,9 +229,47 @@ def make(c: dict, code: str, prices: dict) -> dict | None:
 
 
 PHOTO_REP: dict[str, int] = {}  # réponses du site des photos (pour le journal)
+# (29/12) Réponses déjà obtenues, gardées d'un jour à l'autre : {code: [1 photo / 0 absente, date]}. Sans ça, chaque boutique
+# redemandait 300 photos, le site freinait, et le robot était coupé avant d'enregistrer (promos figées du 24 au 29/12).
+PHOTO_MEM: dict[str, list] = {}
+PHOTO_DAYS = {1: 60, 0: 10}  # on revérifie une photo connue après 60 jours, une photo absente après 10
+PHOTO_BUDGET = 60  # secondes de vérification par boutique, pas plus
+PHOTO_END = [0.0]
 
 
-def photo_ok(sess: requests.Session, code: str) -> bool:
+def photo_mem_load(out: Path, today: dt.date) -> None:
+    try:
+        known = json.loads((out / "photos-connues.json").read_text(encoding="utf-8"))
+        PHOTO_MEM.update({str(c): [1, known["at"]] for c in known["codes"]})
+    except (OSError, ValueError, KeyError):
+        pass
+    try:
+        PHOTO_MEM.update(json.loads((out / "photos-robot.json").read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        pass
+    for c, (ok, at) in list(PHOTO_MEM.items()):
+        if (today - dt.date.fromisoformat(at)).days > PHOTO_DAYS[ok]:
+            del PHOTO_MEM[c]
+
+
+def photo_mem_save(out: Path) -> None:
+    (out / "photos-robot.json").write_text(json.dumps(dict(sorted(PHOTO_MEM.items())), separators=(",", ":")), encoding="utf-8")
+
+
+def photo_known(sess: requests.Session, code: str, today: dt.date) -> bool:
+    if code in PHOTO_MEM:
+        PHOTO_REP["déjà connue"] = PHOTO_REP.get("déjà connue", 0) + 1
+        return bool(PHOTO_MEM[code][0])
+    if time.monotonic() > PHOTO_END[0]:
+        PHOTO_REP["remise à demain"] = PHOTO_REP.get("remise à demain", 0) + 1
+        return True  # pas eu le temps : on ne retire rien
+    ok = photo_ok(sess, code)
+    if ok is not None:
+        PHOTO_MEM[code] = [int(ok), today.isoformat()]
+    return ok is not False
+
+
+def photo_ok(sess: requests.Session, code: str) -> bool | None:
     """La photo Rami Lévy du produit existe-t-elle ? (sinon le client voit une image cassée)
     Absente = le stockage répond « AccessDenied » ou 404. Toute autre réponse (site qui freine nos demandes, panne) ne prouve
     rien : on réessaie, puis on ne retire rien (le 23/12, un site qui freinait avait vidé la boutique Mahsanei Lahav)."""
@@ -248,7 +286,7 @@ def photo_ok(sess: requests.Session, code: str) -> bool:
         except requests.RequestException:
             PHOTO_REP["injoignable"] = PHOTO_REP.get("injoignable", 0) + 1
         time.sleep(1 + 2 * k)
-    return True  # pas de réponse claire : on ne retire rien
+    return None  # pas de réponse claire : on ne retire rien, et on ne le retient pas
 
 
 # --- Shufersal (et Universe, qui lui appartient) : site prices.shufersal.co.il, sans compte, autre rangement des promos ---
@@ -414,13 +452,15 @@ def main() -> int:
     if not a.no_photo_check:
         import concurrent.futures
         ps = requests.Session()
+        photo_mem_load(out, today)
+        PHOTO_END[0] = time.monotonic() + PHOTO_BUDGET
         with concurrent.futures.ThreadPoolExecutor(4) as ex:
-            ok = dict(zip([i["c"] for i in items], ex.map(lambda c: photo_ok(ps, c), [i["c"] for i in items])))
+            ok = dict(zip([i["c"] for i in items], ex.map(lambda c: photo_known(ps, c, today), [i["c"] for i in items])))
         for i in items:
             if ok.get(i["c"], True):
                 continue
             c = cands.get(i["id"])
-            alt = next((x for x in (c["codes"] if c else []) if x != i["c"] and x not in used_codes and make(c, x, prices) and photo_ok(ps, x)), None)
+            alt = next((x for x in (c["codes"] if c else []) if x != i["c"] and x not in used_codes and make(c, x, prices) and photo_known(ps, x, today)), None)
             if alt and not i["fr"]:
                 m = make(c, alt, prices)
                 used_codes.add(alt)
@@ -428,6 +468,8 @@ def main() -> int:
             else:
                 i["noph"] = 1
         log(f"photos : {sum(1 for i in items if i.get('noph'))} produits sans photo ; réponses {PHOTO_REP}")
+        out.mkdir(parents=True, exist_ok=True)
+        photo_mem_save(out)
     items.sort(key=lambda i: (-i["_disc"], i["id"]))
     for pos, i in enumerate(items):
         i.pop("_disc")
