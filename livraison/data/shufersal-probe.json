@@ -3,7 +3,7 @@
  "pages": {
   "home": {
    "status": 200,
-   "len": 41063,
+   "len": 41088,
    "selects": [
     [
      "0",
@@ -175,7 +175,7 @@
     ],
     [
      "61",
-     "61 - אקספרס צור משה"
+     "61 - אקספרסצור משה"
     ],
     [
      "62",
@@ -187,7 +187,7 @@
     ],
     [
      "68",
-     "68 - דיל כורדני"
+     "68 - היפרנטו כורדני"
     ],
     [
      "69",
@@ -235,7 +235,7 @@
     ],
     [
      "82",
-     "82 - אקספרסחולון"
+     "82 - אקספרס חולון"
     ],
     [
      "83",
@@ -403,7 +403,7 @@
   },
   {
    "STOREID": "198",
-   "STORENAME": "BE פארם יהלום נתניה",
+   "STORENAME": "BEפארם יהלום נתניה",
    "ADDRESS": "28 האורזים",
    "CITY": "7400",
    "SUBCHAINNAME": "",
@@ -423,49 +423,49 @@
    "status": 200,
    "count": 1,
    "sample": [
-    "https://pricesprodpublic.blob.core.windows.net/stores/Stores7290027600007-000-20261224-020.gz"
+    "https://pricesprodpublic.blob.core.windows.net/stores/Stores7290027600007-000-20261229-020.gz"
    ]
   },
   "2": {
    "status": 200,
    "count": 20,
    "sample": [
-    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-001-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-002-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-003-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-004-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-005-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-007-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-009-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-011-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-017-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-019-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-020-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-022-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-023-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-024-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-027-20261224-030000.gz"
+    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-001-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-002-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-003-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-004-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-005-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-007-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-009-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-011-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-017-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-019-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-020-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-022-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-023-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-024-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/pricefull/PriceFull7290027600007-001-027-20261229-030000.gz"
    ]
   },
   "4": {
    "status": 200,
    "count": 20,
    "sample": [
-    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-000-878-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-001-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-002-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-003-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-004-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-005-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-007-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-009-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-011-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-017-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-019-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-020-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-022-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-023-20261224-030000.gz",
-    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-024-20261224-030000.gz"
+    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-000-878-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-001-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-002-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-003-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-004-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-005-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-007-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-009-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-011-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-017-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-019-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-020-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-022-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-023-20261229-030000.gz",
+    "https://pricesprodpublic.blob.core.windows.net/promofull/PromoFull7290027600007-001-024-20261229-030000.gz"
    ]
   }
  }
