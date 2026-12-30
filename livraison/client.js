@@ -4591,7 +4591,7 @@ function d6HeroHtml(s, logo, cover) {
     ${(() => { const nm = (brand && brand.name && (brand.name[he ? "he" : "fr"] || brand.name.fr)) || (D4_NAMES[s.code] || [])[he ? 1 : 0] || UI.bi(s.name); return `<h1 class="d6h-name${Math.max(...nm.split(/\s+/).map(w => w.length)) > 6 ? " long" : ""}">${UI.esc(nm)}</h1>`; })()}
     ${brand && brand.line ? `<p class="d6h-bline">${String(brand.line[he ? "he" : "fr"] || brand.line.fr || "").split(/\s*·\s*/).map((w, i, a) => `<span>${UI.esc(w)}${i < a.length - 1 ? " ·" : ""}</span>`).join(" ")}</p>` : `<p class="d6h-tag">${UI.esc(UI.shopText(s, "tagline") || (t("shKinds") || {})[s.kind] || "")}</p>`}
     ${pic ? `${cut ? `<i class="d6-halo h" aria-hidden="true"></i><i class="d6-ground h" aria-hidden="true"></i>${s.kind === "restaurant" && !(brand && brand.steam === false) ? `<i class="d6-steam" aria-hidden="true"><b></b><b></b><b></b></i>` : ""}` : ""}<img class="d6h-pic${cut ? " cut" : ""}" src="${UI.esc(pic)}" alt="" />` : logo && !brand ? `<img class="d6h-logo" src="${UI.esc(logo)}" alt="" />` : ""}
-    <div class="d6h-acts"><button type="button" class="d6h-a" data-sh-info="1">${UI.esc(t("shInfoBtn2"))}</button>${wa ? `<a class="d6h-a wa" href="https://wa.me/${UI.esc(wa)}?text=${encodeURIComponent(t("shWaHello", { name: UI.bi(s.name) }))}" target="_blank" rel="noopener">WhatsApp</a>` : ""}${at ? `<button type="button" class="d6h-a when" data-sl-goto>${UI.esc(vitWhenLong(at))} · ${UI.esc(t("slChange"))}</button>` : ""}</div>
+    <div class="d6h-acts">${listFirst() ? `<button type="button" class="d6h-a when" data-go-list>${UI.esc(t("glBtn"))}</button>` : ""}<button type="button" class="d6h-a" data-sh-info="1">${UI.esc(t("shInfoBtn2"))}</button>${wa ? `<a class="d6h-a wa" href="https://wa.me/${UI.esc(wa)}?text=${encodeURIComponent(t("shWaHello", { name: UI.bi(s.name) }))}" target="_blank" rel="noopener">WhatsApp</a>` : ""}${at ? `<button type="button" class="d6h-a when" data-sl-goto>${UI.esc(vitWhenLong(at))} · ${UI.esc(t("slChange"))}</button>` : ""}</div>
   </div>${shopSheet(s)}`;
 }
 function d6ShopColor() {
@@ -5296,6 +5296,33 @@ function payTop() {
   const goods = direct ? t("payTopGoods", { name: nm }) : shopNoPay() ? t("payTopGoodsShop", { name: nm }) : shopCashOnly() ? t("payTopGoodsCash", { name: nm }) : "";
   return `<div class="pay-top"><b>${UI.esc(t(goods ? "payTopT" : "payTopOne"))}</b>${goods ? `<p><i>1</i><span>${UI.esc(goods)}</span></p>` : ""}<p><i>${goods ? 2 : 1}</i><span>${UI.esc(t("payTopRide", { fee: rideFee() }))}</span></p></div>`;
 }
+// (audit 30/12) Supermarchés HOP! : la liste libre était tout en bas de 250 produits. Elle passe en haut du magasin.
+// Prochaine ouverture des livraisons d'après les horaires réglés : « 10 h », « demain 10 h », « dimanche 10 h »
+function nextOpenTxt() {
+  const now = new Date();
+  for (let i = 0; i < 8; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i), h = (CONFIG.hours || {})[d.getDay()];
+    if (!h || (i === 0 && now.getHours() + now.getMinutes() / 60 >= h[0])) continue;
+    d.setHours(Math.floor(h[0]), Math.round((h[0] % 1) * 60));
+    return i === 0 ? hhmm(d) : i === 1 ? t("vitTomorrow", { h: hhmm(d) }).toLowerCase() : `${(DAYS[I18N.lang] || DAYS.fr)[d.getDay()].toLowerCase()} ${hhmm(d)}`;
+  }
+  return "";
+}
+function listFirst() { return !!state.shop && hopBuyOn() && MARKET_LIST.test(String(state.shop.code || "")); }
+const MARKET_LIST = /^HOP(RAMILEVY|CARREFOUR|LAHAV|YOHANANOF|OSHERAD|TIVTAAM|UNIVERSE|SHUFERSAL)$/;
+function listPlace() {
+  const lab = form.shop_order.closest("label"), box = $("#shopOrderBox"), cat = $("#catalogBox"), up = listFirst();
+  lab.classList.toggle("list-first", up);
+  if (up && lab.nextElementSibling !== cat) box.insertBefore(lab, cat);
+  else if (!up && lab.previousElementSibling !== cat) cat.after(lab);
+}
+function listGo() {
+  const lab = form.shop_order.closest("label");
+  // (sous la barre du haut ET le nom du magasin, qui restent collés en haut de l'écran)
+  const edge = [".topbar", ".view-title", "#viewTitle"].reduce((m, q) => { const e = document.querySelector(q); return e && e.getClientRects().length ? Math.max(m, e.offsetHeight) : m; }, 136);
+  window.scrollTo({ top: Math.max(0, lab.getBoundingClientRect().top + window.scrollY - edge - 14), behavior: "smooth" });
+  form.shop_order.focus({ preventScroll: true });
+}
 function renderCatalog() {
   try { viewTitle(); } catch (e) { /* titre */ }
   const box = $("#catalogBox"), on = catalogOn();
@@ -5308,12 +5335,12 @@ function renderCatalog() {
   requestAnimationFrame(ksRender);
   $("#shopOrderBox").classList.toggle("with-cg", on);
   document.body.classList.toggle("cg-cart-on", on && cartCount() > 0);
-  goLabel();
-  form.shop_order.placeholder = on ? t(hopBuyOn() ? "hopNotePh" : "cgNotePh") : t("spOrderPh");
+  goLabel(); listPlace();
+  form.shop_order.placeholder = on ? t(listFirst() ? "glPh" : hopBuyOn() ? "hopNotePh" : "cgNotePh") : t("spOrderPh");
   $("#shopWa").classList.toggle("hidden", !(state.shop && hopBuyOn()) || document.documentElement.classList.contains("for-client"));
   // (liste déjà écrite : la carte « Envoyez votre liste sur WhatsApp » ne sert plus, la page se raccourcit)
   form.classList.toggle("has-list", !!val("shop_order").trim());
-  if (state.shop && proShopOn()) $("#shopOrderLabel").textContent = on ? t(hopBuyOn() ? "cgHopExtra" : (CONFIG.hopAnyItem || []).includes(String(state.shop.code || "").toUpperCase()) ? "cgAnyNote" : "cgNoteLabel", { name: UI.bi(state.shop.name) }) : t("spOrderLabel", { name: UI.bi(state.shop.name) });
+  if (state.shop && proShopOn()) $("#shopOrderLabel").textContent = on ? t(listFirst() ? "glLabel" : hopBuyOn() ? "cgHopExtra" : (CONFIG.hopAnyItem || []).includes(String(state.shop.code || "").toUpperCase()) ? "cgAnyNote" : "cgNoteLabel", { name: UI.bi(state.shop.name) }) : t("spOrderLabel", { name: UI.bi(state.shop.name) });
   if (!on) { box.innerHTML = ""; box.dataset.html = ""; box.dataset.shell = ""; return; }
   const cats = state.catalog.categories.filter(c => cgShown().some(p => p.category_id === c.id));
   const hasLoose = cgShown().some(p => !cats.some(c => c.id === p.category_id));
@@ -6752,6 +6779,7 @@ function vitRenderNow() {
   const txt = street ? (no && !new RegExp("\\b" + no + "\\b").test(street) ? `${street} ${no}` : street) : "";
   const saved = txt && Store.getAddresses().find(a => !a.brand && state.pick.to && a.lat != null && Math.abs(a.lat - state.pick.to.lat) < 1e-4 && Math.abs(a.lon - state.pick.to.lon) < 1e-4);
   const tag = saved && saved.tag ? (saved.tag === "home" ? "🏠" : saved.tag === "work" ? "💼" : "") : "";
+  { const z = $("#vitAddr small"); if (z) z.textContent = t(txt ? "vitTo" : "vitZone"); }
   $("#vitAddrTxt").innerHTML = txt ? `<bdi>${UI.esc(txt)}</bdi>` : UI.esc(t("vitAddrPick"));
   $("#vitAddr > i").textContent = tag || "📍";
   const cur = currentWhen(), opt = whenOptions().find(o => o.id === cur);
@@ -6772,7 +6800,9 @@ function vitRenderNow() {
     // Patron hors service mais en pleine journée (horaires d'ouverture) : on prend la commande et on confirme l'heure
     // (patron, 21/12 : « Livraisons en pause » toute la journée faisait fuir les clients)
     const day = !busy && paused && Pricing.isOpenNow(CONFIG);
-    const title = busy ? t("d3OffBusy") : day ? t("d3DayT") : t("d3OffT"), sub = day ? t(D4S ? "d4DayS" : "d3DayS") : D4S ? (busy ? t("d4OffBusyS") : at ? t("d4OffAt", { h: at }) : t("d4OffS")) : busy ? t("d3OffBusyS") : at ? t("d3OffAt", { h: at }) : t("d3OffS");
+    // (audit 30/12) la nuit, on dit à partir de quelle heure on confirme (les horaires réglés par le patron)
+    const nx = paused && !busy && !day && nextOpenTxt();
+    const title = busy ? t("d3OffBusy") : day ? t("d3DayT") : t("d3OffT"), sub = day ? t(D4S ? "d4DayS" : "d3DayS") : D4S ? (busy ? t("d4OffBusyS") : at ? t("d4OffAt", { h: at }) : nx ? t("d4OffNx", { h: nx }) : t("d4OffS")) : busy ? t("d3OffBusyS") : at ? t("d3OffAt", { h: at }) : t("d3OffS");
     const html = `<s class="d3-dot" aria-hidden="true"></s><span><b>${UI.esc(title)}</b><small>${UI.esc(sub)}</small></span>${busy ? `<button type="button" class="d3-off-plan" data-ob-plan>${UI.esc(t("k2PlanShort"))}</button>` : ""}`;
     if (st.dataset.html !== html) { st.innerHTML = html; st.dataset.html = html; }
     st.classList.toggle("busy", busy); st.classList.toggle("day", day);
@@ -11222,6 +11252,7 @@ function openShopPhoto(i) {
   document.body.appendChild(d);
 }
 $("#shopHero").addEventListener("click", e => {
+  if (e.target.closest("[data-go-list]")) return listGo();
   if (e.target.closest("[data-sh-info]")) { state.shInfo = true; return renderShopBanner(); }
   if (e.target.closest("[data-sh-close]") || e.target.matches("[data-sh-sheet]")) { state.shInfo = false; return renderShopBanner(); }
   const ph = e.target.closest("[data-sh-photo]");
@@ -11582,6 +11613,7 @@ const shopCartWaiting = () => !!((state.shop && cartLines().length) || (cartStor
 // les autres magasins) ; sans magasin : le panier des rayons ; seulement une commande préparée avec Hoppy : Hoppy
 async function openOneCart() {
   if (state.shop && cartLines().length) { rayFold(); renderQuote(); saveDraft(); cartPersist(); return openCart(); }
+  if (state.shop && proShopOn() && val("shop_order").trim()) return listGo();
   const c = cartStored(), keepRay = Object.assign({}, state.pharma || {}, c && !c.shop ? c.pharma || {} : {}), keepOpt = Object.assign({}, state.pharmaOpt || {}, c && !c.shop ? c.pharmaOpt || {} : {});
   if ((c && c.shop) || multiList().length) {
     if (c && c.shop) return openStoredCart();
@@ -11650,7 +11682,7 @@ function renderCartIcon() {
   if (!ray && c && !c.shop) ray = c.snap.count;
   try { const k = !hv.hist.length && hvKeepGet(); hop = k && k.basket ? k.basket.reduce((a, b) => a + (Number(b.qty) || 1), 0) : 0; } catch (e) { hop = 0; }
   const shopN = state.shop && state.catalog ? cartCount() : c && c.shop ? c.snap.count : 0;
-  const n = shopN + parked + ray + hop + (state.shop ? (state.extras || []).filter(Boolean).reduce((a, x) => a + (Number(x.q) || 1), 0) : 0);
+  const n = shopN + parked + ray + hop + (state.shop ? Math.max(hopBuyOn() ? hopExtraUnits() : 0, (state.extras || []).filter(Boolean).reduce((a, x) => a + (Number(x.q) || 1), 0)) : 0);
   // Accueil : une fine pastille pour reprendre le panier gardé sur ce téléphone
   let pill = $("#homeCartPill");
   if (!pill && $("#homeNotices")) { pill = document.createElement("button"); pill.type = "button"; pill.id = "homeCartPill"; pill.className = "cart-resume hidden"; $("#homeNotices").before(pill); }
@@ -11668,6 +11700,8 @@ function renderCartIcon() {
 }
 // Toucher le panier : on retrouve ses articles là où il les avait mis
 async function openStoredCart() {
+  // (audit 30/12) seulement une liste écrite, sans article touché : on la montre, jamais « Votre panier est vide »
+  if (state.shop && proShopOn() && !cartCount() && val("shop_order").trim()) return listGo();
   const c = cartStored();
   // Seulement un panier gardé dans un autre magasin : on y retourne, avec ses articles
   if (!c) { const m = multiList()[0]; if (m) { await loadShop(m.code, true); setTimeout(() => { if (cartCount()) openCart(); }, 400); return; }
@@ -11898,7 +11932,7 @@ form.shop_order.addEventListener("input", () => {
   form.shop_order._ln = setTimeout(() => { try { cartNotifAsk(true); } catch (x) { /* ignore */ } }, 5000);
 });
 // Boutique HOP! : les articles écrits à la main comptent tout de suite dans la jauge (articles et top case)
-form.shop_order.addEventListener("input", () => { try { goLabel(); } catch (x) { /* ignore */ } if (!hopBuyOn()) return; clearTimeout(form.shop_order._t); form.shop_order._t = setTimeout(() => { try { renderCatalog(); } catch (e) { /* ignore */ } }, 400); });
+form.shop_order.addEventListener("input", () => { try { goLabel(); } catch (x) { /* ignore */ } if (!hopBuyOn()) return; clearTimeout(form.shop_order._t); form.shop_order._t = setTimeout(() => { try { renderCartIcon(); renderCatalog(); } catch (e) { /* ignore */ } }, 400); });
 
 // ===== Vaisselle au mikvé (patron, 18/11) =====================================================================
 // « On emmène votre vaisselle au mikvé » : prix fixe (aller-retour 35 ₪ + service 50 ₪), tout est déjà défini ;
