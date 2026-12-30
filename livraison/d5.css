@@ -1478,3 +1478,4 @@ html.d3 body .modal.nr-modal > .modal-box { border-radius: 24px !important; padd
 html.d5 body #shopOrderBox label.f.list-first { display: block; margin: 0 0 22px !important; padding: 20px 18px 18px !important; border: 0 !important; border-radius: 28px !important; background: #7ED9A6 !important; }
 html.d5 body #shopOrderBox label.f.list-first > span { display: block; margin: 0 0 12px; color: var(--ink) !important; font: 800 17px/1.35 Heebo, sans-serif !important; }
 html.d5 body #shopOrderBox label.f.list-first textarea { width: 100%; min-height: 104px; border: 0 !important; border-radius: 20px !important; background: #fff !important; color: var(--ink) !important; font-size: 16px !important; padding: 14px 16px !important; }
+html.d5 body .k-sup .d6-one { gap: 6px; top: 172px; } html.d5 body .k-sup .d6-one .d6-sup-p { padding: 7px 11px; font-size: 12.5px; }
