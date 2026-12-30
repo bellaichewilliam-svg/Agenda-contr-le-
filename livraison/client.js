@@ -821,13 +821,13 @@ function baseQuote() {
     discount: currentDiscount()
   }, CONFIG);
 }
-// Boutique HOP! : articles que le client écrit lui-même (pas dans le catalogue), un par ligne, « 2 Schweppes… » = 2.
+// Boutique HOP! : articles que le client écrit lui-même (pas dans le catalogue), un par ligne.
 // Comptés comme les autres : 6 compris, puis 2 ₪ l'article (accord du patron du 17/11/2026) ; la base fait le même compte.
 function hopExtraUnits() {
   if (!hopBuyOn() || !form.shop_order) return 0;
+  // (patron, 30/12) une ligne = 1 article, quelle que soit la quantité (« 6 œufs » = 1)
   const n = form.shop_order.value.split(/\n+/).map(x => x.replace(/^💬\s*/, "").trim())
-    .filter(x => x && !/prendre aussi|לקנות גם/.test(x) && !/:\s*$/.test(x))
-    .reduce((s, x) => { const m = /^(\d{1,2})\s*(?:[×x*]\s*)?\S/i.exec(x) || /[×x]\s*(\d{1,2})\s*$/i.exec(x); return s + Math.max(1, Math.min(20, m ? Number(m[1]) : 1)); }, 0);
+    .filter(x => x && !/prendre aussi|לקנות גם/.test(x) && !/:\s*$/.test(x)).length;
   return Math.min(24, n);
 }
 // Genre de l'achat : rayon makolet / supermarché ou tabac = petit achat (5 ₪) ; tout le reste = vrai achat en boutique (8 ₪)
@@ -4899,6 +4899,9 @@ function d6SupInfo(he) {
     <span class="d6-sup-mx"><img src="img/maxstock/logo.webp" alt="" /><span><small>${UI.esc(he ? "חדש" : "Nouveau")}</small><b>${UI.esc(he ? "מקס סטוק" : "Max Stock")}</b></span></span>
   </div>`;
 }
+function d6OneInfo(he) {
+  return `<div class="d6-sup d6-one">${(he ? ["משלוח החל מ־30 ₪", "0 דמי שירות", "מזומן או ביט"] : ["Livraison dès 30 ₪", "0 frais de service", "Espèces ou Bit"]).map(x => `<span class="d6-sup-p">${UI.esc(x)}</span>`).join("")}</div>`;
+}
 function d5Home() {
   if (!document.documentElement.classList.contains("d5")) return;
   const top = document.getElementById("vitTop"), sheet = document.getElementById("homeSheet");
@@ -4916,16 +4919,20 @@ function d5Home() {
     ["c2", "dark", "Toutes les", "promos", "jusqu'à −50 %", ["Carrefour", "Rami Lévy"], "img/v4/bamba.webp", "prod", "d4:promo", "Voir les promos"],
     ["c4", "dark", "La pharmacie", "sans bouger", "sans ordonnance, chez vous", ["Acamol", "couches"], "", "cross", "d4:pharm", "Commander"],
   ];
+  // Essai (30/12, à valider par le patron) : ?hero=1 = un seul message fixe à la place des bandeaux qui défilent
+  const one = BOOT_Q.get("hero") === "1";
+  if (one) S.splice(0, S.length, he ? ["c1", "light", "הקניות שלכם", "בנתניה", "במחיר החנות", [], "img/v4/super-bag.webp", "sup", "d4:super", "לשלוח רשימה"]
+    : ["c1", "light", "Vos courses", "à Netanya", "au prix du magasin", [], "img/v4/super-bag.webp", "sup", "d4:super", "Envoyer ma liste"]);
   let sl = document.getElementById("d6Slides");
   if (!sl) { sl = document.createElement("section"); sl.id = "d6Slides"; sl.className = "d6-slides"; top.after(sl); }
   try { d6Resume(); } catch (e) { /* rappel du panier */ }
   const cross = `<span class="d6-cross"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg></span>`;
   sl.innerHTML = `<div class="d6-track">${S.map(([c, tone, a, b, note, bubs, img, kind, go, btn], k) => `<article class="d6-slide ${tone} k-${kind}" style="--s:var(--${c})">
       <h2 class="d6-st"><span>${UI.esc(a)}</span><span>${UI.esc(b)}</span></h2><p class="d6-sn">${UI.esc(note)}</p>
-      ${kind === "sup" ? d6SupInfo(he) : kind === "dish" && d6RestoList().length ? d6RestoList().slice(0, 3).map((x, n) => `<button type="button" class="d6-bub b${n}" data-d4-pro="${UI.esc(x.code)}">${UI.esc(d4Nm(x))}</button>`).join("") : bubs.map((x, n) => `<span class="d6-bub b${n}">${UI.esc(x)}</span>`).join("")}
+      ${kind === "sup" ? (one ? d6OneInfo(he) : d6SupInfo(he)) : kind === "dish" && d6RestoList().length ? d6RestoList().slice(0, 3).map((x, n) => `<button type="button" class="d6-bub b${n}" data-d4-pro="${UI.esc(x.code)}">${UI.esc(d4Nm(x))}</button>`).join("") : bubs.map((x, n) => `<span class="d6-bub b${n}">${UI.esc(x)}</span>`).join("")}
       ${img ? `<i class="d6-halo" aria-hidden="true"></i><i class="d6-ground" aria-hidden="true"></i><img class="d6-si" src="${img}" alt="" ${k ? 'loading="lazy"' : ""} />` : cross}${kind === "prod" ? `<span class="d6-pg" aria-hidden="true"></span>` : ""}
       <button type="button" class="d6-btn" data-d5go="${go}">${UI.esc(btn)} <i>${A}</i></button></article>`).join("")}</div>
-    <div class="d6-dots">${S.map((_, k) => `<i class="${k ? "" : "on"}"></i>`).join("")}</div>
+    <div class="d6-dots${one ? " hidden" : ""}">${S.map((_, k) => `<i class="${k ? "" : "on"}"></i>`).join("")}</div>
     <svg class="d6-wave" viewBox="0 0 390 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 C 100 0, 210 40, 390 8 L390 36 L0 36 Z"/></svg>`;
   try { d6PromoFill(); } catch (e) { /* promos pas encore là */ }
   const tr = sl.querySelector(".d6-track"), dots = [...sl.querySelectorAll(".d6-dots i")];
@@ -11682,7 +11689,7 @@ function renderCartIcon() {
   if (!ray && c && !c.shop) ray = c.snap.count;
   try { const k = !hv.hist.length && hvKeepGet(); hop = k && k.basket ? k.basket.reduce((a, b) => a + (Number(b.qty) || 1), 0) : 0; } catch (e) { hop = 0; }
   const shopN = state.shop && state.catalog ? cartCount() : c && c.shop ? c.snap.count : 0;
-  const n = shopN + parked + ray + hop + (state.shop ? Math.max(hopBuyOn() ? hopExtraUnits() : 0, (state.extras || []).filter(Boolean).reduce((a, x) => a + (Number(x.q) || 1), 0)) : 0);
+  const n = shopN + parked + ray + hop + (state.shop ? Math.max(hopBuyOn() ? hopExtraUnits() : 0, (state.extras || []).filter(Boolean).length) : 0);
   // Accueil : une fine pastille pour reprendre le panier gardé sur ce téléphone
   let pill = $("#homeCartPill");
   if (!pill && $("#homeNotices")) { pill = document.createElement("button"); pill.type = "button"; pill.id = "homeCartPill"; pill.className = "cart-resume hidden"; $("#homeNotices").before(pill); }
