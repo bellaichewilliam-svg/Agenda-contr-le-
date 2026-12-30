@@ -112,6 +112,11 @@ function computeQuote(opts, cfg) {
   if (opts.service === "achat" && P.purchase && !freeBuy) lines.push(purchaseTier(cfg, opts) === "boutique" && P.purchaseShop
     ? { key: "qPurchaseShop", vars: { min: P.purchaseShopMinutes || 8 }, amount: P.purchaseShop }
     : { key: "qPurchase", vars: { min: P.purchaseMinutes || 5 }, amount: P.purchase });
+  // Supermarché HOP! : livraison + achat = cfg.pricing.marketPrice au moins (patron, 30/12)
+  if (opts.market && P.marketPrice && opts.service === "achat") {
+    const buy = lines.find(l => l.key === "qPurchase" || l.key === "qPurchaseShop");
+    if (buy) buy.amount = Math.max(buy.amount, P.marketPrice - trip.price);
+  }
   // Articles cochés au-delà de ceux compris : 2 ₪ l'article (1 ₪ pour le livreur, 1 ₪ pour HOP!)
   const PI = P.purchaseItems;
   // (boutiques HOP! : opts.itemsIncluded = 6 compris au lieu de 10)

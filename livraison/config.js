@@ -183,6 +183,8 @@ window.CONFIG = {
     purchaseItems: { included: 10, max: 24, extraCourier: 1, extraHop: 1, topcase: 30 },
     // Boutiques HOP! (hopShops) : 6 articles compris, puis les mêmes +2 ₪ l'article, même maximum, même top case
     hopIncluded: 6,
+    // (patron, 30/12) « Si on fait les courses au supermarché, c'est 35 ₪ » : livraison + achat, partout dans la ville (puis +2 ₪ l'article après 6)
+    marketPrice: 35,
     extraStop: 10,      // (ancien) par arrêt supplémentaire sans adresse
     // Arrêt en plus, avec son adresse : sur le chemin (détour d'au plus onWayKm km) → onWayPercent % du
     // prix d'une course ; sinon le prix d'une course (base). Au plus maxStops arrêts.

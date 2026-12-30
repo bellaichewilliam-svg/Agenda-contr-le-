@@ -815,7 +815,7 @@ function baseQuote() {
     fromCity: nearMode() ? cityOf("to") : cityOf("from"), toCity: cityOf("to"),
     fromPoint: nearMode() ? state.toPoint : state.fromPoint, toPoint: state.toPoint || hopZoneTo(),
     service: hopBuyOn() ? "achat" : val("service"), urgency: val("urgency"), size: val("size"), quickBuy: tobaccoOnly(),
-    units: hopBuyOn() ? cartCount() + hopExtraUnits() : rayonUnits(), purchaseKind: hopBuyOn() ? "shop" : purchaseKind(), hopShop: hopBuyOn() || rayonHasCf(), itemsIncluded: hopBuyOn() ? HOP_INC : null,
+    units: hopBuyOn() ? cartCount() + hopExtraUnits() : rayonUnits(), purchaseKind: hopBuyOn() ? "shop" : purchaseKind(), hopShop: hopBuyOn() || rayonHasCf(), market: hopBuyOn() && isMarket(state.shop), itemsIncluded: hopBuyOn() ? HOP_INC : null,
     couriers: (home.nearby || []).filter(c => c.free),
     roundTrip: form.round_trip.checked, stops: state.stops.map(s => ({ onWay: stopOnWay(s) })),
     discount: currentDiscount()
@@ -4900,7 +4900,7 @@ function d6SupInfo(he) {
   </div>`;
 }
 function d6OneInfo(he) {
-  return `<div class="d6-sup d6-one">${(he ? ["משלוח בעיר מ־25 ₪", "סופרמרקט מ־30 ₪", "0 דמי שירות", "מזומן או ביט"] : ["En ville dès 25 ₪", "Supermarché dès 30 ₪", "0 frais de service", "Espèces ou Bit"]).map(x => `<span class="d6-sup-p">${UI.esc(x)}</span>`).join("")}</div>`;
+  return `<div class="d6-sup d6-one">${(he ? ["משלוח בעיר מ־25 ₪", "קניות בסופר 35 ₪", "0 דמי שירות", "מזומן או ביט"] : ["En ville dès 25 ₪", "Supermarché 35 ₪", "0 frais de service", "Espèces ou Bit"]).map(x => `<span class="d6-sup-p">${UI.esc(x)}</span>`).join("")}</div>`;
 }
 function d5Home() {
   if (!document.documentElement.classList.contains("d5")) return;
@@ -5315,7 +5315,8 @@ function nextOpenTxt() {
   }
   return "";
 }
-function listFirst() { return !!state.shop && hopBuyOn() && MARKET_LIST.test(String(state.shop.code || "")); }
+function listFirst() { return hopBuyOn() && isMarket(state.shop); }
+function isMarket(s) { return !!s && MARKET_LIST.test(String(s.code || "")); }
 const MARKET_LIST = /^HOP(RAMILEVY|CARREFOUR|LAHAV|YOHANANOF|OSHERAD|TIVTAAM|UNIVERSE|SHUFERSAL)$/;
 function listPlace() {
   const lab = form.shop_order.closest("label"), box = $("#shopOrderBox"), cat = $("#catalogBox"), up = listFirst();
@@ -6016,7 +6017,7 @@ function cartExtras() {
   if (!box) { box = document.createElement("div"); box.id = "cartInfo"; $("#cartNote").before(box); }
   if (!s) { box.innerHTML = ""; return; }
   const fp = firstDelivPrice(s);
-  const why = isHopShop(s) && !addonOn() && buyInfo(currentQuote()) ? ` <button type="button" class="cs-why" data-buy-info>${UI.esc(t("csWhy", { fee: money(Number(CONFIG.pricing.purchase || 0)) }))} <i aria-hidden="true">ⓘ</i></button>` : "";
+  const why = isHopShop(s) && !addonOn() && buyInfo(currentQuote()) ? ` <button type="button" class="cs-why" data-buy-info>${UI.esc(t("csWhy", { fee: money(buyInfo(currentQuote()).buy.amount) }))} <i aria-hidden="true">ⓘ</i></button>` : "";
   // (23/11, patron : « pas de calcul pour le nombre de produits ? ») : le supplément par article (déjà compté au moment de payer)
   // est montré tout de suite dans le panier, avec le vrai total de la livraison
   let itemsX = 0, itemsN = 0;
@@ -8256,6 +8257,7 @@ function hopZone(s) {
 }
 function proPrice(s) {
   // Boutique HOP! : la course + le petit achat (25 + 5 = 30 ₪ en ville ; 30 + 5 = 35 ₪ depuis la zone industrielle), le même prix que le devis
+  if (isMarket(s) && CONFIG.pricing.marketPrice) return CONFIG.pricing.marketPrice;   // supermarché : 35 ₪ (patron, 30/12)
   if (isHopShop(s)) return (hopZone(s) ? Number((CONFIG.pricing.areas || {}).price || CONFIG.pricing.fixedFromHome[CONFIG.homeCity]) : CONFIG.pricing.fixedFromHome[CONFIG.homeCity]) + Number(CONFIG.pricing.purchase || 0);
   if (s && (s.client_pays || s.pro === false)) return CONFIG.pricing.fixedFromHome[CONFIG.homeCity];
   const st = state.settings || {};
