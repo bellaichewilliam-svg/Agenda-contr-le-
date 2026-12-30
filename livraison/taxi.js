@@ -44,6 +44,8 @@ const QS = new URLSearchParams(location.search);
 const PATRON = QS.get("patron") === "1";
 let ROUTE = null; try { ROUTE = QS.get("r") ? JSON.parse(QS.get("r")) : null; } catch (e) { ROUTE = null; }
 const open = CONFIG.taxiMoto && (CONFIG.taxiMoto.ouvert || PATRON || !!ROUTE || /[?&]essai=1/.test(location.search));
+// (patron, 30/12) taxi retiré : la page et les anciens liens ramènent à l'accueil
+if (!(CONFIG.taxiMoto && CONFIG.taxiMoto.ouvert)) location.replace("index.html");
 const stops = [];   // arrêts en route (option, 2 au plus) : { el, ac, p }
 let quote = null, sending = false, whoShown = false, map = null, layer = null;
 

@@ -1189,7 +1189,7 @@ function pickupRank(o) {
 // Ce qu'il voit dans la fiche (et dans les courses à prendre) : combien d'articles, comment le client paie
 function hopBuyLine(o, kind) {
   const n = (o.items || []).reduce((s, i) => s + (Number(i.qty) || 1), 0) + (Number(o.extra_units) || 0);
-  return `<div class="small hb-line">🛒 <b>Vous faites les courses</b> chez ${UI.esc(o.shop_name || "le magasin")} : ${n} article(s), ≈ ${UI.money(o.items_total)}`
+  return `<div class="small hb-line">🛒 <b>Vous faites les courses</b> chez ${UI.esc(o.shop_name || "le magasin")} : ${n} article(s), ${Number(o.items_total) > 0 ? "≈ " + UI.money(o.items_total) : "prix au ticket"}`
     + `${o.purchase_min ? `<br>⏱️ ${o.purchase_min} min d'achats comprises dans le prix ; au-delà, annoncez l'attente` : ""}`
     + `<br>${o.payment_method === "cash" ? "💵 Vous avancez les articles en caisse ; à la livraison, le client paie en espèces la livraison + le ticket"
       : "📱 Le client paie la livraison par Bit avant les courses ; vous avancez les articles, puis il vous paie le ticket de caisse (photo) par Bit"}`
@@ -1197,6 +1197,8 @@ function hopBuyLine(o, kind) {
     + `${o.shop_order && !o.shop_status && !o.hop_buy ? `<br>📝 <b>${UI.esc(o.shop_order)}</b>` : ""}`
     + `${kind === "pool" ? `<br>📦 Place dans le top case : ${Number(o.buy_places) || 1} / ${(CONFIG.pricing.purchaseItems || {}).topcase || 30}` : ""}</div>`;
 }
+// Ligne écrite à la main par le client (id « l1 », « l2 »… mis par la base) : sa quantité est dans le texte
+const isWritten = i => /^l\d+$/.test(String(i.id || ""));
 // Liste à cocher, une par client (Sac 1, Sac 2, Sac 3 : chacun sa couleur) ; « Manquant » retire l'article
 function buyBlock(o) {
   if (!o.hop_buy || o.status !== "confirmee" || !Array.isArray(o.items)) return "";
@@ -1211,7 +1213,7 @@ function buyBlock(o) {
       <button type="button" class="hb-box" data-buy="${id}" data-item="${iid}" data-state="${s === "ok" ? "" : "ok"}" aria-pressed="${s === "ok"}" aria-label="Dans le panier">${s === "ok" ? "✓" : ""}</button>
       ${pic ? `<img class="hb-pic" src="${pic}"${UI.imgCors(pic)} alt="" loading="lazy" />` : `<span class="hb-pic hb-nopic">🛒</span>`}
       <span class="hb-name"><b>${UI.esc(UI.bi(i.name, "fr"))}</b>${UI.bi(i.name, "he") !== UI.bi(i.name, "fr") ? `<small dir="rtl"><bdi>${UI.esc(UI.bi(i.name, "he"))}</bdi></small>` : ""}</span>
-      <span class="hb-qty">×${Number(i.qty) || 1}</span>
+      <span class="hb-qty">${isWritten(i) ? "" : `×${Number(i.qty) || 1}`}</span>
       <button type="button" class="hb-miss${s === "manque" ? " on" : ""}" data-buy="${id}" data-item="${iid}" data-state="${s === "manque" ? "" : "manque"}">${s === "manque" ? "↩︎ Trouvé" : "Manquant"}</button></li>`;
   }).join("");
   return `<section class="hb-list hb-c${((b.n || 1) - 1) % 3 + 1}">
@@ -1219,8 +1221,8 @@ function buyBlock(o) {
     ${b.of > 1 ? `<p class="hb-tip">Un sac par client : mettez ses articles dans le sac ${b.n || 1}.</p>` : ""}
     <ul>${rows}</ul>
     ${hopExtrasIn(o)}
-    ${t.miss.length ? `<p class="hb-miss-note">❌ ${t.miss.length} manquant(s), retiré(s) : le client est prévenu, il ne les paie pas (ni leur supplément d'article). Articles : <b>${UI.money(t.total)}</b> · course : <b>${UI.money(o.price)}</b></p>` : ""}
-    ${done ? `<p class="hb-done">✅ Tout est dans le panier · articles ≈ <b>${UI.money(t.total)}</b></p>${o.goods_spent == null ? `<p class="hb-tip">Passez en caisse, puis 🧾 « Ticket du magasin » : photo du ticket et son montant exact.</p>` : ""}`
+    ${t.miss.length ? `<p class="hb-miss-note">❌ ${t.miss.length} manquant(s), retiré(s) : le client est prévenu, il ne les paie pas (ni leur supplément d'article). ${t.total > 0 ? `Articles : <b>${UI.money(t.total)}</b> · ` : ""}course : <b>${UI.money(o.price)}</b></p>` : ""}
+    ${done ? `<p class="hb-done">✅ Tout est dans le panier${t.total > 0 ? ` · articles ≈ <b>${UI.money(t.total)}</b>` : ""}</p>${o.goods_spent == null ? `<p class="hb-tip">Passez en caisse, puis 🧾 « Ticket du magasin » : photo du ticket et son montant exact.</p>` : ""}`
       : `<button type="button" class="btn btn-primary btn-block hb-all" data-buydone="${id}"${all && t.ok ? "" : " disabled"}>✅ Tout est dans le panier</button>
          <small class="hb-left">${all ? (t.ok ? "Touchez ce bouton, puis passez en caisse" : "Aucun article trouvé : appelez HOP!") : `Encore ${t.n - t.ok - t.miss.length} article(s) à cocher ou marquer « Manquant »`}</small>`}
   </section>`;
@@ -1515,7 +1517,7 @@ const fiNoCode = v => /^\s*(0|-|—|non|aucun|pas de code.*|אין.*)\s*$/i.test
 function ficheItems(o) {
   return (Array.isArray(o.items) ? o.items : []).map(i => {
     const nm = String(i.name || "Article"), m = nm.match(/^(.*?)\s*\[(.+)\]\s*$/);
-    return { qty: Math.max(1, Number(i.qty) || 1), name: UI.bi(m ? m[1] : nm, "fr"), opt: m ? UI.bi(m[2], "fr") : "", price: Number(i.price) || 0 };
+    return { written: isWritten(i), qty: Math.max(1, Number(i.qty) || 1), name: UI.bi(m ? m[1] : nm, "fr"), opt: m ? UI.bi(m[2], "fr") : "", price: Number(i.price) || 0 };
   });
 }
 const ficheCount = o => ficheItems(o).reduce((a, i) => a + i.qty, 0) + (o.hop_buy ? (Number(o.extra_units) || hopExtras(o).length) : 0);
@@ -1624,7 +1626,7 @@ function ficheArticles(o) {
       : `<p class="fi-empty">Pas de liste d'articles pour cette course : c'est une commande préparée par le commerce (ou un colis). Prenez ce qu'on vous remet${o.shop_ref ? ` au n° <b>${UI.esc(o.shop_ref)}</b>` : ""}.</p>`);
   }
   const total = items.reduce((a, i) => a + i.qty * i.price, 0) || Number(o.items_total) || 0;
-  return head + `<div class="fi-items">${items.map(i => `<div class="fi-item"><b class="fi-q">${i.qty}×</b><span><bdi>${UI.esc(i.name)}</bdi>${i.opt ? `<small><bdi>${UI.esc(i.opt)}</bdi></small>` : ""}</span>${i.price ? `<em>${UI.esc(UI.money(i.qty * i.price))}</em>` : ""}</div>`).join("")}</div>
+  return head + `<div class="fi-items">${items.map(i => `<div class="fi-item"><b class="fi-q">${i.written ? "•" : i.qty + "×"}</b><span><bdi>${UI.esc(i.name)}</bdi>${i.opt ? `<small><bdi>${UI.esc(i.opt)}</bdi></small>` : ""}</span>${i.price ? `<em>${UI.esc(UI.money(i.qty * i.price))}</em>` : ""}</div>`).join("")}</div>
     ${o.hop_buy && hopExtras(o).length ? `<h4 class="fi-h">➕ En plus, hors catalogue (prix au ticket)</h4><div class="fi-items">${hopExtras(o).map(x => `<div class="fi-item fi-extra"><b class="fi-q">+</b><span><bdi>${UI.esc(x)}</bdi></span></div>`).join("")}</div>` : ""}
     <div class="fi-total"><span>${ficheCount(o)} article${ficheCount(o) > 1 ? "s" : ""}</span>${total ? `<b>${o.hop_buy && hopExtras(o).length ? "≈ " : ""}${UI.esc(UI.money(total))}${o.hop_buy && hopExtras(o).length ? " + hors catalogue" : ""}</b>` : ""}</div>
     ${goodsSelf(o) ? `<p class="fi-pay">${UI.esc(goodsSelf(o))}</p>` : o.goods_pay === "recu" ? `<p class="fi-pay">✅ Articles déjà payés au commerce : rien à avancer</p>` : ""}`;
@@ -1923,7 +1925,7 @@ function goodsTicket(id) {
     if (f.lastModified && Date.now() - f.lastModified > 3 * 60000) return (await UI.alert("📷 Prenez la photo du ticket maintenant, avec l'appareil photo (pas une image de la galerie)."));
     let photo;
     try { photo = await UI.docPhoto(f); } catch (e) { return (await UI.alert("Photo illisible, reprenez-la.")); }
-    const a = (await UI.prompt(o.hop_buy ? `🧾 Montant exact du ticket de caisse (₪) ?\nArticles prévus : ≈ ${UI.money(o.items_total)}` : `🧾 Montant total du ticket (₪) ?\n${o.payment_method === "cash" || o.goods_after ? "Maximum prévu" : "Payé d'avance"} : ${UI.money(o.goods_budget)}`));
+    const a = (await UI.prompt(o.hop_buy ? `🧾 Montant exact du ticket de caisse (₪) ?${Number(o.items_total) > 0 ? `\nArticles prévus : ≈ ${UI.money(o.items_total)}` : ""}` : `🧾 Montant total du ticket (₪) ?\n${o.payment_method === "cash" || o.goods_after ? "Maximum prévu" : "Payé d'avance"} : ${UI.money(o.goods_budget)}`));
     if (a == null) return;
     const amount = Math.round(parseFloat(String(a).replace(",", ".")) * 100) / 100;
     if (!(amount > 0)) return (await UI.alert("Montant incorrect."));
