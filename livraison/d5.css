@@ -1474,3 +1474,7 @@ html.d3 body .modal.nr-modal > .modal-box { border-radius: 24px !important; padd
 .nr-modal .nr-go { padding: 12px 14px; border: 1.5px solid #0F1F3D; border-radius: 16px; background: #fff; color: #0F1F3D; display: grid; gap: 3px; cursor: pointer; font-family: Heebo, sans-serif; }
 .nr-go b { font-size: 16px; } .nr-go small { font-size: 13.5px; color: #5A6270; }
 .nr-modal .nr-x { border: 0; background: none; padding: 10px; font: 600 15px/1.2 Heebo, sans-serif; color: #5A6270; cursor: pointer; }
+/* (audit 30/12) supermarchés HOP! : « Écrivez votre liste » en haut du magasin, avant les 250 produits */
+html.d5 body #shopOrderBox label.f.list-first { display: block; margin: 0 0 22px !important; padding: 20px 18px 18px !important; border: 0 !important; border-radius: 28px !important; background: #7ED9A6 !important; }
+html.d5 body #shopOrderBox label.f.list-first > span { display: block; margin: 0 0 12px; color: var(--ink) !important; font: 800 17px/1.35 Heebo, sans-serif !important; }
+html.d5 body #shopOrderBox label.f.list-first textarea { width: 100%; min-height: 104px; border: 0 !important; border-radius: 20px !important; background: #fff !important; color: var(--ink) !important; font-size: 16px !important; padding: 14px 16px !important; }
