@@ -4900,7 +4900,7 @@ function d6SupInfo(he) {
   </div>`;
 }
 function d6OneInfo(he) {
-  return `<div class="d6-sup d6-one">${(he ? ["משלוח החל מ־30 ₪", "0 דמי שירות", "מזומן או ביט"] : ["Livraison dès 30 ₪", "0 frais de service", "Espèces ou Bit"]).map(x => `<span class="d6-sup-p">${UI.esc(x)}</span>`).join("")}</div>`;
+  return `<div class="d6-sup d6-one">${(he ? ["משלוח בעיר מ־25 ₪", "סופרמרקט מ־30 ₪", "0 דמי שירות", "מזומן או ביט"] : ["En ville dès 25 ₪", "Supermarché dès 30 ₪", "0 frais de service", "Espèces ou Bit"]).map(x => `<span class="d6-sup-p">${UI.esc(x)}</span>`).join("")}</div>`;
 }
 function d5Home() {
   if (!document.documentElement.classList.contains("d5")) return;
@@ -4919,8 +4919,8 @@ function d5Home() {
     ["c2", "dark", "Toutes les", "promos", "jusqu'à −50 %", ["Carrefour", "Rami Lévy"], "img/v4/bamba.webp", "prod", "d4:promo", "Voir les promos"],
     ["c4", "dark", "La pharmacie", "sans bouger", "sans ordonnance, chez vous", ["Acamol", "couches"], "", "cross", "d4:pharm", "Commander"],
   ];
-  // Essai (30/12, à valider par le patron) : ?hero=1 = un seul message fixe à la place des bandeaux qui défilent
-  const one = BOOT_Q.get("hero") === "1";
+  // (validé par le patron, 30/12) un seul message fixe à la place des bandeaux qui défilent ; ?hero=0 = les anciens bandeaux
+  const one = BOOT_Q.get("hero") !== "0";
   if (one) S.splice(0, S.length, he ? ["c1", "light", "הקניות שלכם", "בנתניה", "במחיר החנות", [], "img/v4/super-bag.webp", "sup", "d4:super", "לשלוח רשימה"]
     : ["c1", "light", "Vos courses", "à Netanya", "au prix du magasin", [], "img/v4/super-bag.webp", "sup", "d4:super", "Envoyer ma liste"]);
   let sl = document.getElementById("d6Slides");
