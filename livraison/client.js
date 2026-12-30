@@ -4890,15 +4890,6 @@ function d6Fill() {
   const m = document.getElementById("d6SRow"); if (m) { const h2 = d6RestoCards(d6ShopList(), d6NewTag) + d6FreeCard(); if (m.dataset.html !== h2) { m.innerHTML = h2; m.dataset.html = h2; d6Center(m); } }
   const b = document.getElementById("d5Tick"); if (b && !b.dataset.names && (state.showcase || []).length) { b.dataset.names = "1"; d5Home(); }
 }
-// (patron 26/11 : « rends plus jolie cette première affiche ») une seule ligne d'info, les logos alignés, Max Stock en
-// petite étiquette « Nouveau » : rien ne se chevauche, rien n'est penché
-function d6SupInfo(he) {
-  return `<div class="d6-sup">
-    <span class="d6-sup-p">${UI.esc(he ? "החל מ־25 ₪ בעיר" : "Dès 25 ₪ en ville")}</span>
-    <span class="d6-sup-l">${UI.esc(he ? "רמי לוי, קרפור, אושר עד ועוד 6" : "Rami Lévy, Carrefour, Osher Ad et 6 autres")}</span>
-    <span class="d6-sup-mx"><img src="img/maxstock/logo.webp" alt="" /><span><small>${UI.esc(he ? "חדש" : "Nouveau")}</small><b>${UI.esc(he ? "מקס סטוק" : "Max Stock")}</b></span></span>
-  </div>`;
-}
 function d6OneInfo(he) {
   return `<div class="d6-sup d6-one">${(he ? ["משלוח בעיר מ־25 ₪", "קניות בסופר 35 ₪", "0 דמי שירות", "מזומן או ביט"] : ["En ville dès 25 ₪", "Supermarché 35 ₪", "0 frais de service", "Espèces ou Bit"]).map(x => `<span class="d6-sup-p">${UI.esc(x)}</span>`).join("")}</div>`;
 }
@@ -4919,9 +4910,8 @@ function d5Home() {
     ["c2", "dark", "Toutes les", "promos", "jusqu'à −50 %", ["Carrefour", "Rami Lévy"], "img/v4/bamba.webp", "prod", "d4:promo", "Voir les promos"],
     ["c4", "dark", "La pharmacie", "sans bouger", "sans ordonnance, chez vous", ["Acamol", "couches"], "", "cross", "d4:pharm", "Commander"],
   ];
-  // (validé par le patron, 30/12) un seul message fixe à la place des bandeaux qui défilent ; ?hero=0 = les anciens bandeaux
-  const one = BOOT_Q.get("hero") !== "0";
-  if (one) S.splice(0, S.length, he ? ["c1", "light", "הקניות שלכם", "בנתניה", "במחיר החנות", [], "img/v4/super-bag.webp", "sup", "d4:super", "לשלוח רשימה"]
+  // (patron, 30/12) « Vos courses à Netanya » en première slide, puis restos, promos, pharmacie (« les slides ont disparu » : elles défilent toujours)
+  S.splice(0, 1, he ? ["c1", "light", "הקניות שלכם", "בנתניה", "במחיר החנות", [], "img/v4/super-bag.webp", "sup", "d4:super", "לשלוח רשימה"]
     : ["c1", "light", "Vos courses", "à Netanya", "au prix du magasin", [], "img/v4/super-bag.webp", "sup", "d4:super", "Envoyer ma liste"]);
   let sl = document.getElementById("d6Slides");
   if (!sl) { sl = document.createElement("section"); sl.id = "d6Slides"; sl.className = "d6-slides"; top.after(sl); }
@@ -4929,10 +4919,10 @@ function d5Home() {
   const cross = `<span class="d6-cross"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg></span>`;
   sl.innerHTML = `<div class="d6-track">${S.map(([c, tone, a, b, note, bubs, img, kind, go, btn], k) => `<article class="d6-slide ${tone} k-${kind}" style="--s:var(--${c})">
       <h2 class="d6-st"><span>${UI.esc(a)}</span><span>${UI.esc(b)}</span></h2><p class="d6-sn">${UI.esc(note)}</p>
-      ${kind === "sup" ? (one ? d6OneInfo(he) : d6SupInfo(he)) : kind === "dish" && d6RestoList().length ? d6RestoList().slice(0, 3).map((x, n) => `<button type="button" class="d6-bub b${n}" data-d4-pro="${UI.esc(x.code)}">${UI.esc(d4Nm(x))}</button>`).join("") : bubs.map((x, n) => `<span class="d6-bub b${n}">${UI.esc(x)}</span>`).join("")}
+      ${kind === "sup" ? d6OneInfo(he) : kind === "dish" && d6RestoList().length ? d6RestoList().slice(0, 3).map((x, n) => `<button type="button" class="d6-bub b${n}" data-d4-pro="${UI.esc(x.code)}">${UI.esc(d4Nm(x))}</button>`).join("") : bubs.map((x, n) => `<span class="d6-bub b${n}">${UI.esc(x)}</span>`).join("")}
       ${img ? `<i class="d6-halo" aria-hidden="true"></i><i class="d6-ground" aria-hidden="true"></i><img class="d6-si" src="${img}" alt="" ${k ? 'loading="lazy"' : ""} />` : cross}${kind === "prod" ? `<span class="d6-pg" aria-hidden="true"></span>` : ""}
       <button type="button" class="d6-btn" data-d5go="${go}">${UI.esc(btn)} <i>${A}</i></button></article>`).join("")}</div>
-    <div class="d6-dots${one ? " hidden" : ""}">${S.map((_, k) => `<i class="${k ? "" : "on"}"></i>`).join("")}</div>
+    <div class="d6-dots">${S.map((_, k) => `<i class="${k ? "" : "on"}"></i>`).join("")}</div>
     <svg class="d6-wave" viewBox="0 0 390 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 C 100 0, 210 40, 390 8 L390 36 L0 36 Z"/></svg>`;
   try { d6PromoFill(); } catch (e) { /* promos pas encore là */ }
   const tr = sl.querySelector(".d6-track"), dots = [...sl.querySelectorAll(".d6-dots i")];
