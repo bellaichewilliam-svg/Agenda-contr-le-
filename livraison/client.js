@@ -234,7 +234,7 @@ function renderStatic() {
   // Accueil vitrine : la pastille « Commandez maintenant, on vous livre dès l'ouverture » suffit (pas de doublon),
   // sauf si le patron a écrit son propre message de fermeture
   $("#availBanner").classList.toggle("hidden", avail || (vitOn() && !(state.settings.message || "").trim()));
-  $("#availText").textContent = (state.settings.message || "").trim() || t("closedBanner");
+  $("#availText").textContent = (state.settings.message || "").trim() || t(dayTake() ? "dayTake" : "closedBanner");
   renderOpenBadge();
   $("#expressSmall").textContent = `${t("w_express_d")} · +${money(P.express)}`;
   renderWhenHints();
@@ -546,7 +546,7 @@ function syncVisibility() {
   form.classList.toggle("near-mode", near);
   $("#nearNote").classList.toggle("hidden", !near);
   if (near) $("#nearNote").textContent = t("nearNote", { shop: t("near_" + state.homeKind) });
-  $("#pickupLegend").textContent = t(near ? "s2_near" : svc === "retrait" ? "s2_retrait" : svc === "achat" ? "s2_achat" : "s2");
+  $("#pickupLegend").textContent = t(near ? "s2_near" : svc === "retrait" ? "s2_retrait" : svc === "achat" ? "s2_achat" : svc === "colis" && ["keys", "docs"].includes(state.homeKind) && !state.shop ? "s2_what" : "s2");
   $("#pickupSub").textContent = near || svc === "retrait" ? "" : t("pkSub");
   form.pickup_address.placeholder = svc === "retrait" ? t("placeAddrPh") : t("pkSearchPh");
   $("#whenFields").classList.toggle("hidden", val("urgency") !== "programmee");
@@ -1714,7 +1714,10 @@ function renderHomePharma() {
 function goPharma() {
   setView("order", true);
   renderQuote();
-  requestAnimationFrame(() => { const b = $("#pharmaBox"); if (b && !b.classList.contains("hidden")) b.scrollIntoView({ block: "start", behavior: "smooth" }); else window.scrollTo(0, 0); });
+  requestAnimationFrame(() => { const b = $("#pharmaBox"); if (b && !b.classList.contains("hidden")) b.scrollIntoView({ block: "start", behavior: "smooth" });
+    // (31/12) clés, documents : on sait déjà quoi, on arrive droit sur « Où les prendre ? »
+    else if (["keys", "docs"].includes(state.homeKind) && !state.shop) { const l = $("#pickupLegend").closest("fieldset"), bar = document.querySelector(".topbar"); window.scrollTo(0, Math.max(0, l.getBoundingClientRect().top + window.scrollY - ((bar && bar.offsetHeight) || 0) - 84)); }
+    else window.scrollTo(0, 0); });
 }
 // « Qu'est-ce qu'on livre ? » (tuiles) et cartes des rayons : on choisit, et on avance — d'abord le magasin
 // le plus proche quand il y a une liste (pharmacie, boulangerie, poste…), puis la commande avec ses produits
@@ -6075,7 +6078,7 @@ function cartExtras() {
   if (closed) {
     const when = shut ? openLabel(st) : "";
     // HOP! fermé (pas le magasin) : le même message que partout (on commande maintenant, livré dès l'ouverture)
-    if (!shut) cl = `<div class="cs-closed cs-open-later"><b>${UI.esc(t("closedNow"))}</b></div>`;
+    if (!shut) cl = `<div class="cs-closed cs-open-later"><b>${UI.esc(t(dayTake() ? "dayTake" : "closedNow"))}</b></div>`;
     else cl = `<div class="cs-closed"><b>${escHop(t("ccClosed", { name: shopShortName() }))}</b>
       ${state.shopSched && val("urgency") === "programmee" ? `<small>${UI.esc(t("ccSched", { when: UI.fmtDateTime(state.shopSched) }))}</small>` : when ? `<small>${UI.esc(when)}</small>` : ""}
       ${state.openNotice ? `<span class="cs-notified">${UI.esc(t("ccNotified"))}</span>` : `<button type="button" class="btn btn-sm cs-notify" data-open-notice>${UI.esc(t("ccNotify"))}</button>`}</div>`;
@@ -6681,6 +6684,9 @@ async function sendRequest(e) {
 const home = { map: null, pins: {}, line: null, scoots: [], ac: {}, pos: null, nearby: [], key: "", when: "now" };
 // Ouvert : aux horaires, et à toute heure dès qu'un livreur libre est en ligne (le patron compris)
 const courierFree = () => (home.nearby || []).some(c => c.free);
+// (31/12, accord du patron) patron hors service en pleine journée : partout « On prend votre commande, on vous confirme l'heure »
+// (avant, l'accueil le disait mais la commande disait encore « on vous livre dès l'ouverture »)
+function dayTake() { return !state.settings.accepting && Pricing.isOpenNow(CONFIG); }
 function openNow() { return !!state.settings.accepting && (Pricing.isOpenNow(CONFIG) || courierFree()); }
 // « Dès que possible » / « Express » : une vraie estimation selon les livreurs libres près du départ
 // (pas de « dans les 3 heures » pour un repas : soit un livreur arrive vite, soit on le dit)
@@ -6711,7 +6717,7 @@ function renderWhenHints() {
   // Fermé : pas de choix à faire, le calendrier est là tout de suite (jour et heure déjà mis), on passe à la suite
   const was = form.classList.contains("no-now");
   form.classList.toggle("no-now", noNow);
-  $("#whenClosed").textContent = noNow ? t("slNoNow") : "";
+  $("#whenClosed").textContent = noNow ? t(!shut && dayTake() ? "slNoNowDay" : "slNoNow") : "";
   if (was !== noNow) setTimeout(renderShopBanner, 0);
   exInput.disabled = !exOk || noNow;
   exInput.closest(".choice").classList.toggle("disabled", !exOk || noNow);
@@ -6739,7 +6745,7 @@ function renderOpenBadge() {
   renderWhenHints();
   const open = openNow(), online = (home.nearby || []).length;
   // Fermé : on dit pourquoi (tous en course, ou personne de connecté) plutôt qu'un simple « Fermé »
-  const key = !state.settings.accepting ? "closedNow"
+  const key = dayTake() ? "dayTake" : !state.settings.accepting ? "closedNow"
     : open ? (courierFree() || !online ? "openNow" : "openBusy")
     : online ? "allBusy" : "allOff";
   const txt = t(key);
@@ -7665,6 +7671,12 @@ function applyKind(id) {
     const notes = ["fr", "he"].map(l => I18N.forLang(l, "mezNote"));
     if (state.homeKind === "mezouza" && !msg.value.trim()) msg.value = t("mezNote");
     else if (state.homeKind !== "mezouza" && notes.includes(msg.value.trim())) msg.value = "";
+  }
+  // (31/12) « Clés ou objet oublié », « Documents » : la case est déjà cochée (et décochée si on change d'avis)
+  if (msg) {
+    const kindWhat = { keys: "whatKeys", docs: "whatDocs" }, k = kindWhat[state.homeKind];
+    const auto = Object.values(kindWhat).flatMap(w => ["fr", "he"].map(l => I18N.forLang(l, w)));
+    if (!msg.value.trim() || auto.includes(msg.value.trim())) { msg.value = k ? t(k) : ""; }
   }
   syncVisibility();
   renderQuote();
