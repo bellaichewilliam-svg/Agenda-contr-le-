@@ -141,7 +141,7 @@ function routeHash() {
 // fiche article…) et on reste sur le même écran, au lieu de changer de page sous la fenêtre
 let here = location.href;
 const MODAL_CLOSE = { checkModal: "#checkBack", itemSheet: "#itemClose", cartSheet: "#cartClose", ensModal: "#ensClose", buyInfo: "#biClose",
-  noticeModal: "#noticeClose", addrSheet: "#asClose", rulesModal: "#rulesClose", reqModal: "#reqClose", doneModal: "#doneClose" };
+  noticeModal: "#noticeClose", addrSheet: "#asClose", dropSheet: "#dsClose", rulesModal: "#rulesClose", reqModal: "#reqClose", doneModal: "#doneClose" };
 function closeTopModal() {
   const open = [...document.querySelectorAll("body > .modal:not(.hidden)")].pop();
   if (!open) return false;
@@ -2180,6 +2180,7 @@ function wizNext() {
   if (st > wiz.step) { showError(""); UI.track && UI.track("order_step_" + (wiz.step + 1)); return wizGo(wiz.step + 1); }
   // Le problème est sur cet écran (ou un écran d'avant) : on y va et on le montre
   if (UI.track) UI.track("order_block", { page: ("e" + wiz.step + ":" + (tgt ? tgt.name || tgt.id || tgt.className : "?")).slice(0, 40) });
+  if (tgt === form.dropoff_address && !val("dropoff_address").trim()) { showError(""); return openDropSheet(); }
   showError(msg);
   if (tgt) { if (typeof tgt.focus === "function" && tgt.matches("input, select, textarea, button")) tgt.focus({ preventScroll: true }); else tgt.scrollIntoView({ block: "center", behavior: "smooth" }); needLast = null; setTimeout(() => hopFlag(tgt), 160); }
 }
@@ -2743,6 +2744,59 @@ function openAddrSheet(tag, which, idx) {
   $("#addrSheet").classList.remove("hidden");
   setTimeout(() => (tag === "other" && !a ? $("#asName") : a ? $("#asNo") : $("#asAddr")).focus(), 80);
 }
+// (patron, 30/12) Adresse de livraison vide au moment de continuer : une petite fenêtre « Où on vous livre ? »
+// (Ma position, une adresse enregistrée, ou sa rue), puis la commande continue toute seule
+const drop = { pick: null, ac: null, seq: 0 };
+function dropErr(k) { $("#dsErr").textContent = k ? t(k) : ""; $("#dsErr").classList.toggle("hidden", !k); }
+function closeDropSheet() { drop.seq++; $("#dropSheet").classList.add("hidden"); }
+function dropPicked(p) {
+  drop.pick = p; dropErr("");
+  if (!p) { $("#dsNoBox").classList.add("hidden"); $("#dsGo").classList.add("hidden"); return; }
+  const no = p.housenumber || p.typedNo || "";
+  if (no || p.brand) return dropDone(no);
+  $("#dsNo").value = ""; $("#dsNoBox").classList.remove("hidden"); $("#dsGo").classList.remove("hidden");
+  setTimeout(() => $("#dsNo").focus(), 50);
+}
+function dropDone(no) {
+  const p = drop.pick;
+  if (!p) return dropErr("asNeedAddr");
+  if (!no && !p.brand) { $("#dsNo").focus(); return dropErr("dsNoErr"); }
+  onPlacePicked("to", p, true);
+  if (no) { form.dropoff_number.value = no; renderQuote(); }
+  dropNext("rue");
+}
+function dropNext(how) { UI.track("drop_sheet", { page: how }); closeDropSheet(); wizNext(); }
+function openDropSheet() {
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  if (!drop.ac) drop.ac = Places.attach($("#dsAddr"), {
+    lang: () => I18N.lang, streetsOnly: true,
+    texts: () => ({ none: t("addrNone"), down: t("addrDown"), partner: t("ensPartner"), notOnMap: t("addrNotOnMap"), notOnMapSub: t("addrNotOnMapSub"), brandAddr: t("addrBrandAddr"), soon: t("addrSoon"), didYouMean: t("addrDidYou") }),
+    onPick: dropPicked, onClear: () => dropPicked(null)
+  });
+  drop.ac.reset(); $("#dsAddr").value = ""; dropPicked(null);
+  const b = $("#dsPos"); b.disabled = false; b.textContent = t("dsPos");
+  const list = Store.getAddresses().slice(0, 3), box = $("#dsSaved");
+  box.classList.toggle("hidden", !list.length);
+  box.innerHTML = list.map((a, i) => `<button type="button" class="btn btn-sm" data-ds-saved="${i}">${UI.esc(a.tag === "home" ? t("tagHome") : a.tag === "work" ? t("tagWork") : a.name || [a.brand || a.street, a.number].filter(Boolean).join(" "))}</button>`).join("");
+  $("#dropSheet").classList.remove("hidden");
+}
+$("#dsClose").addEventListener("click", closeDropSheet);
+$("#dropSheet").addEventListener("click", e => {
+  if (e.target.id === "dropSheet") return closeDropSheet();
+  const s = e.target.closest("[data-ds-saved]"), a = s && Store.getAddresses()[Number(s.dataset.dsSaved)];
+  if (a) { applySavedAddr("to", a); dropNext("enregistree"); }
+});
+$("#dsGo").addEventListener("click", () => dropDone($("#dsNo").value.trim()));
+$("#dsNo").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); dropDone(e.target.value.trim()); } });
+$("#dsPos").addEventListener("click", async () => {
+  const b = $("#dsPos"), n = ++drop.seq;
+  b.disabled = true; b.textContent = t("geoLocating"); dropErr("");
+  const err = await Promise.race([locateInto("to"), new Promise(r => setTimeout(() => r(inAppBrowser() ? "geoInApp" : "geoNone"), 15000))]);
+  if (n !== drop.seq) return;   // fenêtre fermée ou rue choisie entre-temps
+  b.disabled = false; b.textContent = t("dsPos");
+  if (err) return dropErr(err);
+  dropNext("position");
+});
 function closeAddrSheet() { $("#addrSheet").classList.add("hidden"); }
 function saveAddrSheet() {
   const err = m => { $("#asErr").textContent = m; $("#asErr").classList.remove("hidden"); };

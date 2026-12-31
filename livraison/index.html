@@ -107,9 +107,9 @@
       } catch (e) { /* ignore */ }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=202612300208" />
-  <link rel="stylesheet" href="d5-auto.css?v=202612300208" />
-  <link rel="stylesheet" href="d5.css?v=202612300208" />
+  <link rel="stylesheet" href="styles.css?v=202612310056" />
+  <link rel="stylesheet" href="d5-auto.css?v=202612310056" />
+  <link rel="stylesheet" href="d5.css?v=202612310056" />
 <style id="splashCss">#splash{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0F1F3D;color:#fff;transition:opacity .35s ease}#splash.out{opacity:0;pointer-events:none}#splash svg{width:min(58vw,300px);height:auto;display:block}#splash span{font:700 16px/1 Rubik,-apple-system,Arial,sans-serif;letter-spacing:.42em;margin-inline-start:.42em;opacity:.92}</style>
 </head>
 <body>
@@ -807,6 +807,17 @@
     <div id="noticeBody"></div>
   </div>
 </div>
+<div class="modal hidden addr-sheet drop-sheet" id="dropSheet" role="dialog" aria-modal="true" aria-labelledby="dsTitle">
+  <div class="modal-box">
+    <div class="as-head"><h3 id="dsTitle" data-i18n="dsTitle"></h3><button type="button" class="as-x" id="dsClose" aria-label="✕">✕</button></div>
+    <button type="button" class="btn btn-primary btn-lg ds-pos" id="dsPos" data-i18n="dsPos"></button>
+    <div class="ds-saved hidden" id="dsSaved"></div>
+    <label class="f"><span data-i18n="dsOr"></span><input id="dsAddr" autocomplete="off" data-i18n-ph="dsPh" /></label>
+    <label class="f ds-no hidden" id="dsNoBox"><span data-i18n="dsNo"></span><input id="dsNo" inputmode="numeric" maxlength="8" /></label>
+    <p class="promo-msg bad hidden" id="dsErr" role="alert"></p>
+    <button type="button" class="btn btn-primary btn-lg ds-go hidden" id="dsGo" data-i18n="wizNext"></button>
+  </div>
+</div>
 <div class="modal hidden addr-sheet" id="addrSheet" role="dialog" aria-modal="true">
   <div class="modal-box">
     <div class="as-head"><b id="asTitle"></b><button type="button" class="as-x" id="asClose" aria-label="Fermer">✕</button></div>
@@ -868,16 +879,16 @@
 
 <!-- (23/11) la carte se charge en arrière-plan : l'accueil s'affiche sans l'attendre -->
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" onload="window.hopMapReady&&window.hopMapReady()"></script>
-<script src="config.js?v=202612300208"></script>
-<script src="i18n.js?v=202612300208"></script>
-<script src="pricing.js?v=202612300208"></script>
-<script src="store.js?v=202612300208"></script>
-<script src="chat.js?v=202612300208"></script>
-<script src="common.js?v=202612300208"></script>
-<script src="enseignes.js?v=202612300208"></script>
-<script src="places.js?v=202612300208"></script>
-<script src="rayons.js?v=202612300208"></script>
-<script src="client.js?v=202612300208"></script>
+<script src="config.js?v=202612310056"></script>
+<script src="i18n.js?v=202612310056"></script>
+<script src="pricing.js?v=202612310056"></script>
+<script src="store.js?v=202612310056"></script>
+<script src="chat.js?v=202612310056"></script>
+<script src="common.js?v=202612310056"></script>
+<script src="enseignes.js?v=202612310056"></script>
+<script src="places.js?v=202612310056"></script>
+<script src="rayons.js?v=202612310056"></script>
+<script src="client.js?v=202612310056"></script>
 <script>(function(){var s=document.getElementById("splash");if(!s)return;var t0=Date.now();function off(){var w=0;setTimeout(function(){s.classList.add("out");setTimeout(function(){s.remove()},400)},w)}off()})();</script>
 </body>
 </html>
