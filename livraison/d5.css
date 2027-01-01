@@ -1489,3 +1489,19 @@ html.d5 body #dropSheet .ds-saved { display: flex; flex-wrap: wrap; gap: 8px; } 
 html.d5 body #dropSheet { align-items: flex-start !important; place-items: start center !important; }
 html.d5 body #dropSheet > .modal-box { width: 100%; margin: 64px auto 0 !important; border-radius: 28px !important; max-height: calc(100dvh - 90px); overflow-y: auto; }
 html.d5 body #dropSheet .ac-list:not(.hidden) { position: static !important; margin-top: 8px; max-height: 240px; overflow-y: auto; box-shadow: none !important; }
+
+/* (01/01) liste « Magasins » : 3 produits avec photo et prix sous chaque magasin */
+html.d5 body #d4Mag .d4m-t3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 2px 0; }
+html.d5 body #d4Mag .d4m-t { display: flex; flex-direction: column; min-width: 0; background: #fff; border-radius: 16px; padding: 6px 6px 9px; cursor: pointer; }
+html.d5 body #d4Mag .d4m-t:active { transform: scale(.97); }
+html.d5 body #d4Mag .d4m-tp { position: relative; display: block; height: 82px; border-radius: 12px; overflow: hidden; background: #fff; }
+html.d5 body #d4Mag .d4m-tp img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+html.d5 body #d4Mag .d4m-tn { color: #0F1F3D !important; font: 600 13px/1.25 Heebo; margin: 6px 2px 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 32px; }
+html.d5 body #d4Mag .d4m-tn * { color: #0F1F3D !important; }
+html.d5 body #d4Mag .d4m-tc { color: #0F1F3D !important; font: 800 16px/1.1 Heebo; margin: auto 2px 0; }
+/* « Documents » : la case « Aller-retour » sous l'adresse d'arrivée */
+html.d5 body .rt-docs { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 18px; padding: 14px; color: #0F1F3D; cursor: pointer; }
+html.d5 body .rt-docs.hidden { display: none !important; }
+html.d5 body .rt-docs input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: #0B4A6F; }
+html.d5 body .rt-docs b { display: block; font: 800 17px/1.25 Heebo; }
+html.d5 body .rt-docs small { display: block; font: 500 14px/1.35 Heebo; color: #0F1F3D; }
