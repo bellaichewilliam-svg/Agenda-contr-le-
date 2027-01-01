@@ -197,7 +197,7 @@ const EXAMPLES = [
   { id: "pets", icon: "🐾", set: { service: "achat" } },
   { id: "home", icon: "🔌", set: { service: "achat" } },
   { id: "resto", icon: "🍔", set: { service: "repas", urgency: "express" } },
-  { id: "docs",  icon: "📄", set: { service: "colis", round_trip: true } },
+  { id: "docs",  icon: "📄", set: { service: "colis" } },
   { id: "yad2",  icon: "🛋️", set: { service: "colis", size: "moyen" } },
   { id: "keys",  icon: "🔑", set: { service: "colis", urgency: "express" } },
   { id: "shop",  icon: "🛒", set: { service: "achat" } },
@@ -1711,6 +1711,24 @@ function renderHomePharma() {
     <span class="hp-go">${UI.esc(t("hpGo"))} ›</span></button>`;
   }).join("")}</div>`;
 }
+// (01/01, accord du patron) « Documents » : aller simple d'office, et la case « Aller-retour » bien visible sous les adresses, avec son prix
+function rtBox() {
+  const el = form.round_trip, lb = el && el.closest("label"); if (!lb) return;
+  let box = $("#rtDocs");
+  if (!box) {
+    box = document.createElement("label"); box.id = "rtDocs"; box.className = "rt-docs full"; box.dataset.wiz = "1";
+    box.innerHTML = `<input type="checkbox" id="rtDocsIn" /><span><b></b><small></small></span>`;
+    document.querySelector(".fs-to .fields").append(box);
+    // (« input » : il passe avant le recalcul du formulaire, qui remettrait la case comme avant)
+    $("#rtDocsIn").addEventListener("input", e => { el.checked = e.target.checked; el.dispatchEvent(new Event("change", { bubbles: true })); renderQuote(); });
+  }
+  box.classList.toggle("hidden", state.homeKind !== "docs" || !!state.shop);
+  $("#rtDocsIn").checked = el.checked;
+  const q0 = baseQuote(), one = el.checked; el.checked = !one; const q1 = baseQuote(); el.checked = one;
+  const diff = q0 && q1 ? Math.abs(Number(q1.total) - Number(q0.total)) : 0;
+  box.querySelector("b").textContent = t("rtDocsT") + (diff ? ` · +${money(diff)}` : "");
+  box.querySelector("small").textContent = t("rtDocsS");
+}
 function goPharma() {
   setView("order", true);
   renderQuote();
@@ -1934,6 +1952,7 @@ function renderShopList() {
   form.rx.closest("label").classList.toggle("hidden", !svcAchat || (r && r.id !== "pharm"));
 }
 function renderQuote() {
+  rtBox();
   try { renderMulti(); } catch (e) { /* (pas encore prêt au tout début) */ }
   // Des articles en plus (panier, rayon) : ce total-là est celui de la livraison (le total articles + livraison est
   // dans l'encart du paiement) : deux « Total » différents sur le même écran perdaient le client
@@ -6238,7 +6257,9 @@ const hopBuyOn = () => proShopOn() && isHopShop(state.shop);
 // Boutiques HOP! (Carrefour, BOOOM) : ouvertes quand le patron est en service (« accepting », règle du 04/11)
 // ET dans les horaires qu'il leur a mis (s'il en a mis : 04/11 soir, BOOOM 9 h 30 – 19 h) ; « Fermé pour le moment » sinon
 function shopState(s) {
-  if (isHopShop(s)) return state.settings.accepting ? UI.openState(s.hours) : { open: false, hop: true };
+  // (01/01) en journée on prend les commandes même sans livreur en ligne : l'état est celui du magasin
+  // (avant, la liste marquait « Fermé » tous nos magasins alors que leur page disait « Ouvert »)
+  if (isHopShop(s)) return state.settings.accepting || dayTake() ? UI.openState(s.hours) : { open: false, hop: true };
   return UI.openState(s.hours);
 }
 const HOP_INC = (CONFIG.pricing.purchaseItems || {}).hopIncluded || 6;
@@ -7439,8 +7460,16 @@ function d4MagRender() {
     return `<button type="button" class="d4m-card" data-d4m-pro="${UI.esc(x.code)}"><span class="d4m-ph"${cover ? ` style="background-image:url('${cover}')"` : ""}>${isKosher(x) ? kosherTag("k-on-cover") : ""}${logo ? `<img src="${logo}" alt="" loading="lazy" onerror="this.remove()" />` : `<b>${UI.esc(nm.slice(0, 1))}</b>`}</span>
 ${d4Reco(x) ? `<em class="d4-reco">${UI.esc(t("d4Reco"))}</em>` : ""}
       <span class="d4m-fav${favs().includes(x.code) ? " on" : ""}" role="button" tabindex="0" data-d4m-fav="${UI.esc(x.code)}" aria-label="${UI.esc(t("a11yFav"))}" aria-pressed="${favs().includes(x.code)}">${HEART_IC}</span>
-      <b class="d4m-nm"><bdi>${UI.esc(nm)}</bdi></b>${Number(x.ratings) > 0 ? d4Stars(x) : `<span class="d4-rt0"><b>★</b>${UI.esc(t("d4mNewRt"))}</span>`}<small><i class="${open ? "op" : "cl"}"></i>${UI.esc(stx)}</small>${sub ? `<small class="d4m-sub">${UI.esc(sub)}</small>` : ""}</button>`;
+      <b class="d4m-nm"><bdi>${UI.esc(nm)}</bdi></b>${Number(x.ratings) > 0 ? d4Stars(x) : `<span class="d4-rt0"><b>★</b>${UI.esc(t("d4mNewRt"))}</span>`}<small><i class="${open ? "op" : "cl"}"></i>${UI.esc(stx)}</small>${sub ? `<small class="d4m-sub">${UI.esc(sub)}</small>` : ""}${d4mTop3(x.code)}</button>`;
   }).join("") : (mako || press) ? "" : `<p class="d4m-none">${UI.esc(t("d4mNone"))}</p>`) + press + free;
+}
+// (01/01, accord du patron) 3 vrais produits sous chaque magasin : on touche, le magasin s'ouvre sur ce produit
+let d4mTop = null;
+function d4mTop3(code) {
+  const l = (d4mTop && d4mTop[code]) || [], ok = l.map(p => ({ p, ph: UI.safeImg(p.ph) })).filter(o => o.ph);
+  if (ok.length < 3) return "";
+  return `<span class="d4m-t3">${ok.slice(0, 3).map(({ p, ph }) => { const nm = UI.bi(p.name).replace(/\s*\[.*$/, "");
+    return `<span class="d4m-t" role="button" tabindex="0" data-d4m-prod="${UI.esc(code)}|${UI.esc(p.id)}" aria-label="${UI.esc(nm)} ${UI.esc(money(p.price))}"><span class="d4m-tp"><img src="${UI.esc(ph)}" alt="" loading="lazy" decoding="async"${UI.imgCors(ph)} onerror="this.remove()" /></span><span class="d4m-tn"><bdi>${UI.esc(nm)}</bdi></span><b class="d4m-tc">${UI.esc(money(p.price))}</b></span>`; }).join("")}</span>`;
 }
 function d4MagOpen() {
   let box = $("#d4Mag");
@@ -7451,6 +7480,12 @@ function d4MagOpen() {
       const fv = e.target.closest("[data-d4m-fav]"); if (fv) { e.stopPropagation(); toggleFav(fv.dataset.d4mFav); d4MagRender(); return; }
       const f = e.target.closest("[data-d4m-f]"); if (f) { d4m.f = f.dataset.d4mF; d4MagRender(); return; }
       if (e.target.closest("[data-d4m-kosher]")) { d4m.kosher = !d4m.kosher; d4MagRender(); return; }
+      const pd = e.target.closest("[data-d4m-prod]");
+      if (pd) {
+        const [code, id] = pd.dataset.d4mProd.split("|"); UI.track("d4m_prod", { shop_code: code });
+        d4MagClose(true).then(async () => { state.shopDir = ""; await loadShop(code); if (state.shop && state.shop.code === code && cgProducts().some(y => y.id === id)) { state.focusAfter = id; openItem(id); } });
+        return;
+      }
       const r = e.target.closest("[data-d4m-pro]"); if (r) { const code = r.dataset.d4mPro; d4MagClose(true).then(() => { state.shopDir = ""; loadShop(code); }); return; }
       if (e.target.closest("[data-d4m-free]")) { d4MagClose(true).then(() => $("#vitCourse").click()); return; }
       if (e.target.closest("[data-d4m-press]")) { d4MagClose(true).then(() => { const kb = document.querySelector('#homeKinds [data-kind="pressing"]'); if (kb) kb.click(); }); return; }
@@ -7467,6 +7502,7 @@ function d4MagOpen() {
     <div class="d4m-chips"></div><div class="d4m-list"></div></div>`;
   box.querySelector(".d4m-q").value = d4m.q;
   d4MagRender();
+  if (!d4mTop) Store.shopsTop3().then(r => { if (Object.keys(r).length) { d4mTop = r; if (d4MagIsOpen()) d4MagRender(); } });
   box.classList.remove("hidden"); box.scrollTop = 0; document.documentElement.classList.add("d4m-on");
   if (!(history.state && history.state.d4m)) history.pushState({ d4m: 1 }, "", location.href);
   UI.track("d4_shops_open");
